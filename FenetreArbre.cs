@@ -295,7 +295,7 @@ namespace DirectBim
             string n = Choisir("Plan de quel niveau ?", niveaux);
             if (n.Length == 0) return;
             var it = new Item { Genre = "vue", Nom = "Plan - " + n };
-            it.Params["Type de vue"] = "Plan"; it.Params["Niveau"] = n; it.Params["Hauteur de coupe (m)"] = "1.2"; it.Params["Profondeur de vue (m)"] = "3"; it.Params["Style d'affichage"] = "Lignes cachées";
+            it.Params["Type de vue"] = "Plan"; it.Params["Niveau"] = n; it.Params["Hauteur de coupe (m)"] = "3.5"; it.Params["Profondeur de vue (m)"] = "4.5"; it.Params["Style d'affichage"] = "Lignes cachées";
             FinAjoutItem(it);
         }
 
@@ -334,6 +334,15 @@ namespace DirectBim
             else if (it.Genre == "lien") ReconstruireLiens();
         }
 
+        /// <summary>Écart entre l'altitude d'un niveau (souvent en NGF) et les coordonnées internes du modèle. Sans valeur, on le déduit du point de topographie.</summary>
+        double Decalage(Item niveau)
+        {
+            string v = niveau.Valeur("Décalage interne (m)", "");
+            if (v.Length > 0) return P(v);
+            Objet topo = _projet.Objets.FirstOrDefault(o => (o.Dossier ?? "").EndsWith("/Point de topographie"));
+            return topo == null ? 0 : topo.Z;
+        }
+
         /// <summary>Ouvre une vue : un plan (coupe horizontale d'un niveau) ou un point de vue 3D.</summary>
         void OuvrirVue(Item it)
         {
@@ -342,7 +351,7 @@ namespace DirectBim
                 string niv = it.Valeur("Niveau");
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
                 if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
-                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")), P(it.Valeur("Hauteur de coupe (m)", "1.2")), P(it.Valeur("Profondeur de vue (m)", "3")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom);
+                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom);
                 _etat.Text = "Plan : " + it.Nom;
             }
             else

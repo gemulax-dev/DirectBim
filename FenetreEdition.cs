@@ -48,10 +48,10 @@ namespace DirectBim
             foreach (var kv in niveaux.OrderBy(k => k.Value))
             {
                 var nv = new Item { Genre = "niveau", Nom = kv.Key };
-                nv.Params["Altitude (m)"] = N(kv.Value);
+                nv.Params["Altitude (m)"] = N(kv.Value); nv.Params["Décalage interne (m)"] = "0";
                 _projet.Items.Add(nv);
                 var pl = new Item { Genre = "vue", Nom = "Plan - " + kv.Key };
-                pl.Params["Type de vue"] = "Plan"; pl.Params["Niveau"] = kv.Key; pl.Params["Hauteur de coupe (m)"] = "1.2"; pl.Params["Profondeur de vue (m)"] = "3"; pl.Params["Style d'affichage"] = "Lignes cachées";
+                pl.Params["Type de vue"] = "Plan"; pl.Params["Niveau"] = kv.Key; pl.Params["Hauteur de coupe (m)"] = "3.5"; pl.Params["Profondeur de vue (m)"] = "4.5"; pl.Params["Style d'affichage"] = "Lignes cachées";
                 _projet.Items.Add(pl);
             }
         }

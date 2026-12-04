@@ -143,7 +143,7 @@ namespace DirectBim
                 }
                 catch { }
             }
-            Envoyer(JsonSerializer.Serialize(new { t = "scene", objets = _projet.Objets.Select(Brut).ToList(), liens, sel = _selIds.ToList() }));
+            Envoyer(JsonSerializer.Serialize(new { t = "scene", objets = _projet.Objets.Where(o => !Parasite(o)).Select(Brut).ToList(), liens, sel = _selIds.ToList() }));
         }
 
         /// <summary>Envoie la géométrie réelle (fichier .dbim.geo à côté du .dbim), en morceaux.</summary>
@@ -181,6 +181,16 @@ namespace DirectBim
         }
 
         void Cadrer() { Envoyer("{\"t\":\"cadrer\"}"); }
+
+        static readonly string[] Annotations = { "Origine interne", "Point de topographie", "Point de base du projet", "Feuilles", "Nuages de points", "Composants de légende", "Eléments de détail", "Éléments de détail", "<Esquisse>", "Ligne d'axe" };
+
+        /// <summary>Catégories 2D ou de repère : Revit ne les montre pas dans une vue 3D, nous non plus.</summary>
+        static bool Parasite(Objet o)
+        {
+            string d = o.Dossier ?? "";
+            int i = d.LastIndexOf('/');
+            return Array.IndexOf(Annotations, i >= 0 ? d.Substring(i + 1) : d) >= 0;
+        }
 
         void EnvoyerSelection() { Envoyer(JsonSerializer.Serialize(new { t = "sel", ids = _selIds.ToList() })); }
 

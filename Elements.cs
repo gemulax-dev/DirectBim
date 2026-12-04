@@ -51,6 +51,7 @@ namespace DirectBim
                     return new List<Def>
                     {
                         new Def(Ident, "Altitude (m)", "0"),
+                        new Def(Ident, "Décalage interne (m)", ""),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "vue":
@@ -61,8 +62,8 @@ namespace DirectBim
                         new Def("Graphiques", "Échelle de la vue", "1:100", new[] { "1:20", "1:50", "1:100", "1:200" }),
                         new Def("Graphiques", "Discipline", "Électricité", new[] { "Électricité", "Coordination", "Architecture", "Structure" }),
                         new Def("Plan", "Niveau", "", new string[0]),
-                        new Def("Plan", "Hauteur de coupe (m)", "1.2"),
-                        new Def("Plan", "Profondeur de vue (m)", "3"),
+                        new Def("Plan", "Hauteur de coupe (m)", "3.5"),
+                        new Def("Plan", "Profondeur de vue (m)", "4.5"),
                         new Def("Caméra", "Position X (m)", "0"), new Def("Caméra", "Position Y (m)", "0"), new Def("Caméra", "Position Z (m)", "1.7"),
                         new Def("Caméra", "Azimut (°)", "0"), new Def("Caméra", "Inclinaison (°)", "0"), new Def("Caméra", "Angle de vue (°)", "60"),
                         new Def(Ident, "Gabarit de vue", "<Aucun>", new[] { "<Aucun>", "Électricité", "Coordination" }),
@@ -153,7 +154,7 @@ namespace DirectBim
                 n.Params["Altitude (m)"] = nv.Item2;
                 p.Items.Add(n);
                 var v = new Item { Genre = "vue", Nom = "Plan - " + nv.Item1 };
-                v.Params["Type de vue"] = "Plan"; v.Params["Niveau"] = nv.Item1; v.Params["Hauteur de coupe (m)"] = "1.2"; v.Params["Profondeur de vue (m)"] = "3"; v.Params["Style d'affichage"] = "Lignes cachées";
+                v.Params["Type de vue"] = "Plan"; v.Params["Niveau"] = nv.Item1; v.Params["Hauteur de coupe (m)"] = "3.5"; v.Params["Profondeur de vue (m)"] = "4.5"; v.Params["Style d'affichage"] = "Lignes cachées";
                 p.Items.Add(v);
             }
             return p;

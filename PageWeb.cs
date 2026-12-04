@@ -98,6 +98,15 @@ const fill = new THREE.DirectionalLight(0xdfe8ff, 0.9); fill.position.set(50, 40
 const grid = new THREE.GridHelper(300, 300, 0x9aa3ad, 0xcdd3da);
 grid.rotation.x = Math.PI / 2;
 scene.add(grid);
+let gridStep = 1;
+function setGrid(ext) {
+  const step = ext > 200 ? 10 : ext > 80 ? 5 : 1;
+  const size = Math.max(60, Math.ceil(ext * 2.5 / step) * step);
+  if (step === gridStep && grid.userData.size === size) return;
+  gridStep = step; grid.userData.size = size;
+  const g = new THREE.GridHelper(size, size / step, 0x9aa3ad, 0xcdd3da);
+  grid.geometry.dispose(); grid.geometry = g.geometry;
+}
 
 const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gEdgesD = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group(), gGizmo = new THREE.Group();
 scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo);
@@ -419,7 +428,7 @@ function applyDecorMode() {
   document.getElementById('bDecor').textContent = 'Décor : ' + ['transparent', 'masqué', 'opaque'][decorMode];
 }
 function applyOne(m) {
-  m.opacity = decorMode === 2 ? 1 : DECOR_OPA;
+  m.opacity = decorMode === 2 ? 1 : (mode === 'plan' ? 0.035 : DECOR_OPA);
   m.transparent = decorMode !== 2;
   m.depthWrite = decorMode === 2;
   m.needsUpdate = true;
@@ -686,6 +695,7 @@ function presetView(name, instant) {
   if (mode === 'plan') exitPlan();
   const b = modelBounds();
   if (!b) return;
+  setGrid(b.r * 2);
   const A = { iso: [Math.PI / 2 + 0.6, -0.5], haut: [Math.PI / 2, -1.5607], face: [Math.PI / 2, 0], droite: [Math.PI, 0], gauche: [0, 0], arriere: [-Math.PI / 2, 0] }[name] || [Math.PI / 2 + 0.6, -0.5];
   const az = A[0], inc = A[1];
   const d = V3(Math.cos(inc) * Math.cos(az), Math.cos(inc) * Math.sin(az), Math.sin(inc));
@@ -703,9 +713,11 @@ function fit() {
 
 let clipPlanes = [];
 function fitPlan() {
-  const b = bounds(picks);
-  const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
   const zc = planM.z + planM.cut;
+  const vis = picks.filter(p => p.box.max.z >= zc - planM.depth && p.box.min.z <= zc && !p.decor);
+  const b = bounds(vis.length ? vis : picks);
+  if (b) setGrid(Math.max(b.w, b.h));
+  const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
   const cx = b ? b.c.x : 0, cy = b ? b.c.y : 0;
   orthoH = b ? Math.max(b.h * 1.25, (b.w * 1.25) / a, 10) : 40;
   ortho.zoom = 1;
@@ -723,6 +735,7 @@ function enterPlan(m) {
   clipPlanes = [new THREE.Plane(V3(0, 0, -1), zc), new THREE.Plane(V3(0, 0, 1), -(zc - Math.max(0.1, m.depth)))];
   grid.position.z = m.z;
   setStyle(m.style || 'cachee');
+  applyDecorMode();
   document.body.classList.add('plan');
   document.getElementById('planNom').textContent = (m.nom || 'Plan') + ' · coupe à ' + zc.toFixed(2) + ' m';
   fitPlan();
@@ -735,6 +748,7 @@ function exitPlan() {
   grid.position.z = 0;
   document.body.classList.remove('plan');
   setStyle(style3d);
+  applyDecorMode();
 }
 function setStyle(s) {
   style = s;
@@ -800,7 +814,7 @@ function drawFrame() {
   edgeMatD.opacity = cachee ? 0.9 : 0.55;
   renderer.clippingPlanes = clipPlanes;
   if (!fil) {
-    showOnly(decorOn ? [gModel, gDecor] : [gModel]);
+    showOnly(decorOn && !cachee ? [gModel, gDecor] : [gModel]);
     scene.overrideMaterial = cachee ? whiteMat : null;
     renderer.render(scene, cam);
     scene.overrideMaterial = null;
