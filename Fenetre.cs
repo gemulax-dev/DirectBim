@@ -20,7 +20,7 @@ namespace DirectBim
     {
         class Curseur
         {
-            public string Cle; public Point3D Pos, Cible; public Canvas Visuel; public bool Init, Occupe;
+            public string Cle, Nom, Icone, Couleur; public Point3D Pos, Cible; public bool Init, Occupe;
         }
 
         readonly Profil _moi;
@@ -30,28 +30,19 @@ namespace DirectBim
         Objet _sel;
         string _dossierSel = "";
         bool _maj, _sale;
-        readonly Model3DGroup _scene = new Model3DGroup();
-        readonly Dictionary<string, Model3DGroup> _modeles = new Dictionary<string, Model3DGroup>();
-        readonly Dictionary<Model3D, Objet> _inverse = new Dictionary<Model3D, Objet>();
         readonly Dictionary<string, Curseur> _curseurs = new Dictionary<string, Curseur>();
         readonly Dictionary<string, Tuple<long, DateTime>> _vus = new Dictionary<string, Tuple<long, DateTime>>();
         readonly Queue<Evenement> _file = new Queue<Evenement>();
-        readonly PerspectiveCamera _cam = new PerspectiveCamera { NearPlaneDistance = 0.05, FarPlaneDistance = 2000, FieldOfView = 60 };
-        readonly Viewport3D _vp = new Viewport3D();
-        readonly Canvas _calque = new Canvas { IsHitTestVisible = false };
-        readonly Grid _zone = new Grid();
         readonly TreeView _arbre = new TreeView();
         readonly Proprietes _prop = new Proprietes();
         Item _selItem;
         string _genreSel = "";
-        readonly List<Model3DGroup> _liens = new List<Model3DGroup>();
         readonly TextBlock _etat = new TextBlock { Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), FontSize = 11 };
         readonly TextBlock _presents = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Segoe UI, Segoe UI Emoji") };
         Point3D _oeil = new Point3D(6, -9, 5);
         double _lacet = 1.2, _tangage = -0.3;
-        Point _souris, _depart; bool _glisse;
         Point3D _monPoint = new Point3D(0, 0, 0), _dernierPoint = new Point3D(1e6, 0, 0);
-        DateTime _dernierBattement = DateTime.MinValue, _dernierSurvol = DateTime.MinValue;
+        DateTime _dernierBattement = DateTime.MinValue;
         long _position;
         string _reste = "";
 
@@ -99,62 +90,17 @@ namespace DirectBim
             gauche.Children.Add(_arbre);
             Grid.SetColumn(gauche, 0);
 
-            // vue 3D + curseurs
-            var fond = new Border { Background = new LinearGradientBrush(Color.FromRgb(120, 170, 225), Color.FromRgb(225, 235, 245), 90) };
-            _vp.Camera = _cam; _vp.ClipToBounds = true;
-            var lum = new Model3DGroup();
-            lum.Children.Add(new AmbientLight(Color.FromRgb(105, 105, 110)));
-            lum.Children.Add(new DirectionalLight(Color.FromRgb(235, 235, 225), new Vector3D(-0.5, -0.4, -1)));
-            lum.Children.Add(new DirectionalLight(Color.FromRgb(120, 125, 140), new Vector3D(0.7, 0.5, -0.3)));
-            _vp.Children.Add(new ModelVisual3D { Content = lum });
-            _vp.Children.Add(new ModelVisual3D { Content = _scene });
-            _zone.Children.Add(_vp); _zone.Children.Add(_calque);
-            fond.Child = _zone;
-            Grid.SetColumn(fond, 1);
+            // vue 3D (moteur WebGL) : navigation, pointage et curseurs sont dans la page
+            Grid.SetColumn(_web, 1);
             Grid.SetColumn(_prop, 2);
             _prop.Choisi += ChoixFrere;
-            grille.Children.Add(gauche); grille.Children.Add(fond); grille.Children.Add(_prop);
+            grille.Children.Add(gauche); grille.Children.Add(_web); grille.Children.Add(_prop);
             Content = grille;
-
-            // souris et clavier
-            fond.MouseLeftButtonDown += (s, e) => { _glisse = true; _souris = e.GetPosition(_vp); _depart = _souris; fond.CaptureMouse(); Focus(); };
-            fond.MouseLeftButtonUp += (s, e) =>
-            {
-                _glisse = false; fond.ReleaseMouseCapture();
-                Point p = e.GetPosition(_vp);
-                if ((p - _depart).Length < 3) Cliquer(p);
-            };
-            fond.MouseMove += (s, e) =>
-            {
-                Point p = e.GetPosition(_vp);
-                if (_glisse)
-                {
-                    _lacet -= (p.X - _souris.X) * 0.005; _tangage -= (p.Y - _souris.Y) * 0.005;
-                    _tangage = Math.Max(-1.5, Math.Min(1.5, _tangage));
-                    _souris = p; MajCamera();
-                }
-                else if ((DateTime.UtcNow - _dernierSurvol).TotalMilliseconds > 40)
-                {
-                    _dernierSurvol = DateTime.UtcNow;
-                    Point3D? pt = PointSous(p);
-                    if (pt.HasValue) _monPoint = pt.Value;
-                }
-            };
-            fond.MouseWheel += (s, e) => Avancer(e.Delta > 0 ? 1.0 : -1.0, 0, 0);
+            Loaded += (s, e) => InitialiserVue();
             PreviewKeyDown += (s, e) =>
             {
                 if (Keyboard.FocusedElement is TextBox) return;
-                double v = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 2 : 0.5;
-                switch (e.Key)
-                {
-                    case Key.Z: case Key.W: case Key.Up: Avancer(v, 0, 0); e.Handled = true; break;
-                    case Key.S: case Key.Down: Avancer(-v, 0, 0); e.Handled = true; break;
-                    case Key.Q: case Key.Left: Avancer(0, -v, 0); e.Handled = true; break;
-                    case Key.D: case Key.Right: Avancer(0, v, 0); e.Handled = true; break;
-                    case Key.A: Avancer(0, 0, v); e.Handled = true; break;
-                    case Key.E: Avancer(0, 0, -v); e.Handled = true; break;
-                    case Key.Delete: Supprimer(_sel); e.Handled = true; break;
-                }
+                if (e.Key == Key.Delete) { Supprimer(_sel); e.Handled = true; }
             };
 
             // projet partagé : en ligne, on reprend le projet de l'espace
@@ -164,7 +110,9 @@ namespace DirectBim
                 try { if (File.Exists(_fichier)) _projet = Projet.Charger(_fichier); } catch { }
             }
 
-            MajCamera();
+            var scene = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+            scene.Tick += (s, e) => { if (_sceneSale) EnvoyerScene(); };
+            scene.Start();
             var anim = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
             anim.Tick += (s, e) => AnimerCurseurs();
             anim.Start();
@@ -272,206 +220,21 @@ namespace DirectBim
         // ---------- affichage 3D
         void Afficher()
         {
-            _scene.Children.Clear(); _modeles.Clear(); _inverse.Clear();
-            _scene.Children.Add(Sol());
-            foreach (Objet o in _projet.Objets) Reconstruire(o);
-            ReconstruireLiens();
+            _reinitBase = true;
+            if (_pret) { EnvoyerGeo(); EnvoyerScene(); }
             RemplirArbre();
             MajChamps();
             _etat.Text = _projet.Objets.Count + " objet(s)." + (_moi.EnLigne ? "  Espace partagé : " + _espace : "  Hors ligne.")
-                + "\nSouris : regarder · Z Q S D / molette : avancer · A E : monter, descendre · clic : sélectionner · Suppr : supprimer.";
-        }
-
-        static Model3D Sol()
-        {
-            var g = new Model3DGroup();
-            var sol = new MeshGeometry3D();
-            Boite(sol, new Point3D(-30, -30, -0.05), new Vector3D(60, 0, 0), new Vector3D(0, 60, 0), new Vector3D(0, 0, 0.05));
-            g.Children.Add(new GeometryModel3D(sol, new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(214, 216, 210)))));
-            var lignes = new MeshGeometry3D();
-            for (int i = -30; i <= 30; i++)
-            {
-                double w = i % 5 == 0 ? 0.04 : 0.015;
-                Quad(lignes, new Point3D(i - w, -30, 0.003), new Point3D(i + w, -30, 0.003), new Point3D(i + w, 30, 0.003), new Point3D(i - w, 30, 0.003));
-                Quad(lignes, new Point3D(-30, i - w, 0.003), new Point3D(30, i - w, 0.003), new Point3D(30, i + w, 0.003), new Point3D(-30, i + w, 0.003));
-            }
-            g.Children.Add(new GeometryModel3D(lignes, new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(160, 165, 160)))));
-            return g;
-        }
-
-        static void Quad(MeshGeometry3D m, Point3D a, Point3D b, Point3D c, Point3D d)
-        {
-            int k = m.Positions.Count;
-            foreach (Point3D p in new[] { a, b, c, d }) { m.Positions.Add(p); m.Normals.Add(new Vector3D(0, 0, 1)); }
-            m.TriangleIndices.Add(k); m.TriangleIndices.Add(k + 1); m.TriangleIndices.Add(k + 2);
-            m.TriangleIndices.Add(k); m.TriangleIndices.Add(k + 2); m.TriangleIndices.Add(k + 3);
-        }
-
-        void Reconstruire(Objet o)
-        {
-            Model3DGroup ancien;
-            if (_modeles.TryGetValue(o.Id, out ancien))
-            {
-                _scene.Children.Remove(ancien);
-                foreach (Model3D c in ancien.Children) _inverse.Remove(c);
-                _modeles.Remove(o.Id);
-            }
-            if (!_projet.Objets.Contains(o)) return;
-            Color c0;
-            try { c0 = (Color)ColorConverter.ConvertFromString(o.Couleur); } catch { c0 = Colors.Gray; }
-            bool decor = EstDecor(o) && o != _sel;
-            if (decor) c0 = Color.FromArgb(46, 175, 182, 192);
-            if (o == _sel) c0 = Color.FromRgb(255, 214, 10);
-            GeometryModel3D gm = Fabriquer(o, c0, new Vector3D(0, 0, 0));
-            var g = new Model3DGroup(); g.Children.Add(gm);
-            _scene.Children.Add(g);
-            _modeles[o.Id] = g;
-            if (!decor) _inverse[gm] = o;
-        }
-
-        static readonly string[] MotsDecor = { "sol", "mur", "plafond", "toit", "dalle", "escalier", "fondation", "ossature", "garde-corps", "rampe", "plancher" };
-
-        /// <summary>Gros éléments d'architecture : affichés en transparence, non sélectionnables.</summary>
-        static bool EstDecor(Objet o)
-        {
-            if (o.EstCdc) return false;
-            string cat;
-            if (o.Params.TryGetValue("Catégorie", out cat))
-            {
-                string c = cat.ToLowerInvariant();
-                if (MotsDecor.Any(m => c.StartsWith(m))) return true;
-            }
-            return o.LX * o.LY > 25 && o.LZ < 0.8;
-        }
-
-        /// <summary>Place la caméra pour voir l'ensemble des objets (hors décor).</summary>
-        void Cadrer()
-        {
-            var pts = _projet.Objets.Where(o => !EstDecor(o)).Select(Centre).ToList();
-            if (pts.Count == 0) return;
-            Func<IEnumerable<double>, double, double> quant = (v, q) => { var l = v.OrderBy(x => x).ToList(); return l[(int)Math.Min(l.Count - 1, Math.Floor(q * (l.Count - 1)))]; };
-            double x0 = quant(pts.Select(p => p.X), 0.02), x1 = quant(pts.Select(p => p.X), 0.98);
-            double y0 = quant(pts.Select(p => p.Y), 0.02), y1 = quant(pts.Select(p => p.Y), 0.98);
-            double z0 = quant(pts.Select(p => p.Z), 0.02), z1 = quant(pts.Select(p => p.Z), 0.98);
-            var centre = new Point3D((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-            double rayon = Math.Max(5, Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2);
-            _lacet = Math.PI / 2 + 0.6; _tangage = -0.5;
-            var f = new Vector3D(Math.Cos(_tangage) * Math.Cos(_lacet), Math.Cos(_tangage) * Math.Sin(_lacet), Math.Sin(_tangage));
-            _oeil = centre - f * (rayon * 1.6);
-            MajCamera();
-        }
-
-        /// <summary>Géométrie d'un objet (équipement ou CDC), décalée si besoin (pour les liens).</summary>
-        static GeometryModel3D Fabriquer(Objet o, Color couleur, Vector3D decalage)
-        {
-            var m = new MeshGeometry3D();
-            if (o.EstCdc)
-            {
-                var p1 = new Point3D(o.X, o.Y, o.Z) + decalage; var p2 = new Point3D(o.X2, o.Y2, o.Z2) + decalage;
-                Vector3D d = p2 - p1;
-                if (d.Length < 0.01) d = new Vector3D(0.01, 0, 0);
-                Vector3D cote = Vector3D.CrossProduct(d, new Vector3D(0, 0, 1));
-                if (cote.Length < 1e-6) cote = new Vector3D(1, 0, 0);
-                cote.Normalize();
-                Vector3D haut = Vector3D.CrossProduct(cote, d); haut.Normalize();
-                Point3D origine = p1 - cote * (o.Largeur / 2) - haut * (o.Hauteur / 2);
-                Boite(m, origine, d, cote * o.Largeur, haut * o.Hauteur);
-            }
-            else Boite(m, new Point3D(o.X - o.LX / 2, o.Y - o.LY / 2, o.Z) + decalage, new Vector3D(o.LX, 0, 0), new Vector3D(0, o.LY, 0), new Vector3D(0, 0, o.LZ));
-            var mat = new DiffuseMaterial(new SolidColorBrush(couleur));
-            return new GeometryModel3D(m, mat) { BackMaterial = mat };
-        }
-
-        /// <summary>Boîte définie par un coin et trois vecteurs d'arête.</summary>
-        static void Boite(MeshGeometry3D m, Point3D o, Vector3D ex, Vector3D ey, Vector3D ez)
-        {
-            Point3D[] c = new Point3D[8];
-            for (int i = 0; i < 8; i++) c[i] = o + ex * (i & 1) + ey * ((i >> 1) & 1) + ez * ((i >> 2) & 1);
-            Point3D centre = o + (ex + ey + ez) / 2;
-            int[][] faces = { new[] { 0, 1, 3, 2 }, new[] { 4, 5, 7, 6 }, new[] { 0, 1, 5, 4 }, new[] { 2, 3, 7, 6 }, new[] { 0, 2, 6, 4 }, new[] { 1, 3, 7, 5 } };
-            foreach (int[] f in faces)
-            {
-                Point3D a = c[f[0]], b = c[f[1]], d = c[f[2]], e = c[f[3]];
-                Vector3D n = Vector3D.CrossProduct(b - a, e - a);
-                if (n.Length < 1e-12) continue;
-                n.Normalize();
-                Point3D fc = new Point3D((a.X + d.X) / 2, (a.Y + d.Y) / 2, (a.Z + d.Z) / 2);
-                bool inverse = Vector3D.DotProduct(n, fc - centre) < 0;
-                if (inverse) n = -n;
-                int k = m.Positions.Count;
-                foreach (Point3D p in new[] { a, b, d, e }) { m.Positions.Add(p); m.Normals.Add(n); }
-                if (!inverse) { m.TriangleIndices.Add(k); m.TriangleIndices.Add(k + 1); m.TriangleIndices.Add(k + 2); m.TriangleIndices.Add(k); m.TriangleIndices.Add(k + 2); m.TriangleIndices.Add(k + 3); }
-                else { m.TriangleIndices.Add(k); m.TriangleIndices.Add(k + 2); m.TriangleIndices.Add(k + 1); m.TriangleIndices.Add(k); m.TriangleIndices.Add(k + 3); m.TriangleIndices.Add(k + 2); }
-            }
+                + "\nClic gauche : tourner · clic droit : déplacer · molette : zoom · Z Q S D : avancer · A E : monter, descendre · clic sur un objet : sélectionner · Suppr : supprimer.";
         }
 
         // ---------- sélection
-        Point3D? PointSous(Point p)
-        {
-            Point3D? res = null;
-            VisualTreeHelper.HitTest(_vp, null, r =>
-            {
-                var h = r as RayMeshGeometry3DHitTestResult;
-                if (h != null) { res = h.PointHit; return HitTestResultBehavior.Stop; }
-                return HitTestResultBehavior.Continue;
-            }, new PointHitTestParameters(p));
-            return res;
-        }
-
-        void Cliquer(Point p)
-        {
-            Objet trouve = null;
-            VisualTreeHelper.HitTest(_vp, null, r =>
-            {
-                var h = r as RayMeshGeometry3DHitTestResult;
-                Objet o;
-                if (h != null && h.ModelHit != null && _inverse.TryGetValue(h.ModelHit, out o)) { trouve = o; return HitTestResultBehavior.Stop; }
-                return HitTestResultBehavior.Continue;
-            }, new PointHitTestParameters(p));
-            Selectionner(trouve);
-            RemplirArbre();
-        }
-
         void Selectionner(Objet o)
         {
-            Objet avant = _sel;
             _sel = o;
-            if (o != null) _selItem = null;
-            if (avant != null) Reconstruire(avant);
-            if (o != null) { Reconstruire(o); _dossierSel = o.Dossier ?? ""; }
+            if (o != null) { _selItem = null; _dossierSel = o.Dossier ?? ""; }
+            EnvoyerSelection();
             MajChamps();
-        }
-
-        // ---------- caméra
-        void MajCamera()
-        {
-            var f = new Vector3D(Math.Cos(_tangage) * Math.Cos(_lacet), Math.Cos(_tangage) * Math.Sin(_lacet), Math.Sin(_tangage));
-            _cam.Position = _oeil; _cam.LookDirection = f; _cam.UpDirection = new Vector3D(0, 0, 1);
-        }
-
-        void Avancer(double avant, double cote, double haut)
-        {
-            var f = new Vector3D(Math.Cos(_tangage) * Math.Cos(_lacet), Math.Cos(_tangage) * Math.Sin(_lacet), Math.Sin(_tangage));
-            var d = new Vector3D(Math.Sin(_lacet), -Math.Cos(_lacet), 0);
-            _oeil = new Point3D(_oeil.X + f.X * avant + d.X * cote, _oeil.Y + f.Y * avant + d.Y * cote, _oeil.Z + f.Z * avant + haut);
-            MajCamera();
-        }
-
-        bool Projeter(Point3D p, out Point ecran)
-        {
-            ecran = new Point();
-            double W = _zone.ActualWidth, H = _zone.ActualHeight;
-            if (W < 10 || H < 10) return false;
-            var f = new Vector3D(Math.Cos(_tangage) * Math.Cos(_lacet), Math.Cos(_tangage) * Math.Sin(_lacet), Math.Sin(_tangage));
-            var droite = new Vector3D(Math.Sin(_lacet), -Math.Cos(_lacet), 0);
-            Vector3D haut = Vector3D.CrossProduct(droite, f);
-            Vector3D v = p - _oeil;
-            double zc = Vector3D.DotProduct(v, f);
-            if (zc < 0.1) return false;
-            double xc = Vector3D.DotProduct(v, droite), yc = Vector3D.DotProduct(v, haut);
-            double t = Math.Tan(_cam.FieldOfView * Math.PI / 360);
-            ecran = new Point(W / 2 + xc / (zc * t) * W / 2, H / 2 - yc / (zc * t) * W / 2);
-            return true;
         }
 
         // ---------- curseurs : un par utilisateur, en direct
@@ -479,31 +242,12 @@ namespace DirectBim
         {
             Curseur c;
             if (_curseurs.TryGetValue(cle, out c)) return c;
-            Color col;
-            try { col = (Color)ColorConverter.ConvertFromString(couleur); } catch { col = Colors.Crimson; }
-            var visuel = new Canvas { Width = 1, Height = 1, IsHitTestVisible = false };
-            var fleche = new System.Windows.Shapes.Polygon { Points = new PointCollection { new Point(0, 0), new Point(0, 18), new Point(5, 14), new Point(9, 22), new Point(12, 20), new Point(8, 13), new Point(14, 13) }, Fill = new SolidColorBrush(col), Stroke = Brushes.White, StrokeThickness = 1 };
-            var etiquette = new Border
-            {
-                Background = new SolidColorBrush(col), CornerRadius = new CornerRadius(10), Padding = new Thickness(7, 1, 8, 2),
-                Child = new TextBlock { Text = (icone.Length > 0 ? icone + " " : "") + nom, Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Segoe UI, Segoe UI Emoji") }
-            };
-            Canvas.SetLeft(etiquette, 12); Canvas.SetTop(etiquette, 18);
-            visuel.Children.Add(fleche); visuel.Children.Add(etiquette);
-            visuel.Visibility = Visibility.Collapsed;
-            _calque.Children.Add(visuel);
-            c = new Curseur { Cle = cle, Visuel = visuel };
+            c = new Curseur { Cle = cle, Nom = nom, Icone = icone ?? "", Couleur = couleur };
             _curseurs[cle] = c;
             return c;
         }
 
-        void RetirerCurseur(string cle)
-        {
-            Curseur c;
-            if (!_curseurs.TryGetValue(cle, out c)) return;
-            _calque.Children.Remove(c.Visuel);
-            _curseurs.Remove(cle);
-        }
+        void RetirerCurseur(string cle) { _curseurs.Remove(cle); }
 
         void AnimerCurseurs()
         {
@@ -511,10 +255,8 @@ namespace DirectBim
             {
                 if (!c.Init) continue;
                 c.Pos = new Point3D(c.Pos.X + (c.Cible.X - c.Pos.X) * 0.25, c.Pos.Y + (c.Cible.Y - c.Pos.Y) * 0.25, c.Pos.Z + (c.Cible.Z - c.Pos.Z) * 0.25);
-                Point ecran;
-                if (Projeter(c.Pos, out ecran)) { Canvas.SetLeft(c.Visuel, ecran.X); Canvas.SetTop(c.Visuel, ecran.Y); c.Visuel.Visibility = Visibility.Visible; }
-                else c.Visuel.Visibility = Visibility.Collapsed;
             }
+            if (_pret) EnvoyerCurseurs();
         }
 
         // ---------- présence : chacun écrit sa position, tout le monde lit celle des autres

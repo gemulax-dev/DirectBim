@@ -243,9 +243,9 @@ namespace DirectBim
             var it = new Item { Genre = genre, Nom = nom };
             if (genre == "vue")
             {
-                it.Params["Position X (m)"] = N(_oeil.X); it.Params["Position Y (m)"] = N(_oeil.Y); it.Params["Position Z (m)"] = N(_oeil.Z);
+                it.Params["Position X (m)"] = N(Math.Round(_oeil.X, 3)); it.Params["Position Y (m)"] = N(Math.Round(_oeil.Y, 3)); it.Params["Position Z (m)"] = N(Math.Round(_oeil.Z, 3));
                 it.Params["Azimut (°)"] = N(Math.Round(_lacet * 180 / Math.PI, 1)); it.Params["Inclinaison (°)"] = N(Math.Round(_tangage * 180 / Math.PI, 1));
-                it.Params["Angle de vue (°)"] = N(_cam.FieldOfView);
+                it.Params["Angle de vue (°)"] = N(_fov);
             }
             else if (genre == "planche") it.Params["Numéro"] = (_projet.Items.Count(x => x.Genre == "planche") + 1).ToString("000");
             else if (genre == "lien")
@@ -287,34 +287,9 @@ namespace DirectBim
 
         void AllerDansVue(Item it)
         {
-            _oeil = new Point3D(P(it.Valeur("Position X (m)", "0")), P(it.Valeur("Position Y (m)", "0")), P(it.Valeur("Position Z (m)", "1.7")));
-            _lacet = P(it.Valeur("Azimut (°)", "0")) * Math.PI / 180;
-            _tangage = Math.Max(-1.5, Math.Min(1.5, P(it.Valeur("Inclinaison (°)", "0")) * Math.PI / 180));
-            _cam.FieldOfView = Math.Max(20, Math.Min(120, P(it.Valeur("Angle de vue (°)", "60"))));
-            MajCamera();
+            EnvoyerCamera(new Point3D(P(it.Valeur("Position X (m)", "0")), P(it.Valeur("Position Y (m)", "0")), P(it.Valeur("Position Z (m)", "1.7"))),
+                P(it.Valeur("Azimut (°)", "0")), Math.Max(-85, Math.Min(85, P(it.Valeur("Inclinaison (°)", "0")))), Math.Max(20, Math.Min(120, P(it.Valeur("Angle de vue (°)", "60")))));
             _etat.Text = "Vue : " + it.Nom;
-        }
-
-        // ---------- liens : maquettes .dbim affichées en transparence, non modifiables
-        void ReconstruireLiens()
-        {
-            foreach (Model3DGroup g in _liens) _scene.Children.Remove(g);
-            _liens.Clear();
-            foreach (Item l in _projet.Items.Where(x => x.Genre == "lien" && x.Valeur("Visible", "Oui") == "Oui"))
-            {
-                string chemin = l.Valeur("Chemin du fichier (.dbim)");
-                if (chemin.Length == 0 || !File.Exists(chemin)) continue;
-                Projet p;
-                try { p = Projet.Charger(chemin); } catch { continue; }
-                var dec = new Vector3D(P(l.Valeur("Décalage X (m)", "0")), P(l.Valeur("Décalage Y (m)", "0")), P(l.Valeur("Décalage Z (m)", "0")));
-                Color c;
-                try { c = (Color)ColorConverter.ConvertFromString(l.Valeur("Couleur", "#7C8DA6")); } catch { c = Colors.SlateGray; }
-                c.A = (byte)Math.Max(20, Math.Min(255, P(l.Valeur("Opacité (%)", "35")) / 100 * 255));
-                var g = new Model3DGroup();
-                foreach (Objet o in p.Objets) g.Children.Add(Fabriquer(o, c, dec));
-                _scene.Children.Add(g);
-                _liens.Add(g);
-            }
         }
     }
 

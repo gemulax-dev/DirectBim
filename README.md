@@ -46,3 +46,9 @@ Les profils du même projet partagent tout en direct, comme les objets.
 
 ## Application (plus besoin de Lancer.bat)
 Double-clique `Installer.bat` une seule fois : il crée `DirectBIM.exe` (avec son logo) dans `%LOCALAPPDATA%\DirectBIM\app`, un raccourci sur le bureau et dans le menu Démarrer. Lance-le, clic droit sur l'icône dans la barre des tâches, « Épingler ». Relance `Installer.bat` après chaque mise à jour du code.
+
+## Moteur 3D (v4)
+La vue 3D est maintenant un vrai moteur GPU (WebGL dans l'application, via Microsoft Edge WebView2 et three.js). Il faut Internet au premier lancement (téléchargement de la bibliothèque 3D) et WebView2 (déjà présent sur Windows 11).
+- Navigation : clic gauche = tourner, clic droit = déplacer, molette = zoom sur le curseur, Z Q S D A E = voler.
+- Si un fichier `xxx.dbim.geo` existe à côté du `.dbim` (créé par le bouton « Vers DirectBIM » d'ExecuteBim), la vraie géométrie Revit est affichée, avec les arêtes. Sinon : boîtes.
+- Boutons en haut à droite de la vue : Cadrer, Arêtes, Décor (transparent / masqué / opaque), Grille.
