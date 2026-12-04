@@ -4,7 +4,7 @@ cd /d "%~dp0"
 echo === DirectBIM : creation de l'application ===
 set DEST=%LOCALAPPDATA%\DirectBIM\app
 if exist obj rmdir /s /q obj
-dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "%DEST%"
+dotnet publish -c Release -r win-x64 --self-contained false -o "%DEST%"
 if errorlevel 1 (
   echo.
   echo ECHEC. Envoyez une capture de cette fenetre.
