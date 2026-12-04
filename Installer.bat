@@ -3,6 +3,8 @@ chcp 65001 >nul
 cd /d "%~dp0"
 echo === DirectBIM : creation de l'application ===
 set DEST=%LOCALAPPDATA%\DirectBIM\app
+taskkill /f /im DirectBIM.exe >nul 2>&1
+timeout /t 1 /nobreak >nul
 if exist obj rmdir /s /q obj
 dotnet publish -c Release -r win-x64 --self-contained false -o "%DEST%"
 if errorlevel 1 (
