@@ -35,8 +35,10 @@ namespace DirectBim
                 }
                 racine.Items.Add(groupe);
             }
-            var objets = new TreeViewItem { Header = "🧊 Objets", Tag = "", IsExpanded = true };
+            // Objets : dossiers repliés, les objets d'un dossier ne sont construits qu'à l'ouverture (rapide même avec des milliers d'objets)
+            var objets = new TreeViewItem { Header = "🧊 Objets (" + _projet.Objets.Count + ")", Tag = "", IsExpanded = true };
             var noeuds = new Dictionary<string, TreeViewItem> { { "", objets } };
+            var parDossier = _projet.Objets.GroupBy(x => x.Dossier ?? "").ToDictionary(g => g.Key, g => g.ToList());
             Func<string, TreeViewItem> assurer = null;
             assurer = chemin =>
             {
@@ -44,18 +46,43 @@ namespace DirectBim
                 if (noeuds.TryGetValue(chemin, out n)) return n;
                 int i = chemin.LastIndexOf('/');
                 TreeViewItem parent = assurer(i < 0 ? "" : chemin.Substring(0, i));
-                n = new TreeViewItem { Header = "📁 " + (i < 0 ? chemin : chemin.Substring(i + 1)), Tag = chemin, IsExpanded = true };
+                List<Objet> contenu;
+                parDossier.TryGetValue(chemin, out contenu);
+                n = new TreeViewItem { Header = "📁 " + (i < 0 ? chemin : chemin.Substring(i + 1)) + (contenu != null ? " (" + contenu.Count + ")" : ""), Tag = chemin, IsExpanded = false };
                 parent.Items.Add(n);
                 noeuds[chemin] = n;
+                if (contenu != null)
+                {
+                    var vide = new TreeViewItem { Header = "…", Tag = "@vide" };
+                    n.Items.Add(vide);
+                    TreeViewItem dossier = n; bool fait = false;
+                    n.Expanded += (sx, ex) =>
+                    {
+                        if (fait || ex.OriginalSource != dossier) return;
+                        fait = true; bool avant = _maj; _maj = true;
+                        dossier.Items.Remove(vide);
+                        foreach (Objet o in contenu)
+                        {
+                            var it = new TreeViewItem { Header = (o.EstCdc ? "▬ " : "▪ ") + o.Nom, Tag = o };
+                            dossier.Items.Add(it);
+                            if (o == _sel) it.IsSelected = true;
+                        }
+                        _maj = avant;
+                    };
+                }
                 return n;
             };
-            foreach (string d in _projet.Dossiers.Concat(_projet.Objets.Select(x => x.Dossier ?? "")).Where(x => x.Length > 0).Distinct().OrderBy(x => x)) assurer(d);
-            foreach (Objet o in _projet.Objets)
+            foreach (string d in _projet.Dossiers.Concat(parDossier.Keys).Where(x => x.Length > 0).Distinct().OrderBy(x => x)) assurer(d);
+            // dossier de l'objet sélectionné : on le déplie (ses parents aussi)
+            if (_sel != null && !string.IsNullOrEmpty(_sel.Dossier))
             {
-                TreeViewItem parent = assurer(o.Dossier ?? "");
-                var it = new TreeViewItem { Header = (o.EstCdc ? "▬ " : "▪ ") + o.Nom, Tag = o };
-                parent.Items.Add(it);
-                if (o == _sel) it.IsSelected = true;
+                string chemin = "";
+                foreach (string morceau in _sel.Dossier.Split('/'))
+                {
+                    chemin = chemin.Length == 0 ? morceau : chemin + "/" + morceau;
+                    TreeViewItem n;
+                    if (noeuds.TryGetValue(chemin, out n)) n.IsExpanded = true;
+                }
             }
             racine.Items.Add(objets);
             _arbre.Items.Add(racine);

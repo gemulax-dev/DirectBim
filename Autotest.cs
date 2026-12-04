@@ -23,10 +23,20 @@ namespace DirectBim
                 try
                 {
                     double sec = (DateTime.Now - depuis).TotalSeconds;
-                    if ((DateTime.Now - debut).TotalSeconds > 150) { note("DELAI DEPASSE"); Fin(t); return; }
+                    if ((DateTime.Now - debut).TotalSeconds > 420) { note("DELAI DEPASSE"); Fin(t); return; }
                     if (phase == 0 && _pret)
                     {
-                        _projet = Projet.Charger(dbim); _fichier = ""; _sel = null; _selItem = null; _dossierSel = ""; Afficher(); Cadrer();
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        _projet = Projet.Charger(dbim); _fichier = dbim; _sel = null; _selItem = null; _dossierSel = "";
+                        note("chargement du fichier : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
+                        CreerNiveauxAuto(); foreach (Objet oo in _projet.Objets) AssurerAncre(oo);
+                        note("niveaux + ancres : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
+                        _annuler.Clear(); _refaire.Clear(); _selIds.Clear();
+                        EnvoyerGeo(); note("EnvoyerGeo (partie synchrone) : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
+                        EnvoyerScene(); note("EnvoyerScene : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
+                        RemplirArbre(); note("RemplirArbre : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
+                        MajChamps(); note("MajChamps : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
+                        Cadrer(); note("Cadrer : " + sw.ElapsedMilliseconds + " ms");
                         note("projet ouvert : " + _projet.Objets.Count + " objets, " + _projet.Items.Count(x => x.Genre == "niveau") + " niveaux, " + _projet.Items.Count(x => x.Genre == "vue") + " vues");
                         phase = 1; depuis = DateTime.Now;
                     }
@@ -42,7 +52,12 @@ namespace DirectBim
                     {
                         Envoyer("{\"t\":\"3d\"}");
                         Objet o = _projet.Objets.FirstOrDefault(x => !Parasite(x) && x.EstCdc) ?? _projet.Objets.FirstOrDefault(x => !Parasite(x));
-                        if (o != null) { Selectionner(o); RemplirArbre(); note("selection : " + o.Nom + " (" + o.Id + ")"); }
+                        if (o != null)
+                        {
+                            var sw2 = System.Diagnostics.Stopwatch.StartNew();
+                            Selectionner(o); note("Selectionner : " + sw2.ElapsedMilliseconds + " ms"); sw2.Restart();
+                            RemplirArbre(); note("RemplirArbre après sélection : " + sw2.ElapsedMilliseconds + " ms | " + o.Nom + " (" + o.Id + ")");
+                        }
                         phase = 5; depuis = DateTime.Now;
                     }
                     else if (phase == 5 && sec > 5)
@@ -51,11 +66,16 @@ namespace DirectBim
                         if (_sel != null) { DeplacerSelection(new[] { _sel.Id }, 1, 0, 0); note("deplacement +1 m puis annuler"); Defaire(); }
                         phase = 6; depuis = DateTime.Now;
                     }
-                    else if (phase == 6 && sec > 2) { note("FIN OK"); Fin(t); }
+                    else if (phase == 6 && sec > 15) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };
             t.Start();
+            // alarme : note chaque blocage de la fenêtre de plus de 2 s
+            DateTime dernier = DateTime.Now;
+            var garde = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            garde.Tick += (s, e) => { double d = (DateTime.Now - dernier).TotalSeconds; if (d > 2) note("FENETRE BLOQUEE pendant " + d.ToString("0.0") + " s"); dernier = DateTime.Now; };
+            garde.Start();
         }
 
         void Fin(DispatcherTimer t) { t.Stop(); Application.Current.Dispatcher.BeginInvoke(new Action(() => Application.Current.Shutdown())); }

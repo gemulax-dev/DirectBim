@@ -36,8 +36,16 @@
 ## Revit (ExecuteBim, reste local, pas sur GitHub)
 Bouton « Vers DirectBIM » : objets (CDC droits en vrais tracés, sinon boîte englobante), blocs, vues 3D, **niveaux + un plan par niveau**, planches, et la géométrie réelle. Les unités sont converties en mètres (×0,3048).
 
-## Outils de test (côté Claude)
-SDK .NET 10 (`dotnet build -p:EnableWindowsTargeting=true`), DLL Revit fournies par l'utilisateur (`-p:RevitDir=...`), page 3D testée dans Chrome headless avec three en local (stub de `chrome.webview`). La fenêtre WPF elle-même ne se teste que sous Windows.
+## Outils de test (côté Claude) — à lancer AVANT chaque livraison
+- `tools/verifier.sh` : publie DirectBIM avec la commande exacte d'Installer.bat (SDK 10 **et** 11.0.100), compile ExecuteBim (DLL Revit dans `/tmp/rv`, `-p:RevitDir=`), teste la page 3D et un plan dans Chrome headless sur la vraie maquette (`tools/test_page.py`, three en local, stub de `chrome.webview`). Échoue si une erreur JS apparaît.
+- SDK installés avec `dotnet-install.sh` : `/opt/dotnet` (10) et `/opt/dotnet11` (11.0.100). Réseau autorisé : dot.net, builds.dotnet.microsoft.com, api.nuget.org, github.com. (aka.ms et les artefacts GitHub Actions sont bloqués.)
+- **Vraie fenêtre WPF sur Windows** : branche `ci` (workflow `.github/workflows/fenetre.yml` + la maquette de test, hors branche `main`). Un push sur `ci` lance `DirectBIM.exe --test projet.dbim sortie` (mode `Autotest.cs` : ouvre le projet, ouvre un plan, sélectionne, déplace/annule, écrit `rapport.txt` avec temps et blocages) et prend des captures. Résultats renvoyés dans la branche `ci-resultats` (`git clone -b ci-resultats`). Le jeton GitHub de l'utilisateur est demandé à chaque session, jamais enregistré.
+- L'ordinateur de test n'a pas de carte graphique : les durées y sont 5 à 10 fois plus lentes que chez l'utilisateur ; ce qui compte, ce sont les blocages relatifs et les erreurs.
+
+## Performances (acquis)
+- Arbre : dossiers d'objets repliés, objets construits à l'ouverture du dossier (3798 objets : 116 ms au lieu de plusieurs minutes).
+- Moteur 3D : dessin à la demande (2,5 s après une action) au lieu de 60 images/s en continu.
+- Catégories 2D masquées en 3D, géométrie instanciée.
 
 ## Carte de Revit
 Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe Liveswarm.

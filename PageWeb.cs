@@ -27,8 +27,9 @@ namespace DirectBim
   .grp button:last-child { border-radius: 0 6px 6px 0; }
   #hud { top: 10px; right: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
   #vues { top: 10px; left: 10px; }
+  @media (max-width: 900px) { #hud { top: 48px; max-width: 96%; } }
   #planbar { top: 10px; left: 10px; display: none; background: rgba(28,32,40,.86); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-  body.plan #planbar { display: flex; }
+  body.plan #planbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: calc(100% - 20px); box-sizing: border-box; }
   body.plan #vues { display: none; }
   #info { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #3b4452; background: rgba(255,255,255,.7); padding: 2px 8px; border-radius: 6px; }
 </style>
@@ -739,6 +740,8 @@ function enterPlan(m) {
   document.body.classList.add('plan');
   document.getElementById('planNom').textContent = (m.nom || 'Plan') + ' · coupe à ' + zc.toFixed(2) + ' m';
   fitPlan();
+  const nb = picks.filter(p => !p.decor && p.box.max.z >= zc - m.depth && p.box.min.z <= zc).length;
+  info(nb ? nb + ' objet(s) dans la coupe' : 'Aucun objet dans cette coupe (de ' + (zc - m.depth).toFixed(1) + ' à ' + zc.toFixed(1) + ' m) : règle « Hauteur de coupe » et « Profondeur de vue » dans les propriétés du plan.');
 }
 function exitPlan() {
   if (mode !== 'plan') return;
@@ -832,10 +835,18 @@ function drawFrame() {
   }
 }
 
+// dessin à la demande : on ne redessine que pendant 2,5 s après une action (souris, clavier, message, caméra), pas en continu
+let hotUntil = performance.now() + 4000;
+function wake(ms) { hotUntil = Math.max(hotUntil, performance.now() + (ms || 2500)); }
+for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'contextmenu']) window.addEventListener(ev, () => wake(), { passive: true, capture: true });
+ctl3.addEventListener('change', () => wake());
+ctlP.addEventListener('change', () => wake());
+new ResizeObserver(() => wake()).observe(root);
 let last = performance.now();
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (t > hotUntil && !keys.size) return;
   fly(dt);
   if (mode === '3d') {
     const dist = Math.max(1, persp.position.distanceTo(ctl3.target));
@@ -877,6 +888,7 @@ async function finishGeo() {
 
 window.chrome.webview.addEventListener('message', async ev => {
   const m = ev.data;
+  wake(4000);
   try {
     switch (m.t) {
       case 'scene': buildScene(m); break;
@@ -897,6 +909,7 @@ window.chrome.webview.addEventListener('message', async ev => {
       }
     }
   } catch (e) { info('Erreur : ' + e.message); }
+  wake(4000);
 });
 
 info('Moteur 3D prêt.');

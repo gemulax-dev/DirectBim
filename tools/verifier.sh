@@ -21,7 +21,7 @@ h=re.sub(r'<script type="importmap">.*?</script>','<script type="importmap">{"im
 h=h.replace('<head>','<head><script>window.__log=[];window.chrome={webview:{postMessage:o=>window.__log.push(o),addEventListener:(t,f)=>{window.__send=f;}}};</script>',1)
 open('/tmp/t3/page.html','w').write(h)
 PY
-(curl -s localhost:8765 >/dev/null 2>&1) || (cd /tmp/t3 && nohup python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
+(curl -s localhost:8765 >/dev/null 2>&1) || (cd /tmp/t3 && setsid nohup python3 -m http.server 8765 >/dev/null 2>&1 </dev/null &); sleep 1
 if [ -f /tmp/proj/real.dbim ]; then
   python3 "$D/tools/test_page.py" 3d 0 0 0 >/tmp/p3d.log 2>&1 && echo "OK   page 3D sur la vraie maquette" || { echo "ECHEC page 3D"; tail -3 /tmp/p3d.log; ECHEC=1; }
   python3 "$D/tools/test_page.py" plan -7.52 3.5 4.5 >/tmp/pplan.log 2>&1 && echo "OK   page plan sur la vraie maquette" || { echo "ECHEC page plan"; tail -3 /tmp/pplan.log; ECHEC=1; }
