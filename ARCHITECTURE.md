@@ -57,3 +57,9 @@ Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe 
 
 ## Feuille de route
 1. Socle (fait) · 2. Planches + export PDF, coupes (hachures, repères) · 3. Outils de modélisation, éditeur de familles · 4. Nomenclatures, paramètres partagés, phases, filtres · 5. IFC (lecture/écriture) · + rotation, annuler pour les items, comptes en ligne.
+
+
+## Organisation du navigateur et vues (export Revit)
+- Chaque vue, légende, liste et planche porte le paramètre « Dossier d'arborescence » (chemin avec « / ») issu de `BrowserOrganization.GetFolderItems` côté ExecuteBim ; l'arbre de DirectBIM range les éléments de chaque genre dans ces dossiers (`RemplirArbre`).
+- Types de vue : 3D et Plan / Plan de plafond sont affichés ; Coupe, Élévation, Détail, Dessin, Légende sont exportés et listés, mais affichés plus tard (message dans la barre d'état).
+- Plan : z = altitude du niveau + « Décalage interne (m) » (sinon Z du point de topographie) ; coupe = hauteur de coupe / profondeur de vue de la plage de vue Revit.

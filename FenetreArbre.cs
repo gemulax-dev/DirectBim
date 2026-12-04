@@ -27,11 +27,30 @@ namespace DirectBim
                 Mot mot = Lexique.De(code);
                 List<Item> items = _projet.Items.Where(x => x.Genre == code).OrderBy(x => x.Nom).ToList();
                 var groupe = new TreeViewItem { Header = mot.Icone + " " + mot.Pluriel + " (" + items.Count + ")", Tag = "genre:" + code, IsExpanded = true };
+                // dossiers d'arborescence (paramètre « Dossier d'arborescence », avec « / » entre les niveaux) : organisation du navigateur
+                var dossiers = new Dictionary<string, TreeViewItem> { { "", groupe } };
+                Func<string, TreeViewItem> dossierDe = null;
+                dossierDe = chemin =>
+                {
+                    TreeViewItem d;
+                    if (dossiers.TryGetValue(chemin, out d)) return d;
+                    int i = chemin.LastIndexOf('/');
+                    TreeViewItem parent = dossierDe(i < 0 ? "" : chemin.Substring(0, i));
+                    d = new TreeViewItem { Header = "📁 " + (i < 0 ? chemin : chemin.Substring(i + 1)), Tag = "@dossier:" + code + ":" + chemin, IsExpanded = false };
+                    parent.Items.Add(d);
+                    dossiers[chemin] = d;
+                    return d;
+                };
                 foreach (Item it in items)
                 {
+                    TreeViewItem parent = dossierDe((it.Valeur("Dossier d'arborescence", "") ?? "").Trim('/', ' '));
                     var n = new TreeViewItem { Header = mot.Icone + " " + it.Nom, Tag = it };
-                    groupe.Items.Add(n);
-                    if (it == _selItem) n.IsSelected = true;
+                    parent.Items.Add(n);
+                    if (it == _selItem || it == _ongletActif)
+                    {
+                        if (it == _selItem) n.IsSelected = true;
+                        for (TreeViewItem p = parent; p != null; p = p.Parent as TreeViewItem) p.IsExpanded = true;
+                    }
                 }
                 racine.Items.Add(groupe);
             }
@@ -154,7 +173,7 @@ namespace DirectBim
                         if (it.Genre == "lien") ReconstruireLiens();
                         MajChamps();
                     },
-                    it.Genre == "vue" ? (it.Valeur("Type de vue", "3D") == "Plan" ? "📐  Ouvrir ce plan" : "🎥  Aller dans cette vue") : it.Genre == "liste" ? "📋  Ouvrir le tableau" : it.Genre == "lien" ? "🔗  Recharger le lien" : null,
+                    it.Genre == "vue" ? (it.Valeur("Type de vue", "3D").StartsWith("Plan") ? "📐  Ouvrir ce plan" : "🎥  Aller dans cette vue") : it.Genre == "liste" ? "📋  Ouvrir le tableau" : it.Genre == "lien" ? "🔗  Recharger le lien" : null,
                     () => OuvrirItem(it));
             }
             else _prop.Vider();
@@ -374,7 +393,13 @@ namespace DirectBim
         void OuvrirVue(Item it)
         {
             AjouterOnglet(it);
-            if (it.Valeur("Type de vue", "3D") == "Plan")
+            string typeVue = it.Valeur("Type de vue", "3D");
+            if (typeVue != "3D" && typeVue != "Plan" && typeVue != "Plan de plafond")
+            {
+                _etat.Text = typeVue + " : « " + it.Nom + " » — ce type de vue n'est pas encore affiché dans DirectBIM.";
+                return;
+            }
+            if (typeVue == "Plan" || typeVue == "Plan de plafond")
             {
                 string niv = it.Valeur("Niveau");
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
