@@ -39,5 +39,8 @@ Bouton « Vers DirectBIM » : objets (CDC droits en vrais tracés, sinon boîte 
 ## Outils de test (côté Claude)
 SDK .NET 10 (`dotnet build -p:EnableWindowsTargeting=true`), DLL Revit fournies par l'utilisateur (`-p:RevitDir=...`), page 3D testée dans Chrome headless avec three en local (stub de `chrome.webview`). La fenêtre WPF elle-même ne se teste que sous Windows.
 
+## Carte de Revit
+Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe Liveswarm.
+
 ## Feuille de route
 1. Socle (fait) · 2. Planches + export PDF, coupes (hachures, repères) · 3. Outils de modélisation, éditeur de familles · 4. Nomenclatures, paramètres partagés, phases, filtres · 5. IFC (lecture/écriture) · + rotation, annuler pour les items, comptes en ligne.
