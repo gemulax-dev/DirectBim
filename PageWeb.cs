@@ -167,13 +167,13 @@ const dummyMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 let lastScene = null, picks = [], selId = '', decorMode = 0;
 const baseC = new Map();
 
-const MOTS_DECOR = ['sol', 'mur', 'plafond', 'toit', 'dalle', 'escalier', 'fondation', 'ossature', 'garde-corps', 'rampe', 'plancher', 'floor', 'wall', 'ceiling', 'roof'];
+const MOTS_DECOR = ['sol', 'mur', 'plafond', 'toit', 'dalle', 'escalier', 'fondation', 'ossature', 'garde-corps', 'rampe', 'plancher', 'topograph', 'terrain', 'terrassement', 'floor', 'wall', 'ceiling', 'roof'];
 function isDecor(o, box) {
   if (o.c) return false;
   const cat = (o.cat || '').toLowerCase();
   if (cat && MOTS_DECOR.some(m => cat.startsWith(m))) return true;
   const sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z;
-  return sx * sy > 25 && sz < 0.8;
+  return (sx * sy > 25 && sz < 0.8) || (sx * sy > 400 && sz < 6);
 }
 
 function boxMatrix(o, dx, dy, dz) {

@@ -69,7 +69,7 @@ namespace DirectBim
             _maj = true;
             _action.Visibility = actionTexte == null ? Visibility.Collapsed : Visibility.Visible;
             _action.Content = actionTexte;
-            _action.Click -= _clicAction;
+            if (_clicAction != null) _action.Click -= _clicAction;
             _clicAction = action == null ? null : (RoutedEventHandler)((s, e) => action());
             if (_clicAction != null) _action.Click += _clicAction;
             _apres = apres;
