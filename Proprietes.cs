@@ -23,9 +23,11 @@ namespace DirectBim
         readonly TextBlock _icone = new TextBlock { FontSize = 34, FontFamily = new FontFamily("Segoe UI Emoji"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 6, 10, 6) };
         readonly TextBlock _genre = new TextBlock { Foreground = Texte, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
         readonly ComboBox _freres = new ComboBox { Margin = new Thickness(8, 0, 8, 8) };
+        readonly Button _action = new Button { Margin = new Thickness(8, 0, 8, 8), Padding = new Thickness(8, 4, 8, 4), Visibility = Visibility.Collapsed };
         readonly Button _appliquer = new Button { Content = "Appliquer", Margin = new Thickness(8), Padding = new Thickness(14, 3, 14, 3), HorizontalAlignment = HorizontalAlignment.Right };
         readonly List<Tuple<Ligne, Func<string>>> _champs = new List<Tuple<Ligne, Func<string>>>();
         Action _apres;
+        RoutedEventHandler _clicAction;
         bool _maj;
 
         public Proprietes()
@@ -39,6 +41,7 @@ namespace DirectBim
             entete.Children.Add(haut);
             entete.Children.Add(new Border { Height = 6 });
             entete.Children.Add(_freres);
+            entete.Children.Add(_action);
             DockPanel.SetDock(entete, Dock.Top);
             DockPanel.SetDock(_appliquer, Dock.Bottom);
             racine.Children.Add(entete);
@@ -55,14 +58,20 @@ namespace DirectBim
             _maj = true;
             _icone.Text = "▫"; _genre.Text = "Aucune sélection";
             _freres.Items.Clear(); _freres.Visibility = Visibility.Collapsed;
+            _action.Visibility = Visibility.Collapsed;
             _corps.Children.Clear(); _champs.Clear();
             _appliquer.IsEnabled = false;
             _maj = false;
         }
 
-        public void Afficher(string icone, string genre, IList<string> freres, int indice, List<Ligne> lignes, Action apres)
+        public void Afficher(string icone, string genre, IList<string> freres, int indice, List<Ligne> lignes, Action apres, string actionTexte = null, Action action = null)
         {
             _maj = true;
+            _action.Visibility = actionTexte == null ? Visibility.Collapsed : Visibility.Visible;
+            _action.Content = actionTexte;
+            _action.Click -= _clicAction;
+            _clicAction = action == null ? null : (RoutedEventHandler)((s, e) => action());
+            if (_clicAction != null) _action.Click += _clicAction;
             _apres = apres;
             _icone.Text = icone; _genre.Text = genre;
             _freres.Items.Clear();

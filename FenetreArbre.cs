@@ -110,7 +110,9 @@ namespace DirectBim
                         RemplirArbre(); DiffuserItem(it);
                         if (it.Genre == "lien") ReconstruireLiens();
                         MajChamps();
-                    });
+                    },
+                    it.Genre == "vue" ? "🎥  Aller dans cette vue" : it.Genre == "liste" ? "📋  Ouvrir le tableau" : it.Genre == "lien" ? "🔗  Recharger le lien" : null,
+                    () => OuvrirItem(it));
             }
             else _prop.Vider();
         }

@@ -95,7 +95,7 @@ namespace DirectBim
                 if (it == null) return;
                 ChoixArbre(it.Tag);
             };
-            _arbre.MouseDoubleClick += (s, e) => { var it = _arbre.SelectedItem as TreeViewItem; if (it != null && it.Tag is Item) OuvrirItem((Item)it.Tag); };
+            _arbre.PreviewMouseDoubleClick += (s, e) => { var it = _arbre.SelectedItem as TreeViewItem; if (it != null && it.Tag is Item) { OuvrirItem((Item)it.Tag); e.Handled = true; } };
             gauche.Children.Add(_arbre);
             Grid.SetColumn(gauche, 0);
 
@@ -103,9 +103,9 @@ namespace DirectBim
             var fond = new Border { Background = new LinearGradientBrush(Color.FromRgb(120, 170, 225), Color.FromRgb(225, 235, 245), 90) };
             _vp.Camera = _cam; _vp.ClipToBounds = true;
             var lum = new Model3DGroup();
-            lum.Children.Add(new AmbientLight(Color.FromRgb(150, 150, 150)));
-            lum.Children.Add(new DirectionalLight(Color.FromRgb(200, 200, 190), new Vector3D(-0.5, -0.4, -1)));
-            lum.Children.Add(new DirectionalLight(Color.FromRgb(90, 90, 100), new Vector3D(0.7, 0.5, -0.3)));
+            lum.Children.Add(new AmbientLight(Color.FromRgb(105, 105, 110)));
+            lum.Children.Add(new DirectionalLight(Color.FromRgb(235, 235, 225), new Vector3D(-0.5, -0.4, -1)));
+            lum.Children.Add(new DirectionalLight(Color.FromRgb(120, 125, 140), new Vector3D(0.7, 0.5, -0.3)));
             _vp.Children.Add(new ModelVisual3D { Content = lum });
             _vp.Children.Add(new ModelVisual3D { Content = _scene });
             _zone.Children.Add(_vp); _zone.Children.Add(_calque);
@@ -198,7 +198,7 @@ namespace DirectBim
         {
             var d = new OpenFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim" };
             if (d.ShowDialog() != true) return;
-            try { _projet = Projet.Charger(d.FileName); _fichier = d.FileName; _sel = null; _dossierSel = ""; Afficher(); }
+            try { _projet = Projet.Charger(d.FileName); _fichier = d.FileName; _sel = null; _selItem = null; _dossierSel = ""; Afficher(); Cadrer(); }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Ouvrir"); }
         }
 
@@ -319,11 +319,46 @@ namespace DirectBim
             if (!_projet.Objets.Contains(o)) return;
             Color c0;
             try { c0 = (Color)ColorConverter.ConvertFromString(o.Couleur); } catch { c0 = Colors.Gray; }
+            bool decor = EstDecor(o) && o != _sel;
+            if (decor) c0 = Color.FromArgb(46, 175, 182, 192);
             if (o == _sel) c0 = Color.FromRgb(255, 214, 10);
             GeometryModel3D gm = Fabriquer(o, c0, new Vector3D(0, 0, 0));
             var g = new Model3DGroup(); g.Children.Add(gm);
             _scene.Children.Add(g);
-            _modeles[o.Id] = g; _inverse[gm] = o;
+            _modeles[o.Id] = g;
+            if (!decor) _inverse[gm] = o;
+        }
+
+        static readonly string[] MotsDecor = { "sol", "mur", "plafond", "toit", "dalle", "escalier", "fondation", "ossature", "garde-corps", "rampe", "plancher" };
+
+        /// <summary>Gros éléments d'architecture : affichés en transparence, non sélectionnables.</summary>
+        static bool EstDecor(Objet o)
+        {
+            if (o.EstCdc) return false;
+            string cat;
+            if (o.Params.TryGetValue("Catégorie", out cat))
+            {
+                string c = cat.ToLowerInvariant();
+                if (MotsDecor.Any(m => c.StartsWith(m))) return true;
+            }
+            return o.LX * o.LY > 25 && o.LZ < 0.8;
+        }
+
+        /// <summary>Place la caméra pour voir l'ensemble des objets (hors décor).</summary>
+        void Cadrer()
+        {
+            var pts = _projet.Objets.Where(o => !EstDecor(o)).Select(Centre).ToList();
+            if (pts.Count == 0) return;
+            Func<IEnumerable<double>, double, double> quant = (v, q) => { var l = v.OrderBy(x => x).ToList(); return l[(int)Math.Min(l.Count - 1, Math.Floor(q * (l.Count - 1)))]; };
+            double x0 = quant(pts.Select(p => p.X), 0.02), x1 = quant(pts.Select(p => p.X), 0.98);
+            double y0 = quant(pts.Select(p => p.Y), 0.02), y1 = quant(pts.Select(p => p.Y), 0.98);
+            double z0 = quant(pts.Select(p => p.Z), 0.02), z1 = quant(pts.Select(p => p.Z), 0.98);
+            var centre = new Point3D((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+            double rayon = Math.Max(5, Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2);
+            _lacet = Math.PI / 2 + 0.6; _tangage = -0.5;
+            var f = new Vector3D(Math.Cos(_tangage) * Math.Cos(_lacet), Math.Cos(_tangage) * Math.Sin(_lacet), Math.Sin(_tangage));
+            _oeil = centre - f * (rayon * 1.6);
+            MajCamera();
         }
 
         /// <summary>Géométrie d'un objet (équipement ou CDC), décalée si besoin (pour les liens).</summary>
