@@ -7,16 +7,24 @@ namespace DirectBim
     public static class Programme
     {
         [STAThread]
-        public static void Main()
+        public static void Main(string[] args)
         {
+            bool test = args.Length >= 3 && args[0] == "--test";
             try
             {
                 // l'écran des profils est la première fenêtre : il ne doit pas fermer l'application en se fermant
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                app.DispatcherUnhandledException += (s, e) => { Journal(e.Exception); MessageBox.Show(e.Exception.Message + "\n\n(détail : " + Fichier() + ")", "DirectBIM"); e.Handled = true; };
-                var choix = new FenetreProfils();
-                if (choix.ShowDialog() != true || choix.Choisi == null) return;
-                var principale = new Fenetre(choix.Choisi);
+                app.DispatcherUnhandledException += (s, e) => { Journal(e.Exception); if (test) { try { File.AppendAllText(Path.Combine(args[2], "erreurs.txt"), e.Exception + "\n"); } catch { } e.Handled = true; return; } MessageBox.Show(e.Exception.Message + "\n\n(détail : " + Fichier() + ")", "DirectBIM"); e.Handled = true; };
+                Profil choisi;
+                if (test) { choisi = new Profil { Pseudo = "Test", Icone = "🤖" }; Directory.CreateDirectory(args[2]); }
+                else
+                {
+                    var choix = new FenetreProfils();
+                    if (choix.ShowDialog() != true || choix.Choisi == null) return;
+                    choisi = choix.Choisi;
+                }
+                var principale = new Fenetre(choisi);
+                if (test) principale.Autotest(args[1], args[2]);
                 app.MainWindow = principale;
                 app.ShutdownMode = ShutdownMode.OnMainWindowClose;
                 app.Run(principale);
