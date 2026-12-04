@@ -10,6 +10,7 @@
     <AssemblyName>DirectBIM</AssemblyName>
     <RootNamespace>DirectBim</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ApplicationIcon>DirectBIM.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>

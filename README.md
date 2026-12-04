@@ -43,3 +43,6 @@ Bouton **+ Ajouter ▾** pour en créer. Double-clic :
 
 Le vocabulaire est modifiable : `%APPDATA%\DirectBIM\lexique.json` (champ « Singulier », « Pluriel », « Icone »).
 Les profils du même projet partagent tout en direct, comme les objets.
+
+## Application (plus besoin de Lancer.bat)
+Double-clique `Installer.bat` une seule fois : il crée `DirectBIM.exe` (avec son logo) dans `%LOCALAPPDATA%\DirectBIM\app`, un raccourci sur le bureau et dans le menu Démarrer. Lance-le, clic droit sur l'icône dans la barre des tâches, « Épingler ». Relance `Installer.bat` après chaque mise à jour du code.
