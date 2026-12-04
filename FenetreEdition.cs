@@ -33,6 +33,29 @@ namespace DirectBim
             if (string.IsNullOrEmpty(o.Source)) o.Source = o.Id;
         }
 
+        /// <summary>Un ancien .dbim n'a pas de niveaux : on les déduit des dossiers (« Niveau/Catégorie ») et on crée un plan par niveau.</summary>
+        void CreerNiveauxAuto()
+        {
+            if (_projet.Items.Any(x => x.Genre == "niveau") || _projet.Objets.Count == 0) return;
+            var groupes = _projet.Objets.Where(o => !string.IsNullOrEmpty(o.Dossier)).GroupBy(o => o.Dossier.Split('/')[0]).ToList();
+            var niveaux = new List<KeyValuePair<string, double>>();
+            foreach (var g in groupes)
+            {
+                var zs = g.Select(o => Math.Min(o.Z, o.EstCdc ? o.Z2 : o.Z)).OrderBy(z => z).ToList();
+                niveaux.Add(new KeyValuePair<string, double>(g.Key, Math.Round(zs[zs.Count / 10], 2)));
+            }
+            if (niveaux.Count == 0) niveaux.Add(new KeyValuePair<string, double>("Niveau 0", 0));
+            foreach (var kv in niveaux.OrderBy(k => k.Value))
+            {
+                var nv = new Item { Genre = "niveau", Nom = kv.Key };
+                nv.Params["Altitude (m)"] = N(kv.Value);
+                _projet.Items.Add(nv);
+                var pl = new Item { Genre = "vue", Nom = "Plan - " + kv.Key };
+                pl.Params["Type de vue"] = "Plan"; pl.Params["Niveau"] = kv.Key; pl.Params["Hauteur de coupe (m)"] = "1.2"; pl.Params["Profondeur de vue (m)"] = "3"; pl.Params["Style d'affichage"] = "Lignes cachées";
+                _projet.Items.Add(pl);
+            }
+        }
+
         static void Translater(Objet o, double dx, double dy, double dz)
         {
             o.X = Math.Round(o.X + dx, 4); o.Y = Math.Round(o.Y + dy, 4); o.Z = Math.Round(o.Z + dz, 4);

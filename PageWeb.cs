@@ -27,8 +27,9 @@ namespace DirectBim
   .grp button:last-child { border-radius: 0 6px 6px 0; }
   #hud { top: 10px; right: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
   #vues { top: 10px; left: 10px; }
-  #planbar { top: 48px; left: 10px; display: none; background: rgba(28,32,40,.86); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+  #planbar { top: 10px; left: 10px; display: none; background: rgba(28,32,40,.86); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
   body.plan #planbar { display: flex; }
+  body.plan #vues { display: none; }
   #info { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #3b4452; background: rgba(255,255,255,.7); padding: 2px 8px; border-radius: 6px; }
 </style>
 <script type="importmap">
@@ -674,7 +675,7 @@ function setCamera(m) {
 function bounds(list) {
   const pts = list.map(p => p.box.getCenter(new THREE.Vector3()));
   if (!pts.length) return null;
-  const q = (arr, f) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(f * (s.length - 1)))]; };
+  const q = (arr, f) => { const s = arr.slice().sort((a, b) => a - b); if (s.length < 50) f = f < 0.5 ? 0 : 1; return s[Math.min(s.length - 1, Math.round(f * (s.length - 1)))]; };
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), zs = pts.map(p => p.z);
   const x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98), z0 = q(zs, 0.02), z1 = q(zs, 0.98);
   return { c: V3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r: Math.max(5, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2), w: x1 - x0, h: y1 - y0 };
