@@ -1,0 +1,45 @@
+# DirectBIM (début)
+
+Logiciel BIM autonome pour Windows, simple et en direct. **Concept phare : un curseur par utilisateur, visible en direct** (inspiré de Liveswarm).
+
+## Lancer
+Double-clic sur `Lancer.bat` (compile puis ouvre DirectBIM). SDK .NET 10 nécessaire. Ensuite : `bin\Release\net10.0-windows\DirectBIM.exe`.
+
+## 1. Choisir son utilisateur
+Au démarrage : cartes de profils (icône + pseudo + couleur). Clic = tu entres. Clic droit sur une carte = supprimer.
+« + Nouveau profil » : pseudo, icône rigolote, couleur de curseur, et
+- **hors ligne** : tout reste sur ce PC
+- **en ligne** : un dossier partagé (OneDrive, serveur du bureau…). Tous ceux qui ont le même dossier se voient, avec leurs curseurs, et partagent le même projet (`projet.dbim` enregistré tout seul). Les vrais comptes sur Internet viendront plus tard.
+
+## 2. Arborescence de projet
+À gauche : Projet > dossiers > objets. « + Dossier » crée un dossier dans le dossier sélectionné. Les nouveaux objets vont dans le dossier sélectionné. Le champ « Dossier » d'un objet permet de le ranger ailleurs (ex. `Bâtiment A/Niveau 1`).
+
+## 3. Curseurs en direct
+- Ton curseur suit ta souris dans la 3D ; les autres le voient avec ton icône et ton pseudo.
+- Quand quelqu'un crée, déplace ou modifie un objet, son curseur va sur l'objet puis l'action s'applique chez tout le monde.
+- « Démo agents » joue trois agents pour voir le principe.
+
+## Faire agir un agent ou un script
+Écrire des lignes JSON à la fin de `events.jsonl` (dans le dossier de l'espace : `%APPDATA%\DirectBIM\local` hors ligne, ou le dossier partagé) :
+```
+{"Qui":"Agent CDC","Icone":"🛠","Couleur":"#00A99D","Action":"creer","Id":"c1","Nom":"CDC A","Type":"cdc","X":1,"Y":0,"Z":2.5,"X2":9,"Y2":0,"Z2":2.5}
+{"Qui":"Agent CDC","Action":"deplacer","Id":"c1","X":1,"Y":2,"Z":2.5}
+{"Qui":"Agent CDC","Action":"param","Id":"c1","Cle":"Code mire","Valeur":"C120"}
+{"Qui":"Agent CDC","Action":"supprimer","Id":"c1"}
+```
+
+## Limites
+Pas d'IFC, de plans ni de familles. Si deux personnes modifient le même objet au même instant, la dernière action gagne. Non compilé par moi.
+
+## Nouveau : panneau Propriétés + arborescence par genres
+
+À droite : un panneau de propriétés comme Revit (sections repliables, lignes grisées = lecture seule, liste des éléments du même genre en haut, bouton **Appliquer** ou Entrée).
+
+Dans l'arborescence : 🎥 Vues · 🏷 Légendes · 📋 Listes · 📄 Planches · 🧱 Blocs · 🧩 Ensembles · 🔗 Liens, puis 🧊 Objets (dossiers).
+Bouton **+ Ajouter ▾** pour en créer. Double-clic :
+- Vue : la caméra va à la position enregistrée (une nouvelle vue mémorise ta position actuelle)
+- Liste : tableau des objets (source, colonnes, filtre, tri) + export CSV
+- Lien : (re)charge la maquette .dbim liée, en transparence
+
+Le vocabulaire est modifiable : `%APPDATA%\DirectBIM\lexique.json` (champ « Singulier », « Pluriel », « Icone »).
+Les profils du même projet partagent tout en direct, comme les objets.

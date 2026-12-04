@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DirectBim
+{
+    /// <summary>Un élément du projet autre qu'un objet 3D : vue, légende, liste, planche, bloc, ensemble, lien.</summary>
+    public class Item
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N").Substring(0, 6);
+        public string Genre { get; set; } = "vue";
+        public string Nom { get; set; } = "";
+        public Dictionary<string, string> Params { get; set; } = new Dictionary<string, string>();
+
+        public string Valeur(string cle, string defaut = "")
+        {
+            string v;
+            return Params.TryGetValue(cle, out v) ? v : defaut;
+        }
+    }
+
+    /// <summary>Une propriété affichée dans le panneau (comme dans les propriétés de Revit).</summary>
+    public class Def
+    {
+        public string Section, Cle, Defaut = "";
+        public string[] Choix;
+        public bool Lecture, Multi;
+        public Def(string section, string cle, string defaut = "", string[] choix = null, bool lecture = false, bool multi = false)
+        { Section = section; Cle = cle; Defaut = defaut; Choix = choix; Lecture = lecture; Multi = multi; }
+    }
+
+    /// <summary>Une ligne du panneau de propriétés.</summary>
+    public class Ligne
+    {
+        public string Section = "", Titre = "", Valeur = "";
+        public string[] Choix;
+        public bool Lecture, Multi;
+        public Action<string> Appliquer;
+    }
+
+    public static class Schemas
+    {
+        static readonly string[] OuiNon = { "Oui", "Non" };
+        public const string Ident = "Données d'identification";
+
+        public static List<Def> Pour(string genre)
+        {
+            switch (genre)
+            {
+                case "vue":
+                    return new List<Def>
+                    {
+                        new Def("Graphiques", "Échelle de la vue", "1:100", new[] { "1:20", "1:50", "1:100", "1:200" }),
+                        new Def("Graphiques", "Discipline", "Électricité", new[] { "Électricité", "Coordination", "Architecture", "Structure" }),
+                        new Def("Graphiques", "Style d'affichage", "Ombré", new[] { "Ombré", "Filaire", "Ombré avec arêtes" }),
+                        new Def("Graphiques", "Afficher la grille", "Oui", OuiNon),
+                        new Def("Caméra", "Position X (m)", "0"), new Def("Caméra", "Position Y (m)", "0"), new Def("Caméra", "Position Z (m)", "1.7"),
+                        new Def("Caméra", "Azimut (°)", "0"), new Def("Caméra", "Inclinaison (°)", "0"), new Def("Caméra", "Angle de vue (°)", "60"),
+                        new Def("Étendues", "Cadrer la vue", "Non", OuiNon),
+                        new Def("Étendues", "Plage de la vue (m)", "30"),
+                        new Def(Ident, "Gabarit de vue", "<Aucun>", new[] { "<Aucun>", "Électricité", "Coordination" }),
+                        new Def(Ident, "Titre sur la planche", ""),
+                        new Def(Ident, "Planche", "", null, true),
+                        new Def(Ident, "Numéro de la planche", "", null, true),
+                        new Def(Ident, "Modifié par", "", null, true),
+                        new Def("Phase", "Phase", "Nouvelle construction", new[] { "Nouvelle construction", "Existant", "Démolition" }),
+                        new Def("Phase", "Filtre des phases", "Tout afficher", new[] { "Tout afficher", "Terminés", "Nouveaux" })
+                    };
+                case "legende":
+                    return new List<Def>
+                    {
+                        new Def("Graphiques", "Échelle", "1:50", new[] { "1:20", "1:50", "1:100", "1:200" }),
+                        new Def(Ident, "Description", "", null, false, true),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
+                case "liste":
+                    return new List<Def>
+                    {
+                        new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous" }),
+                        new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
+                        new Def("Contenu", "Filtre (clé=valeur)", ""),
+                        new Def("Contenu", "Trier par", "Nom"),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
+                case "planche":
+                    return new List<Def>
+                    {
+                        new Def(Ident, "Numéro", ""),
+                        new Def(Ident, "Format", "A3", new[] { "A0", "A1", "A2", "A3", "A4" }),
+                        new Def(Ident, "Vues placées", "", null, false, true),
+                        new Def(Ident, "Modifié par", "", null, true),
+                        new Def("Cartouche", "Émetteur", ""),
+                        new Def("Cartouche", "Indice", "A"),
+                        new Def("Cartouche", "Statut", "En cours", new[] { "En cours", "Pour diffusion", "Pour exécution" }),
+                        new Def("Cartouche", "Date", ""),
+                        new Def("Cartouche", "Approuvé par", "")
+                    };
+                case "bloc":
+                    return new List<Def>
+                    {
+                        new Def("Définition", "Type", "Équipement", new[] { "Équipement", "CDC" }),
+                        new Def("Définition", "Catégorie", "Électricité", new[] { "Électricité", "Éclairage", "Courants faibles", "Autre" }),
+                        new Def("Dimensions", "Longueur X (m)", "0.6"), new Def("Dimensions", "Longueur Y (m)", "0.4"), new Def("Dimensions", "Hauteur (m)", "0.8"),
+                        new Def("Dimensions", "Largeur CDC (m)", "0.3"), new Def("Dimensions", "Hauteur CDC (m)", "0.06"),
+                        new Def("Apparence", "Couleur", "#4A90D9"),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
+                case "ensemble":
+                    return new List<Def>
+                    {
+                        new Def(Ident, "Description", "", null, false, true),
+                        new Def(Ident, "Nombre d'objets", "", null, true),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
+                case "lien":
+                    return new List<Def>
+                    {
+                        new Def("Lien", "Chemin du fichier (.dbim)", ""),
+                        new Def("Lien", "Visible", "Oui", OuiNon),
+                        new Def("Position", "Décalage X (m)", "0"), new Def("Position", "Décalage Y (m)", "0"), new Def("Position", "Décalage Z (m)", "0"),
+                        new Def("Apparence", "Couleur", "#7C8DA6"), new Def("Apparence", "Opacité (%)", "35"),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
+            }
+            return new List<Def>();
+        }
+
+        public static Projet Neuf()
+        {
+            var p = new Projet();
+            Action<string, string, string, string, string, string> bloc = (nom, type, lx, ly, lz, couleur) =>
+            {
+                var b = new Item { Genre = "bloc", Nom = nom };
+                b.Params["Type"] = type; b.Params["Longueur X (m)"] = lx; b.Params["Longueur Y (m)"] = ly; b.Params["Hauteur (m)"] = lz; b.Params["Couleur"] = couleur;
+                p.Items.Add(b);
+            };
+            bloc("Armoire électrique", "Équipement", "0.8", "0.4", "2.0", "#4A90D9");
+            bloc("Luminaire", "Équipement", "0.6", "0.6", "0.1", "#F2D45C");
+            bloc("Prise", "Équipement", "0.1", "0.1", "0.1", "#7B61FF");
+            var cdc = new Item { Genre = "bloc", Nom = "CDC 300x60" };
+            cdc.Params["Type"] = "CDC"; cdc.Params["Largeur CDC (m)"] = "0.3"; cdc.Params["Hauteur CDC (m)"] = "0.06"; cdc.Params["Couleur"] = "#E8A33D";
+            p.Items.Add(cdc);
+            return p;
+        }
+    }
+}

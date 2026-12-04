@@ -1,0 +1,405 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using Microsoft.Win32;
+
+namespace DirectBim
+{
+    /// <summary>Arborescence (vues, légendes, listes, planches, blocs, ensembles, liens, objets) et panneau de propriétés.</summary>
+    public partial class Fenetre
+    {
+        // ---------- arborescence
+        void RemplirArbre()
+        {
+            _maj = true;
+            _arbre.Items.Clear();
+            var racine = new TreeViewItem { Header = "📁 " + _projet.Nom, Tag = "@racine", IsExpanded = true };
+            foreach (string code in Lexique.Codes)
+            {
+                Mot mot = Lexique.De(code);
+                List<Item> items = _projet.Items.Where(x => x.Genre == code).OrderBy(x => x.Nom).ToList();
+                var groupe = new TreeViewItem { Header = mot.Icone + " " + mot.Pluriel + " (" + items.Count + ")", Tag = "genre:" + code, IsExpanded = true };
+                foreach (Item it in items)
+                {
+                    var n = new TreeViewItem { Header = mot.Icone + " " + it.Nom, Tag = it };
+                    groupe.Items.Add(n);
+                    if (it == _selItem) n.IsSelected = true;
+                }
+                racine.Items.Add(groupe);
+            }
+            var objets = new TreeViewItem { Header = "🧊 Objets", Tag = "", IsExpanded = true };
+            var noeuds = new Dictionary<string, TreeViewItem> { { "", objets } };
+            Func<string, TreeViewItem> assurer = null;
+            assurer = chemin =>
+            {
+                TreeViewItem n;
+                if (noeuds.TryGetValue(chemin, out n)) return n;
+                int i = chemin.LastIndexOf('/');
+                TreeViewItem parent = assurer(i < 0 ? "" : chemin.Substring(0, i));
+                n = new TreeViewItem { Header = "📁 " + (i < 0 ? chemin : chemin.Substring(i + 1)), Tag = chemin, IsExpanded = true };
+                parent.Items.Add(n);
+                noeuds[chemin] = n;
+                return n;
+            };
+            foreach (string d in _projet.Dossiers.Concat(_projet.Objets.Select(x => x.Dossier ?? "")).Where(x => x.Length > 0).Distinct().OrderBy(x => x)) assurer(d);
+            foreach (Objet o in _projet.Objets)
+            {
+                TreeViewItem parent = assurer(o.Dossier ?? "");
+                var it = new TreeViewItem { Header = (o.EstCdc ? "▬ " : "▪ ") + o.Nom, Tag = o };
+                parent.Items.Add(it);
+                if (o == _sel) it.IsSelected = true;
+            }
+            racine.Items.Add(objets);
+            _arbre.Items.Add(racine);
+            _maj = false;
+        }
+
+        void ChoixArbre(object tag)
+        {
+            var o = tag as Objet;
+            if (o != null) { Selectionner(o); return; }
+            var item = tag as Item;
+            if (item != null) { Selectionner(null); _selItem = item; _genreSel = item.Genre; MajChamps(); return; }
+            string t = Convert.ToString(tag) ?? "";
+            _selItem = null;
+            if (t.StartsWith("genre:")) { _genreSel = t.Substring(6); Selectionner(null); }
+            else { _genreSel = ""; _dossierSel = t.StartsWith("@") ? "" : t; Selectionner(null); }
+        }
+
+        void ChoixFrere(int i)
+        {
+            if (_sel != null)
+            {
+                var liste = _projet.Objets.Where(x => x.Type == _sel.Type).ToList();
+                if (i >= 0 && i < liste.Count) { Selectionner(liste[i]); RemplirArbre(); }
+            }
+            else if (_selItem != null)
+            {
+                var liste = _projet.Items.Where(x => x.Genre == _selItem.Genre).ToList();
+                if (i >= 0 && i < liste.Count) { _selItem = liste[i]; RemplirArbre(); MajChamps(); }
+            }
+        }
+
+        // ---------- panneau de propriétés
+        void MajChamps()
+        {
+            if (_sel != null)
+            {
+                Objet o = _sel;
+                var freres = _projet.Objets.Where(x => x.Type == o.Type).ToList();
+                _prop.Afficher(o.EstCdc ? "▬" : "▪", o.EstCdc ? "CDC" : "Équipement", freres.Select(x => x.Nom + " (" + x.Id + ")").ToList(), Math.Max(0, freres.IndexOf(o)), LignesObjet(o),
+                    () => { Reconstruire(o); RemplirArbre(); Diffuser(o); MajChamps(); });
+            }
+            else if (_selItem != null)
+            {
+                Item it = _selItem;
+                Mot mot = Lexique.De(it.Genre);
+                var freres = _projet.Items.Where(x => x.Genre == it.Genre).ToList();
+                _prop.Afficher(mot.Icone, mot.Singulier, freres.Select(x => x.Nom).ToList(), Math.Max(0, freres.IndexOf(it)), LignesItem(it),
+                    () =>
+                    {
+                        it.Params["Modifié par"] = _moi.Pseudo;
+                        RemplirArbre(); DiffuserItem(it);
+                        if (it.Genre == "lien") ReconstruireLiens();
+                        MajChamps();
+                    });
+            }
+            else _prop.Vider();
+        }
+
+        List<Ligne> LignesObjet(Objet o)
+        {
+            var l = new List<Ligne>();
+            string ident = Schemas.Ident;
+            l.Add(new Ligne { Section = ident, Titre = "Nom", Valeur = o.Nom, Appliquer = v => o.Nom = v });
+
+            string typeBloc = o.EstCdc ? "CDC" : "Équipement";
+            var blocs = _projet.Items.Where(x => x.Genre == "bloc" && x.Valeur("Type", "Équipement") == typeBloc).ToList();
+            Item bc = blocs.FirstOrDefault(b => b.Id == o.Bloc);
+            l.Add(new Ligne
+            {
+                Section = ident, Titre = Lexique.De("bloc").Singulier, Valeur = bc == null ? "<Aucun>" : bc.Nom,
+                Choix = new[] { "<Aucun>" }.Concat(blocs.Select(b => b.Nom)).ToArray(),
+                Appliquer = v => { Item b = blocs.FirstOrDefault(x => x.Nom == v); o.Bloc = b == null ? "" : b.Id; if (b != null) AppliquerBloc(o, b); }
+            });
+            l.Add(new Ligne { Section = ident, Titre = "Dossier", Valeur = o.Dossier ?? "", Appliquer = v => o.Dossier = NormDossier(v) });
+            var ensembles = _projet.Items.Where(x => x.Genre == "ensemble").ToList();
+            Item en = ensembles.FirstOrDefault(x => x.Id == o.Ensemble);
+            l.Add(new Ligne
+            {
+                Section = ident, Titre = Lexique.De("ensemble").Singulier, Valeur = en == null ? "<Aucun>" : en.Nom,
+                Choix = new[] { "<Aucun>" }.Concat(ensembles.Select(x => x.Nom)).ToArray(),
+                Appliquer = v => { Item x = ensembles.FirstOrDefault(y => y.Nom == v); o.Ensemble = x == null ? "" : x.Id; }
+            });
+
+            l.Add(new Ligne { Section = "Position", Titre = o.EstCdc ? "Départ X (m)" : "X (m)", Valeur = N(o.X), Appliquer = v => o.X = P(v) });
+            l.Add(new Ligne { Section = "Position", Titre = o.EstCdc ? "Départ Y (m)" : "Y (m)", Valeur = N(o.Y), Appliquer = v => o.Y = P(v) });
+            l.Add(new Ligne { Section = "Position", Titre = o.EstCdc ? "Départ Z (m)" : "Z (m)", Valeur = N(o.Z), Appliquer = v => o.Z = P(v) });
+            if (o.EstCdc)
+            {
+                l.Add(new Ligne { Section = "Position", Titre = "Arrivée X (m)", Valeur = N(o.X2), Appliquer = v => o.X2 = P(v) });
+                l.Add(new Ligne { Section = "Position", Titre = "Arrivée Y (m)", Valeur = N(o.Y2), Appliquer = v => o.Y2 = P(v) });
+                l.Add(new Ligne { Section = "Position", Titre = "Arrivée Z (m)", Valeur = N(o.Z2), Appliquer = v => o.Z2 = P(v) });
+                l.Add(new Ligne { Section = "Dimensions", Titre = "Largeur (m)", Valeur = N(o.Largeur), Appliquer = v => o.Largeur = P(v) });
+                l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur (m)", Valeur = N(o.Hauteur), Appliquer = v => o.Hauteur = P(v) });
+            }
+            else
+            {
+                l.Add(new Ligne { Section = "Dimensions", Titre = "Longueur X (m)", Valeur = N(o.LX), Appliquer = v => o.LX = P(v) });
+                l.Add(new Ligne { Section = "Dimensions", Titre = "Longueur Y (m)", Valeur = N(o.LY), Appliquer = v => o.LY = P(v) });
+                l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur (m)", Valeur = N(o.LZ), Appliquer = v => o.LZ = P(v) });
+            }
+            l.Add(new Ligne { Section = "Apparence", Titre = "Couleur", Valeur = o.Couleur, Appliquer = v => o.Couleur = v });
+            l.Add(new Ligne
+            {
+                Section = "Paramètres", Titre = "clé=valeur, une par ligne", Multi = true,
+                Valeur = string.Join("\n", o.Params.Select(k => k.Key + "=" + k.Value)),
+                Appliquer = v =>
+                {
+                    var neuf = new Dictionary<string, string>();
+                    foreach (string ligne in v.Split('\n'))
+                    {
+                        int i = ligne.IndexOf('=');
+                        if (i > 0) neuf[ligne.Substring(0, i).Trim()] = ligne.Substring(i + 1).Trim();
+                    }
+                    o.Params = neuf;
+                }
+            });
+            return l;
+        }
+
+        static void AppliquerBloc(Objet o, Item b)
+        {
+            if (o.EstCdc)
+            {
+                o.Largeur = P(b.Valeur("Largeur CDC (m)", "0.3")); o.Hauteur = P(b.Valeur("Hauteur CDC (m)", "0.06"));
+            }
+            else
+            {
+                o.LX = P(b.Valeur("Longueur X (m)", "0.6")); o.LY = P(b.Valeur("Longueur Y (m)", "0.4")); o.LZ = P(b.Valeur("Hauteur (m)", "0.8"));
+            }
+            o.Couleur = b.Valeur("Couleur", o.Couleur);
+        }
+
+        List<Ligne> LignesItem(Item it)
+        {
+            var l = new List<Ligne>();
+            l.Add(new Ligne { Section = Schemas.Ident, Titre = "Nom", Valeur = it.Nom, Appliquer = v => it.Nom = v });
+            foreach (Def d in Schemas.Pour(it.Genre))
+            {
+                Def def = d;
+                string valeur = def.Lecture ? Calcule(it, def) : it.Valeur(def.Cle, def.Defaut);
+                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v => it.Params[def.Cle] = v) });
+            }
+            return l;
+        }
+
+        string Calcule(Item it, Def d)
+        {
+            if (d.Cle == "Modifié par") return it.Valeur("Modifié par", "");
+            if (it.Genre == "vue" && (d.Cle == "Planche" || d.Cle == "Numéro de la planche"))
+            {
+                Item pl = _projet.Items.FirstOrDefault(x => x.Genre == "planche" && x.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).Contains(it.Nom));
+                if (d.Cle == "Planche") return pl == null ? "<Aucune>" : pl.Nom;
+                return pl == null ? "" : pl.Valeur("Numéro");
+            }
+            if (it.Genre == "ensemble" && d.Cle == "Nombre d'objets") return _projet.Objets.Count(x => x.Ensemble == it.Id).ToString();
+            return "";
+        }
+
+        // ---------- ajouter / supprimer / ouvrir
+        void MenuAjouter(Button b)
+        {
+            var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            Action<string, Action> ajout = (t, a) => { var mi = new MenuItem { Header = t }; mi.Click += (s, e) => a(); m.Items.Add(mi); };
+            ajout("📁 Dossier", AjouterDossier);
+            ajout("▪ Équipement", () => Ajouter("equipement"));
+            ajout("▬ CDC", () => Ajouter("cdc"));
+            m.Items.Add(new Separator());
+            foreach (string code in Lexique.Codes)
+            {
+                string c = code;
+                Mot mot = Lexique.De(c);
+                ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " (depuis ma position)" : ""), () => AjouterItem(c));
+            }
+            m.IsOpen = true;
+        }
+
+        void AjouterItem(string genre)
+        {
+            Mot mot = Lexique.De(genre);
+            string nom = Demander(mot.Singulier + " : nom");
+            if (nom.Length == 0) return;
+            var it = new Item { Genre = genre, Nom = nom };
+            if (genre == "vue")
+            {
+                it.Params["Position X (m)"] = N(_oeil.X); it.Params["Position Y (m)"] = N(_oeil.Y); it.Params["Position Z (m)"] = N(_oeil.Z);
+                it.Params["Azimut (°)"] = N(Math.Round(_lacet * 180 / Math.PI, 1)); it.Params["Inclinaison (°)"] = N(Math.Round(_tangage * 180 / Math.PI, 1));
+                it.Params["Angle de vue (°)"] = N(_cam.FieldOfView);
+            }
+            else if (genre == "planche") it.Params["Numéro"] = (_projet.Items.Count(x => x.Genre == "planche") + 1).ToString("000");
+            else if (genre == "lien")
+            {
+                var d = new OpenFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim", Title = "Fichier à lier" };
+                if (d.ShowDialog() == true) it.Params["Chemin du fichier (.dbim)"] = d.FileName;
+            }
+            it.Params["Modifié par"] = _moi.Pseudo;
+            _projet.Items.Add(it);
+            Selectionner(null); _selItem = it; _genreSel = genre;
+            RemplirArbre(); MajChamps();
+            DiffuserItem(it);
+            if (genre == "lien") ReconstruireLiens();
+        }
+
+        void DiffuserItem(Item it)
+        {
+            _sale = true;
+            Emettre(new Evenement { Action = "item", Id = it.Id, X = _monPoint.X, Y = _monPoint.Y, Z = _monPoint.Z, Valeur = JsonSerializer.Serialize(it) });
+        }
+
+        void SupprimerItem(Item it)
+        {
+            if (it == null) return;
+            string id = it.Id;
+            _projet.Items.Remove(it);
+            _selItem = null;
+            _sale = true;
+            RemplirArbre(); MajChamps(); ReconstruireLiens();
+            Emettre(new Evenement { Action = "supprimer", Id = id });
+        }
+
+        void OuvrirItem(Item it)
+        {
+            if (it.Genre == "vue") AllerDansVue(it);
+            else if (it.Genre == "liste") new FenetreListe(_projet, it) { Owner = this }.Show();
+            else if (it.Genre == "lien") ReconstruireLiens();
+        }
+
+        void AllerDansVue(Item it)
+        {
+            _oeil = new Point3D(P(it.Valeur("Position X (m)", "0")), P(it.Valeur("Position Y (m)", "0")), P(it.Valeur("Position Z (m)", "1.7")));
+            _lacet = P(it.Valeur("Azimut (°)", "0")) * Math.PI / 180;
+            _tangage = Math.Max(-1.5, Math.Min(1.5, P(it.Valeur("Inclinaison (°)", "0")) * Math.PI / 180));
+            _cam.FieldOfView = Math.Max(20, Math.Min(120, P(it.Valeur("Angle de vue (°)", "60"))));
+            MajCamera();
+            _etat.Text = "Vue : " + it.Nom;
+        }
+
+        // ---------- liens : maquettes .dbim affichées en transparence, non modifiables
+        void ReconstruireLiens()
+        {
+            foreach (Model3DGroup g in _liens) _scene.Children.Remove(g);
+            _liens.Clear();
+            foreach (Item l in _projet.Items.Where(x => x.Genre == "lien" && x.Valeur("Visible", "Oui") == "Oui"))
+            {
+                string chemin = l.Valeur("Chemin du fichier (.dbim)");
+                if (chemin.Length == 0 || !File.Exists(chemin)) continue;
+                Projet p;
+                try { p = Projet.Charger(chemin); } catch { continue; }
+                var dec = new Vector3D(P(l.Valeur("Décalage X (m)", "0")), P(l.Valeur("Décalage Y (m)", "0")), P(l.Valeur("Décalage Z (m)", "0")));
+                Color c;
+                try { c = (Color)ColorConverter.ConvertFromString(l.Valeur("Couleur", "#7C8DA6")); } catch { c = Colors.SlateGray; }
+                c.A = (byte)Math.Max(20, Math.Min(255, P(l.Valeur("Opacité (%)", "35")) / 100 * 255));
+                var g = new Model3DGroup();
+                foreach (Objet o in p.Objets) g.Children.Add(Fabriquer(o, c, dec));
+                _scene.Children.Add(g);
+                _liens.Add(g);
+            }
+        }
+    }
+
+    /// <summary>Tableau d'une Liste : les objets du projet selon la source, les colonnes, le filtre et le tri de la liste. Export CSV.</summary>
+    public class FenetreListe : Window
+    {
+        readonly Projet _projet;
+        readonly Item _liste;
+        readonly ListView _vue = new ListView();
+        readonly TextBlock _compte = new TextBlock { Margin = new Thickness(8), VerticalAlignment = VerticalAlignment.Center };
+        List<string> _colonnes = new List<string>();
+        List<string[]> _lignes = new List<string[]>();
+
+        public FenetreListe(Projet projet, Item liste)
+        {
+            _projet = projet; _liste = liste;
+            Title = Lexique.De("liste").Singulier + " : " + liste.Nom;
+            Width = 760; Height = 520;
+            var racine = new DockPanel();
+            var barre = new StackPanel { Orientation = Orientation.Horizontal };
+            DockPanel.SetDock(barre, Dock.Top);
+            var maj = new Button { Content = "Actualiser", Margin = new Thickness(8), Padding = new Thickness(10, 3, 10, 3) };
+            maj.Click += (s, e) => Remplir();
+            var exp = new Button { Content = "Exporter CSV", Margin = new Thickness(0, 8, 8, 8), Padding = new Thickness(10, 3, 10, 3) };
+            exp.Click += (s, e) => Exporter();
+            barre.Children.Add(maj); barre.Children.Add(exp); barre.Children.Add(_compte);
+            racine.Children.Add(barre);
+            racine.Children.Add(_vue);
+            Content = racine;
+            Remplir();
+        }
+
+        string Val(Objet o, string col)
+        {
+            string c = col.Trim();
+            Func<double, string> f = v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            switch (c)
+            {
+                case "Nom": return o.Nom;
+                case "Type": return o.EstCdc ? "CDC" : "Équipement";
+                case "Dossier": return o.Dossier ?? "";
+                case "X": return f(o.X);
+                case "Y": return f(o.Y);
+                case "Z": return f(o.Z);
+                case "Bloc": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Bloc); return b == null ? "" : b.Nom; }
+                case "Ensemble": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Ensemble); return b == null ? "" : b.Nom; }
+                case "Longueur (m)": return o.EstCdc ? f(new Vector3D(o.X2 - o.X, o.Y2 - o.Y, o.Z2 - o.Z).Length) : "";
+            }
+            string v2;
+            return o.Params.TryGetValue(c, out v2) ? v2 : "";
+        }
+
+        void Remplir()
+        {
+            _colonnes = _liste.Valeur("Colonnes", "Nom,Dossier,X,Y,Z").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+            string source = _liste.Valeur("Source", "Équipements");
+            IEnumerable<Objet> objets = _projet.Objets;
+            if (source == "Équipements") objets = objets.Where(o => !o.EstCdc);
+            else if (source == "CDC") objets = objets.Where(o => o.EstCdc);
+            string filtre = _liste.Valeur("Filtre (clé=valeur)");
+            int egal = filtre.IndexOf('=');
+            if (egal > 0)
+            {
+                string cle = filtre.Substring(0, egal).Trim(), val = filtre.Substring(egal + 1).Trim();
+                objets = objets.Where(o => string.Equals(Val(o, cle), val, StringComparison.CurrentCultureIgnoreCase));
+            }
+            string tri = _liste.Valeur("Trier par", "Nom");
+            objets = objets.OrderBy(o => Val(o, tri), StringComparer.CurrentCultureIgnoreCase);
+            _lignes = objets.Select(o => _colonnes.Select(c => Val(o, c)).ToArray()).ToList();
+
+            var gv = new GridView();
+            for (int i = 0; i < _colonnes.Count; i++)
+                gv.Columns.Add(new GridViewColumn { Header = _colonnes[i], Width = 130, DisplayMemberBinding = new Binding("[" + i + "]") });
+            _vue.View = gv;
+            _vue.ItemsSource = _lignes;
+            _compte.Text = _lignes.Count + " ligne(s)";
+        }
+
+        void Exporter()
+        {
+            var d = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = _liste.Nom + ".csv" };
+            if (d.ShowDialog() != true) return;
+            Func<string, string> q = t => "\"" + (t ?? "").Replace("\"", "\"\"") + "\"";
+            var sb = new StringBuilder();
+            sb.AppendLine(string.Join(";", _colonnes.Select(q)));
+            foreach (string[] l in _lignes) sb.AppendLine(string.Join(";", l.Select(q)));
+            File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true));
+        }
+    }
+}
