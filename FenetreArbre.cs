@@ -78,7 +78,7 @@ namespace DirectBim
         {
             if (_sel != null)
             {
-                var liste = _projet.Objets.Where(x => x.Type == _sel.Type).ToList();
+                var liste = Freres(_sel);
                 if (i >= 0 && i < liste.Count) { Selectionner(liste[i]); RemplirArbre(); }
             }
             else if (_selItem != null)
@@ -88,15 +88,31 @@ namespace DirectBim
             }
         }
 
+        /// <summary>Objets du même genre dans le même dossier (liste déroulante du panneau), au plus 400.</summary>
+        List<Objet> Freres(Objet o)
+        {
+            var l = _projet.Objets.Where(x => x.Type == o.Type && (x.Dossier ?? "") == (o.Dossier ?? "")).Take(400).ToList();
+            if (!l.Contains(o)) l.Insert(0, o);
+            return l;
+        }
+
+        string[] Niveaux() { return _projet.Items.Where(x => x.Genre == "niveau").OrderBy(x => P(x.Valeur("Altitude (m)", "0"))).Select(x => x.Nom).ToArray(); }
+
         // ---------- panneau de propriétés
         void MajChamps()
         {
             if (_sel != null)
             {
                 Objet o = _sel;
-                var freres = _projet.Objets.Where(x => x.Type == o.Type).ToList();
-                _prop.Afficher(o.EstCdc ? "▬" : "▪", o.EstCdc ? "CDC" : "Équipement", freres.Select(x => x.Nom + " (" + x.Id + ")").ToList(), Math.Max(0, freres.IndexOf(o)), LignesObjet(o),
-                    () => { Reconstruire(o); RemplirArbre(); Diffuser(o); MajChamps(); });
+                var freres = Freres(o);
+                Objet avant = Cloner(o);
+                string titreMulti = _selIds.Count > 1 ? (o.EstCdc ? "CDC" : "Équipement") + " (+" + (_selIds.Count - 1) + ")" : (o.EstCdc ? "CDC" : "Équipement");
+                _prop.Afficher(o.EstCdc ? "▬" : "▪", titreMulti, freres.Select(x => x.Nom + " (" + x.Id + ")").ToList(), Math.Max(0, freres.IndexOf(o)), LignesObjet(o),
+                    () =>
+                    {
+                        Historiser("Modifier " + o.Nom, new List<Pas> { new Pas { Id = o.Id, Avant = avant, Apres = Cloner(o) } });
+                        Reconstruire(o); RemplirArbre(); Diffuser(o); MajChamps();
+                    });
             }
             else if (_selItem != null)
             {
@@ -111,7 +127,7 @@ namespace DirectBim
                         if (it.Genre == "lien") ReconstruireLiens();
                         MajChamps();
                     },
-                    it.Genre == "vue" ? "🎥  Aller dans cette vue" : it.Genre == "liste" ? "📋  Ouvrir le tableau" : it.Genre == "lien" ? "🔗  Recharger le lien" : null,
+                    it.Genre == "vue" ? (it.Valeur("Type de vue", "3D") == "Plan" ? "📐  Ouvrir ce plan" : "🎥  Aller dans cette vue") : it.Genre == "liste" ? "📋  Ouvrir le tableau" : it.Genre == "lien" ? "🔗  Recharger le lien" : null,
                     () => OuvrirItem(it));
             }
             else _prop.Vider();
@@ -199,7 +215,7 @@ namespace DirectBim
             {
                 Def def = d;
                 string valeur = def.Lecture ? Calcule(it, def) : it.Valeur(def.Cle, def.Defaut);
-                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v => it.Params[def.Cle] = v) });
+                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Cle == "Niveau" ? Niveaux() : def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v => it.Params[def.Cle] = v) });
             }
             return l;
         }
@@ -230,7 +246,8 @@ namespace DirectBim
             {
                 string c = code;
                 Mot mot = Lexique.De(c);
-                ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " (depuis ma position)" : ""), () => AjouterItem(c));
+                ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " 3D (depuis ma position)" : ""), () => AjouterItem(c));
+                if (c == "vue") ajout("📐 Plan de niveau…", AjouterPlan);
             }
             m.IsOpen = true;
         }
@@ -247,18 +264,50 @@ namespace DirectBim
                 it.Params["Azimut (°)"] = N(Math.Round(_lacet * 180 / Math.PI, 1)); it.Params["Inclinaison (°)"] = N(Math.Round(_tangage * 180 / Math.PI, 1));
                 it.Params["Angle de vue (°)"] = N(_fov);
             }
+            else if (genre == "niveau")
+            {
+                var alts = _projet.Items.Where(x => x.Genre == "niveau").Select(x => P(x.Valeur("Altitude (m)", "0"))).ToList();
+                it.Params["Altitude (m)"] = N(alts.Count > 0 ? alts.Max() + 3 : 0);
+            }
             else if (genre == "planche") it.Params["Numéro"] = (_projet.Items.Count(x => x.Genre == "planche") + 1).ToString("000");
             else if (genre == "lien")
             {
                 var d = new OpenFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim", Title = "Fichier à lier" };
                 if (d.ShowDialog() == true) it.Params["Chemin du fichier (.dbim)"] = d.FileName;
             }
+            FinAjoutItem(it);
+        }
+
+        void FinAjoutItem(Item it)
+        {
             it.Params["Modifié par"] = _moi.Pseudo;
             _projet.Items.Add(it);
-            Selectionner(null); _selItem = it; _genreSel = genre;
+            Selectionner(null); _selItem = it; _genreSel = it.Genre;
             RemplirArbre(); MajChamps();
             DiffuserItem(it);
-            if (genre == "lien") ReconstruireLiens();
+            if (it.Genre == "lien") ReconstruireLiens();
+        }
+
+        void AjouterPlan()
+        {
+            string[] niveaux = Niveaux();
+            if (niveaux.Length == 0) { MessageBox.Show("Crée d'abord un niveau : + Ajouter, puis Niveau.", "Plan"); return; }
+            string n = Choisir("Plan de quel niveau ?", niveaux);
+            if (n.Length == 0) return;
+            var it = new Item { Genre = "vue", Nom = "Plan - " + n };
+            it.Params["Type de vue"] = "Plan"; it.Params["Niveau"] = n; it.Params["Hauteur de coupe (m)"] = "1.2"; it.Params["Profondeur de vue (m)"] = "3"; it.Params["Style d'affichage"] = "Lignes cachées";
+            FinAjoutItem(it);
+        }
+
+        string Choisir(string titre, string[] options)
+        {
+            var f = new Window { Title = titre, Width = 340, Height = 140, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            var cb = new ComboBox { Margin = new Thickness(12, 12, 12, 6), ItemsSource = options, SelectedIndex = 0 };
+            var ok = new Button { Content = "OK", Width = 80, Margin = new Thickness(12, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsDefault = true };
+            ok.Click += (s, e) => f.DialogResult = true;
+            var p = new StackPanel(); p.Children.Add(cb); p.Children.Add(ok);
+            f.Content = p;
+            return f.ShowDialog() == true ? Convert.ToString(cb.SelectedItem) ?? "" : "";
         }
 
         void DiffuserItem(Item it)
@@ -280,9 +329,28 @@ namespace DirectBim
 
         void OuvrirItem(Item it)
         {
-            if (it.Genre == "vue") AllerDansVue(it);
+            if (it.Genre == "vue") OuvrirVue(it);
             else if (it.Genre == "liste") new FenetreListe(_projet, it) { Owner = this }.Show();
             else if (it.Genre == "lien") ReconstruireLiens();
+        }
+
+        /// <summary>Ouvre une vue : un plan (coupe horizontale d'un niveau) ou un point de vue 3D.</summary>
+        void OuvrirVue(Item it)
+        {
+            if (it.Valeur("Type de vue", "3D") == "Plan")
+            {
+                string niv = it.Valeur("Niveau");
+                Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
+                if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
+                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")), P(it.Valeur("Hauteur de coupe (m)", "1.2")), P(it.Valeur("Profondeur de vue (m)", "3")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom);
+                _etat.Text = "Plan : " + it.Nom;
+            }
+            else
+            {
+                Envoyer("{\"t\":\"3d\"}");
+                AllerDansVue(it);
+                EnvoyerStyle(CodeStyle(it.Valeur("Style d'affichage"), "arretes"));
+            }
         }
 
         void AllerDansVue(Item it)

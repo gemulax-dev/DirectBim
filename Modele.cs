@@ -29,6 +29,12 @@ namespace DirectBim
         public string Ensemble { get; set; } = "";  // id de l'ensemble
         public string Dossier { get; set; } = "";   // chemin dans l'arborescence, ex. Bâtiment A/Niveau 1
         public Dictionary<string, string> Params { get; set; } = new Dictionary<string, string>();
+        // géométrie importée : id de l'objet d'origine (pour les copies) et centre de l'objet au moment de l'import
+        public string Source { get; set; } = "";
+        public bool AncreOk { get; set; }
+        public double AX { get; set; }
+        public double AY { get; set; }
+        public double AZ { get; set; }
 
         public bool EstCdc { get { return Type == "cdc"; } }
     }

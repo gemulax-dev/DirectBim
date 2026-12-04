@@ -71,6 +71,14 @@ namespace DirectBim
             var plus = new Button { Content = "+ Ajouter ▾", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(8, 3, 8, 3) };
             plus.Click += (s, e) => MenuAjouter(plus);
             barre.Children.Add(plus);
+            _btnAnnuler = new Button { Content = "↶", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
+            _btnAnnuler.Click += (s, e) => Defaire();
+            _btnRefaire = new Button { Content = "↷", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
+            _btnRefaire.Click += (s, e) => Refaire();
+            barre.Children.Add(_btnAnnuler); barre.Children.Add(_btnRefaire);
+            var ext = new Button { Content = "Extensions ▾", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(8, 3, 8, 3) };
+            ext.Click += (s, e) => MenuExtensions(ext);
+            barre.Children.Add(ext);
             bouton("Démo agents", Demo);
             gauche.Children.Add(barre);
 
@@ -100,7 +108,8 @@ namespace DirectBim
             PreviewKeyDown += (s, e) =>
             {
                 if (Keyboard.FocusedElement is TextBox) return;
-                if (e.Key == Key.Delete) { Supprimer(_sel); e.Handled = true; }
+                bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0, maj = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+                if (Raccourci(e.Key.ToString(), ctrl, maj)) e.Handled = true;
             };
 
             // projet partagé : en ligne, on reprend le projet de l'espace
@@ -126,6 +135,7 @@ namespace DirectBim
             sauvegarde.Tick += (s, e) => { if (_sale && _moi.EnLigne && _fichier.Length > 0) { try { _projet.Enregistrer(_fichier); _sale = false; } catch { } } };
             sauvegarde.Start();
             Closed += (s, e) => { try { File.Delete(Path.Combine(_dossierPresence, _moi.Id + ".json")); } catch { } };
+            ChargerExtensions();
             DebutEvenements();
             BoucleEvenements();
             Afficher();
@@ -189,19 +199,13 @@ namespace DirectBim
             var o = new Objet { Type = type, Nom = type == "cdc" ? "CDC" : "Équipement", Dossier = _dossierSel };
             o.X = Math.Round(_oeil.X + Math.Cos(_lacet) * 4, 1); o.Y = Math.Round(_oeil.Y + Math.Sin(_lacet) * 4, 1); o.Z = type == "cdc" ? 2.5 : 0;
             if (type == "cdc") { o.X2 = o.X + 3; o.Y2 = o.Y; o.Z2 = o.Z; o.Couleur = "#E8A33D"; }
-            _projet.Objets.Add(o);
-            Reconstruire(o); Selectionner(o); RemplirArbre(); Diffuser(o);
+            AjouterObjet(o);
         }
 
         void Supprimer(Objet o)
         {
-            if (o == null) { SupprimerItem(_selItem); return; }
-            string id = o.Id;
-            _projet.Objets.Remove(o);
-            Reconstruire(o);
-            if (_sel == o) _sel = null;
-            _sale = true; RemplirArbre(); MajChamps();
-            Emettre(new Evenement { Action = "supprimer", Id = id });
+            if (_selIds.Count == 0) { SupprimerItem(_selItem); return; }
+            SupprimerSelection();
         }
 
         /// <summary>Envoie aux autres l'état complet d'un objet (création, déplacement, modification).</summary>
@@ -220,21 +224,14 @@ namespace DirectBim
         // ---------- affichage 3D
         void Afficher()
         {
-            _reinitBase = true;
+            foreach (Objet o in _projet.Objets) AssurerAncre(o);
+            _annuler.Clear(); _refaire.Clear(); _selIds.Clear(); _sel = null;
+            MajBoutonsHistorique();
             if (_pret) { EnvoyerGeo(); EnvoyerScene(); }
             RemplirArbre();
             MajChamps();
             _etat.Text = _projet.Objets.Count + " objet(s)." + (_moi.EnLigne ? "  Espace partagé : " + _espace : "  Hors ligne.")
                 + "\nClic gauche : tourner · clic droit : déplacer · molette : zoom · Z Q S D : avancer · A E : monter, descendre · clic sur un objet : sélectionner · Suppr : supprimer.";
-        }
-
-        // ---------- sélection
-        void Selectionner(Objet o)
-        {
-            _sel = o;
-            if (o != null) { _selItem = null; _dossierSel = o.Dossier ?? ""; }
-            EnvoyerSelection();
-            MajChamps();
         }
 
         // ---------- curseurs : un par utilisateur, en direct
@@ -404,6 +401,7 @@ namespace DirectBim
                             Reconstruire(ancien);
                         }
                         else _projet.Objets.Add(neuf);
+                        AssurerAncre(neuf);
                         Reconstruire(neuf); RemplirArbre(); if (neuf == _sel) MajChamps();
                         _sale = true;
                         break;
@@ -455,6 +453,7 @@ namespace DirectBim
                     if (o != null)
                     {
                         _projet.Objets.Remove(o); Reconstruire(o);
+                        _selIds.Remove(o.Id);
                         if (_sel == o) _sel = null;
                         RemplirArbre(); MajChamps(); _sale = true;
                     }

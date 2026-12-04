@@ -9,18 +9,27 @@ namespace DirectBim
 <head>
 <meta charset="utf-8">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", sans-serif; background: linear-gradient(#c9d8e8, #eef2f7); user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", sans-serif; background: linear-gradient(#e9eef4, #f8f9fb); user-select: none; }
+  body.plan { background: #ffffff; }
   #v { position: absolute; inset: 0; }
   #v canvas { display: block; }
   #curs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .cur { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   .cur .lab { position: absolute; left: 12px; top: 18px; color: #fff; font-size: 12px; font-weight: 600; padding: 1px 8px 2px; border-radius: 10px; white-space: nowrap; }
-  #hud { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
-  #hud button { background: rgba(28,32,40,.82); color: #e8ebf0; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
-  #hud button.on { background: #2f6fd6; }
-  #hud button:hover { filter: brightness(1.15); }
-  #info { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #3b4452; background: rgba(255,255,255,.6); padding: 2px 8px; border-radius: 6px; }
+  .bar { position: absolute; display: flex; gap: 4px; align-items: center; }
+  .bar button { background: rgba(28,32,40,.86); color: #e8ebf0; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .bar button.on { background: #2f6fd6; }
+  .bar button:hover { filter: brightness(1.18); }
+  .grp { display: flex; gap: 0; }
+  .grp button { border-radius: 0; margin-left: -1px; }
+  .grp button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .grp button:last-child { border-radius: 0 6px 6px 0; }
+  #hud { top: 10px; right: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
+  #vues { top: 10px; left: 10px; }
+  #planbar { top: 48px; left: 10px; display: none; background: rgba(28,32,40,.86); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+  body.plan #planbar { display: flex; }
+  #info { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #3b4452; background: rgba(255,255,255,.7); padding: 2px 8px; border-radius: 6px; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -29,11 +38,20 @@ namespace DirectBim
 <body>
 <div id="v"></div>
 <div id="curs"></div>
-<div id="hud">
+<div id="vues" class="bar">
+  <div class="grp" id="gVues">
+    <button data-v="iso">Iso</button><button data-v="haut">Dessus</button><button data-v="face">Face</button><button data-v="droite">Droite</button><button data-v="gauche">Gauche</button><button data-v="arriere">Arrière</button>
+  </div>
+</div>
+<div id="planbar"><span id="planNom">Plan</span>&nbsp;<button id="b3d" style="margin-left:8px">↩ Retour 3D</button></div>
+<div id="hud" class="bar">
+  <div class="grp" id="gStyle">
+    <button data-s="ombre">Ombré</button><button data-s="arretes" class="on">Arêtes</button><button data-s="cachee">Lignes cachées</button><button data-s="filaire">Filaire</button>
+  </div>
   <button id="bFit">⌂ Cadrer</button>
-  <button id="bEdge" class="on">Arêtes</button>
   <button id="bDecor">Décor : transparent</button>
   <button id="bGrid" class="on">Grille</button>
+  <button id="bSnap">Pas : 5 cm</button>
 </div>
 <div id="info">Moteur 3D en démarrage…</div>
 <script type="module">
@@ -43,38 +61,62 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const post = o => { try { window.chrome.webview.postMessage(o); } catch (e) { } };
 const info = t => { document.getElementById('info').textContent = t; };
 const root = document.getElementById('v');
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// ---------- rendu
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
+// ---------- rendu, caméras
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setClearColor(0x000000, 0);
 root.appendChild(renderer.domElement);
+const dom = renderer.domElement;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 4000);
-camera.up.set(0, 0, 1);
-camera.position.set(6, -9, 5);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0, 1);
-controls.zoomToCursor = true;
-controls.screenSpacePanning = true;
-controls.update();
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x778090, 1.7));
-const sun = new THREE.DirectionalLight(0xffffff, 2.3); sun.position.set(-40, -30, 80); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xbfd0ff, 0.9); fill.position.set(50, 40, 20); scene.add(fill);
+const persp = new THREE.PerspectiveCamera(60, 1, 0.1, 4000);
+persp.up.set(0, 0, 1);
+persp.position.set(6, -9, 5);
+const ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, -6000, 6000);
+ortho.up.set(0, 1, 0);
+let orthoH = 40;
 
-const grid = new THREE.GridHelper(300, 300, 0x8f99a5, 0xbcc4cd);
+const ctl3 = new OrbitControls(persp, dom);
+ctl3.target.set(0, 0, 1);
+ctl3.zoomToCursor = true;
+ctl3.screenSpacePanning = true;
+ctl3.update();
+const ctlP = new OrbitControls(ortho, dom);
+ctlP.enableRotate = false;
+ctlP.zoomToCursor = true;
+ctlP.screenSpacePanning = true;
+ctlP.enabled = false;
+let cam = persp, ctl = ctl3, mode = '3d', planM = null;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a93a0, 1.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(-40, -30, 80); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xdfe8ff, 0.9); fill.position.set(50, 40, 20); scene.add(fill);
+
+const grid = new THREE.GridHelper(300, 300, 0x9aa3ad, 0xcdd3da);
 grid.rotation.x = Math.PI / 2;
 scene.add(grid);
 
-const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group();
-scene.add(gModel, gDecor, gEdges, gSel, gLiens);
+const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gEdgesD = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group(), gGizmo = new THREE.Group();
+scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo);
+const all = [grid, gModel, gDecor, gEdges, gEdgesD, gLiens, gSel, gGizmo];
+function showOnly(list) { for (const g of all) g.visible = false; for (const g of list) g.visible = true; }
+
+let uiGrid = true, decorMode = 0, style = 'arretes', style3d = 'arretes';
+const snaps = [0, 0.01, 0.05, 0.1, 0.5];
+let snapIdx = 2;
 
 function resize() {
   const w = Math.max(10, root.clientWidth), h = Math.max(10, root.clientHeight);
   renderer.setSize(w, h);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  persp.aspect = w / h; persp.updateProjectionMatrix();
+  updateOrtho();
+}
+function updateOrtho() {
+  const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
+  ortho.left = -orthoH * a / 2; ortho.right = orthoH * a / 2; ortho.top = orthoH / 2; ortho.bottom = -orthoH / 2;
+  ortho.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(root);
 resize();
@@ -141,9 +183,10 @@ function unitEdges(u) {
   return u.edges;
 }
 
-// ---------- scène
+// ---------- matériaux
 const matCache = new Map();
 const decorMats = [];
+const DECOR_OPA = 0.12;
 function mat(r, g, b, a, decor) {
   if (decor) { r = 176; g = 182; b = 192; a = 255; }
   const key = r + ',' + g + ',' + b + ',' + a + ',' + (decor ? 1 : 0);
@@ -152,20 +195,21 @@ function mat(r, g, b, a, decor) {
     m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
     m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1;
-    if (decor) { m.transparent = true; m.opacity = 0.18; m.depthWrite = false; m.userData.decor = true; decorMats.push(m); }
-    else if (a < 255) { m.transparent = true; m.opacity = Math.max(0.1, a / 255); m.depthWrite = false; }
+    if (decor) { m.transparent = true; m.opacity = DECOR_OPA; m.depthWrite = false; m.userData.decor = true; decorMats.push(m); }
+    else if (a < 255) { m.transparent = true; m.opacity = Math.max(0.3, a / 255); m.depthWrite = false; }
     matCache.set(key, m);
   }
   return m;
 }
-const edgeMat = new THREE.LineBasicMaterial({ color: 0x23262c, transparent: true, opacity: 0.6 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x1c1f24, transparent: true, opacity: 0.55 });
+const edgeMatD = new THREE.LineBasicMaterial({ color: 0x4b525c, transparent: true, opacity: 0.5 });
+const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 const boxEdges = (() => { const e = new THREE.EdgesGeometry(boxGeo); const a = e.getAttribute('position').array; e.dispose(); return a; })();
-const unitBox = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5));
+const unitBox = new THREE.Box3(V3(-0.5, -0.5, -0.5), V3(0.5, 0.5, 0.5));
 const dummyMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 
-let lastScene = null, picks = [], selId = '', decorMode = 0;
-const baseC = new Map();
+let lastScene = null, picks = [], selIds = [];
 
 const MOTS_DECOR = ['sol', 'mur', 'plafond', 'toit', 'dalle', 'escalier', 'fondation', 'ossature', 'garde-corps', 'rampe', 'plancher', 'topograph', 'terrain', 'terrassement', 'floor', 'wall', 'ceiling', 'roof'];
 function isDecor(o, box) {
@@ -179,11 +223,11 @@ function isDecor(o, box) {
 function boxMatrix(o, dx, dy, dz) {
   let M;
   if (o.c) {
-    const d = new THREE.Vector3(o.x2 - o.x, o.y2 - o.y, o.z2 - o.z);
+    const d = V3(o.x2 - o.x, o.y2 - o.y, o.z2 - o.z);
     let len = d.length();
     if (len < 0.01) { d.set(0.01, 0, 0); len = 0.01; }
     const dn = d.clone().normalize();
-    const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), dn);
+    const side = new THREE.Vector3().crossVectors(V3(0, 0, 1), dn);
     if (side.lengthSq() < 1e-9) side.set(0, 1, 0);
     side.normalize();
     const up = new THREE.Vector3().crossVectors(dn, side).normalize();
@@ -262,20 +306,18 @@ function addBoxes(map, key, M, col) {
 
 function buildScene(msg) {
   const t0 = performance.now();
-  if (msg.reset) baseC.clear();
   lastScene = msg;
-  clearGroup(gModel); clearGroup(gDecor); clearGroup(gEdges); clearGroup(gLiens);
+  selIds = (msg.sel || []).slice();
+  clearGroup(gModel); clearGroup(gDecor); clearGroup(gEdges); clearGroup(gEdgesD); clearGroup(gLiens);
   const instB = new Map(), mergB = new Map(), boxB = new Map();
-  const edgeParts = [];
+  const edgeParts = [], edgePartsD = [];
   picks = [];
   let tris = 0, nGeo = 0;
   for (const o of msg.objets) {
-    if (!baseC.has(o.id)) baseC.set(o.id, [o.cx, o.cy, o.cz]);
-    const gi = geo ? geo.inst.get(o.id) : null;
+    const gi = geo ? geo.inst.get(o.src) : null;
     let done = false;
     if (gi) {
-      const b0 = baseC.get(o.id);
-      const dx = o.cx - b0[0], dy = o.cy - b0[1], dz = o.cz - b0[2];
+      const dx = o.cx - o.ax, dy = o.cy - o.ay, dz = o.cz - o.az;
       const T = (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-6) ? new THREE.Matrix4().makeTranslation(dx, dy, dz) : null;
       const box = new THREE.Box3();
       const parts = [];
@@ -306,7 +348,7 @@ function buildScene(msg) {
               if (!e) { e = { mat: mt, parts: [], decor }; mergB.set(key, e); }
               e.parts.push({ geom: u.geom, M });
             }
-            if (!decor && u.a === 255) edgeParts.push({ arr: unitEdges(u), M });
+            if (u.a === 255) (decor ? edgePartsD : edgeParts).push({ arr: unitEdges(u), M });
           }
         }
         picks.push({ id: o.id, box, decor, parts });
@@ -317,7 +359,7 @@ function buildScene(msg) {
       const box = unitBox.clone().applyMatrix4(M);
       const decor = isDecor(o, box);
       addBoxes(boxB, decor ? 'd' : 'o', M, o.col);
-      if (!decor) edgeParts.push({ arr: boxEdges, M });
+      (decor ? edgePartsD : edgeParts).push({ arr: boxEdges, M });
       tris += 12;
       picks.push({ id: o.id, box, decor, M });
     }
@@ -338,7 +380,7 @@ function buildScene(msg) {
   for (const [k, e] of boxB) {
     const decor = k === 'd';
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-    if (decor) { m.transparent = true; m.opacity = 0.18; m.depthWrite = false; m.userData.decor = true; decorMats.push(m); }
+    if (decor) { m.transparent = true; m.opacity = DECOR_OPA; m.depthWrite = false; m.userData.decor = true; decorMats.push(m); }
     const im = new THREE.InstancedMesh(boxGeo, m, e.mats.length);
     const c = new THREE.Color();
     for (let i = 0; i < e.mats.length; i++) {
@@ -353,6 +395,8 @@ function buildScene(msg) {
   }
   const eg = bakeEdges(edgeParts);
   if (eg) { const l = new THREE.LineSegments(eg, edgeMat); l.userData.own = true; l.frustumCulled = false; gEdges.add(l); }
+  const egd = bakeEdges(edgePartsD);
+  if (egd) { const l = new THREE.LineSegments(egd, edgeMatD); l.userData.own = true; l.frustumCulled = false; gEdgesD.add(l); }
 
   for (const L of (msg.liens || [])) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, transparent: true, opacity: Math.min(1, Math.max(0.05, L.op)), depthWrite: false });
@@ -369,28 +413,32 @@ function buildScene(msg) {
 }
 
 function applyDecorMode() {
-  gDecor.visible = decorMode !== 1;
-  for (const m of matCache.values()) if (m.userData.decor) { applyOne(m); }
+  for (const m of matCache.values()) if (m.userData.decor) applyOne(m);
   for (const m of decorMats) applyOne(m);
   document.getElementById('bDecor').textContent = 'Décor : ' + ['transparent', 'masqué', 'opaque'][decorMode];
 }
 function applyOne(m) {
-  m.opacity = decorMode === 2 ? 1 : 0.18;
+  m.opacity = decorMode === 2 ? 1 : DECOR_OPA;
   m.transparent = decorMode !== 2;
   m.depthWrite = decorMode === 2;
   m.needsUpdate = true;
 }
 
-// ---------- sélection et pointage
+// ---------- pointage
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
-const groundPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const groundPlane = new THREE.Plane(V3(0, 0, 1), 0);
+function setRay(cx, cy) {
+  const r = dom.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+}
 
 function exactParts(p) {
   let best = null;
   for (const { ty, M } of p.parts) {
     for (const u of ty.units) {
-      if (u.a < 255 && u.a < 60) continue;
+      if (u.a < 60) continue;
       if (!u.mesh) u.mesh = new THREE.Mesh(u.geom, dummyMat);
       u.mesh.matrixWorld.copy(M);
       const h = ray.intersectObject(u.mesh, false);
@@ -401,13 +449,14 @@ function exactParts(p) {
 }
 
 function pick(cx, cy) {
-  const r = renderer.domElement.getBoundingClientRect();
-  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
+  setRay(cx, cy);
   const cands = [];
   const tmp = new THREE.Vector3();
+  const zmax = mode === 'plan' ? planM.z + planM.cut : Infinity;
+  const zmin = mode === 'plan' ? planM.z + planM.cut - planM.depth : -Infinity;
   for (const p of picks) {
-    if (p.decor && decorMode !== 2) continue;
+    if (p.decor && decorMode !== 2 && style !== 'cachee') continue;
+    if (p.box.min.z > zmax || p.box.max.z < zmin) continue;
     if (ray.ray.intersectBox(p.box, tmp)) cands.push({ p, d: tmp.distanceTo(ray.ray.origin) });
   }
   cands.sort((a, b) => a.d - b.d);
@@ -427,39 +476,173 @@ function pick(cx, cy) {
   return best;
 }
 
+// ---------- sélection, surbrillance, manipulateur de déplacement
+let gizmoOn = false;
+const gizmoPos = new THREE.Vector3();
+let drag = null;
+
+function arrow(dir, color, axis) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 10), m); shaft.position.y = 0.4;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.25, 16), m); head.position.y = 0.925;
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.1, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.55;
+  g.add(shaft, head, hit);
+  g.quaternion.setFromUnitVectors(V3(0, 1, 0), dir);
+  g.traverse(o => { if (o.isMesh) { o.renderOrder = 999; o.userData.axis = axis; } });
+  g.userData.axis = axis;
+  return g;
+}
+const arX = arrow(V3(1, 0, 0), 0xe53935, 'x');
+const arY = arrow(V3(0, 1, 0), 0x43a047, 'y');
+const arZ = arrow(V3(0, 0, 1), 0x1e88e5, 'z');
+const plXY = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshBasicMaterial({ color: 0xffc107, depthTest: false, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+plXY.position.set(0.38, 0.38, 0); plXY.renderOrder = 999; plXY.userData.axis = 'xy';
+gGizmo.add(arX, arY, arZ, plXY);
+const AXES = { x: V3(1, 0, 0), y: V3(0, 1, 0), z: V3(0, 0, 1) };
+
+function selPicks() { const s = new Set(selIds); return picks.filter(p => s.has(p.id)); }
+
 function refreshSel() {
   clearGroup(gSel);
-  if (!selId) return;
-  const p = picks.find(x => x.id === selId);
-  if (!p) return;
-  const hm = new THREE.MeshBasicMaterial({ color: 0xffb300, transparent: true, opacity: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
+  gSel.position.set(0, 0, 0);
+  gizmoOn = false;
+  if (!selIds.length) return;
+  const sp = selPicks();
+  if (!sp.length) return;
+  const hm = new THREE.MeshBasicMaterial({ color: 0xffb300, transparent: true, opacity: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
   const lm = new THREE.LineBasicMaterial({ color: 0xff6d00 });
   const add = (geom, arr, M) => {
     const m = new THREE.Mesh(geom, hm); m.matrixAutoUpdate = false; m.matrix.copy(M); gSel.add(m);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
     const l = new THREE.LineSegments(g, lm); l.matrixAutoUpdate = false; l.matrix.copy(M); l.userData.own = true; gSel.add(l);
   };
-  if (p.parts) { for (const { ty, M } of p.parts) for (const u of ty.units) add(u.geom, unitEdges(u), M); }
-  else add(boxGeo, boxEdges, p.M);
+  const bb = new THREE.Box3();
+  let n = 0;
+  for (const p of sp) {
+    bb.union(p.box);
+    if (n++ > 300) continue;
+    if (p.parts) { for (const { ty, M } of p.parts) for (const u of ty.units) add(u.geom, unitEdges(u), M); }
+    else add(boxGeo, boxEdges, p.M);
+  }
+  bb.getCenter(gizmoPos);
+  gizmoOn = true;
 }
 
-// ---------- navigation
+function updateGizmo() {
+  if (!gizmoOn) return;
+  const p = gizmoPos.clone();
+  if (drag) p.add(drag.d);
+  gGizmo.position.copy(p);
+  const s = mode === 'plan' ? (orthoH / ortho.zoom) * 0.12 : cam.position.distanceTo(p) * 0.14;
+  gGizmo.scale.setScalar(Math.max(0.01, s));
+}
+
+function dragValue(axis, c0) {
+  if (axis === 'xy') {
+    const pl = new THREE.Plane(V3(0, 0, 1), -c0.z);
+    const out = new THREE.Vector3();
+    return ray.ray.intersectPlane(pl, out) ? out : null;
+  }
+  const a = AXES[axis], d2 = ray.ray.direction, w0 = new THREE.Vector3().subVectors(c0, ray.ray.origin);
+  const b = a.dot(d2), d = a.dot(w0), e = d2.dot(w0), den = 1 - b * b;
+  if (Math.abs(den) < 1e-6) return null;
+  return a.clone().multiplyScalar((b * e - d) / den);
+}
+
+const snapV = v => { const s = snaps[snapIdx]; return s > 0 ? Math.round(v / s) * s : v; };
+
+dom.addEventListener('pointerdown', e => {
+  if (e.button === 0 && gizmoOn) {
+    setRay(e.clientX, e.clientY);
+    gGizmo.updateMatrixWorld(true);
+    const handles = mode === 'plan' ? [arX, arY, plXY] : [arX, arY, arZ, plXY];
+    const hits = ray.intersectObjects(handles, true);
+    if (hits.length) {
+      const axis = hits[0].object.userData.axis;
+      const c0 = gizmoPos.clone();
+      const v0 = dragValue(axis, c0);
+      if (v0) {
+        drag = { axis, c0, v0, d: new THREE.Vector3() };
+        ctl.enabled = false;
+        try { dom.setPointerCapture(e.pointerId); } catch (x) { }
+        e.stopImmediatePropagation(); e.preventDefault();
+        return;
+      }
+    }
+  }
+  downInfo = { x: e.clientX, y: e.clientY, b: e.button };
+}, true);
+
+let downInfo = null, lastMove = 0;
+window.addEventListener('pointermove', e => {
+  if (drag) {
+    setRay(e.clientX, e.clientY);
+    const v = dragValue(drag.axis, drag.c0);
+    if (!v) return;
+    const d = new THREE.Vector3().subVectors(v, drag.v0);
+    d.set(snapV(d.x), snapV(d.y), snapV(d.z));
+    if (drag.axis === 'xy') d.z = 0;
+    drag.d.copy(d);
+    gSel.position.copy(d);
+    info('Déplacement : ' + d.x.toFixed(3) + ' ; ' + d.y.toFixed(3) + ' ; ' + d.z.toFixed(3) + ' m');
+  }
+});
+window.addEventListener('pointerup', e => {
+  if (drag) {
+    const d = drag.d.clone();
+    drag = null;
+    ctl.enabled = true;
+    if (d.length() > 1e-6) post({ t: 'deplacer', ids: selIds.slice(), dx: d.x, dy: d.y, dz: d.z });
+    else gSel.position.set(0, 0, 0);
+    downInfo = null;
+  }
+});
+dom.addEventListener('pointerup', e => {
+  if (downInfo && downInfo.b === 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 4) {
+    const h = pick(e.clientX, e.clientY);
+    post({ t: 'clic', id: h ? h.id : '', ctrl: e.ctrlKey || e.metaKey });
+  }
+  downInfo = null;
+});
+dom.addEventListener('pointermove', e => {
+  const now = performance.now();
+  if (now - lastMove < 80 || e.buttons || drag) return;
+  lastMove = now;
+  const h = pick(e.clientX, e.clientY);
+  let pt = null;
+  if (h) pt = h.point;
+  else {
+    const gp = mode === 'plan' ? new THREE.Plane(V3(0, 0, 1), -planM.z) : groundPlane;
+    const v = new THREE.Vector3();
+    if (ray.ray.intersectPlane(gp, v)) pt = v;
+  }
+  if (pt) post({ t: 'souris', x: pt.x, y: pt.y, z: pt.z });
+});
+dom.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---------- clavier : vol dans la maquette et raccourcis
 const keys = new Set();
 let shift = false;
 const has = (...k) => k.some(x => keys.has(x));
 window.addEventListener('keydown', e => {
   shift = e.shiftKey;
   const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (['z', 'y', 'c', 'v', 'd'].includes(k)) { e.preventDefault(); post({ t: 'touche', k, ctrl: true, maj: e.shiftKey }); }
+    return;
+  }
+  if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
+  if (e.key === 'Escape') { post({ t: 'clic', id: '', ctrl: false }); return; }
   if (['z', 'w', 's', 'q', 'd', 'a', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
-  else if (e.key === 'Delete') post({ t: 'touche', k: 'Delete' });
 });
 window.addEventListener('keyup', e => { shift = e.shiftKey; keys.delete(e.key.toLowerCase()); });
 window.addEventListener('blur', () => keys.clear());
 
 function fly(dt) {
-  if (!keys.size) return;
-  const f = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
-  const r = new THREE.Vector3().crossVectors(f, camera.up).normalize();
+  if (!keys.size || mode !== '3d') return;
+  const f = new THREE.Vector3().subVectors(ctl3.target, persp.position).normalize();
+  const r = new THREE.Vector3().crossVectors(f, persp.up).normalize();
   const v = new THREE.Vector3();
   if (has('z', 'w', 'arrowup')) v.add(f);
   if (has('s', 'arrowdown')) v.sub(f);
@@ -468,63 +651,94 @@ function fly(dt) {
   if (has('a')) v.z += 1;
   if (has('e')) v.z -= 1;
   if (v.lengthSq() === 0) return;
-  const dist = camera.position.distanceTo(controls.target);
+  const dist = persp.position.distanceTo(ctl3.target);
   const speed = Math.max(3, dist * 0.5) * (shift ? 3 : 1);
   v.normalize().multiplyScalar(speed * dt);
-  camera.position.add(v);
-  controls.target.add(v);
+  persp.position.add(v);
+  ctl3.target.add(v);
 }
 
+// ---------- caméra : aller à une vue, cadrer, vues standard, plans
 function setCamera(m) {
+  if (mode === 'plan') exitPlan();
   const az = m.az * Math.PI / 180, inc = m.inc * Math.PI / 180;
-  camera.position.set(m.x, m.y, m.z);
-  const d = new THREE.Vector3(Math.cos(inc) * Math.cos(az), Math.cos(inc) * Math.sin(az), Math.sin(inc));
-  const dist = Math.max(5, camera.position.distanceTo(controls.target));
-  controls.target.copy(camera.position).addScaledVector(d, dist);
-  camera.fov = m.fov || 60;
-  camera.updateProjectionMatrix();
-  controls.update();
+  persp.position.set(m.x, m.y, m.z);
+  const d = V3(Math.cos(inc) * Math.cos(az), Math.cos(inc) * Math.sin(az), Math.sin(inc));
+  const dist = Math.max(5, persp.position.distanceTo(ctl3.target));
+  ctl3.target.copy(persp.position).addScaledVector(d, dist);
+  persp.fov = m.fov || 60;
+  persp.updateProjectionMatrix();
+  ctl3.update();
 }
 
-function fit() {
-  if (geoLoading) { pendingFit = true; return; }
-  const pts = picks.filter(p => !p.decor).map(p => p.box.getCenter(new THREE.Vector3()));
-  if (!pts.length) return;
+function bounds(list) {
+  const pts = list.map(p => p.box.getCenter(new THREE.Vector3()));
+  if (!pts.length) return null;
   const q = (arr, f) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(f * (s.length - 1)))]; };
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y), zs = pts.map(p => p.z);
   const x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98), z0 = q(zs, 0.02), z1 = q(zs, 0.98);
-  const c = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const r = Math.max(5, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2);
-  const az = Math.PI / 2 + 0.6, inc = -0.5;
-  const d = new THREE.Vector3(Math.cos(inc) * Math.cos(az), Math.cos(inc) * Math.sin(az), Math.sin(inc));
-  camera.position.copy(c).addScaledVector(d, -r * 1.6);
-  controls.target.copy(c);
-  camera.far = Math.max(4000, r * 30);
-  camera.updateProjectionMatrix();
-  controls.update();
+  return { c: V3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r: Math.max(5, Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2), w: x1 - x0, h: y1 - y0 };
+}
+function modelBounds() { return bounds(picks.filter(p => !p.decor)) || bounds(picks); }
+
+function presetView(name, instant) {
+  if (mode === 'plan') exitPlan();
+  const b = modelBounds();
+  if (!b) return;
+  const A = { iso: [Math.PI / 2 + 0.6, -0.5], haut: [Math.PI / 2, -1.5607], face: [Math.PI / 2, 0], droite: [Math.PI, 0], gauche: [0, 0], arriere: [-Math.PI / 2, 0] }[name] || [Math.PI / 2 + 0.6, -0.5];
+  const az = A[0], inc = A[1];
+  const d = V3(Math.cos(inc) * Math.cos(az), Math.cos(inc) * Math.sin(az), Math.sin(inc));
+  persp.position.copy(b.c).addScaledVector(d, -b.r * 1.6);
+  ctl3.target.copy(b.c);
+  persp.far = Math.max(4000, b.r * 30);
+  persp.updateProjectionMatrix();
+  ctl3.update();
+}
+function fit() {
+  if (geoLoading) { pendingFit = true; return; }
+  if (mode === 'plan') { fitPlan(); return; }
+  presetView('iso');
 }
 
-// ---------- souris
-const cv = renderer.domElement;
-let down = null, lastMove = 0;
-cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, b: e.button }; });
-cv.addEventListener('pointerup', e => {
-  if (down && down.b === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) {
-    const h = pick(e.clientX, e.clientY);
-    post({ t: 'clic', id: h ? h.id : '' });
-  }
-  down = null;
-});
-cv.addEventListener('pointermove', e => {
-  const now = performance.now();
-  if (now - lastMove < 80 || e.buttons) return;
-  lastMove = now;
-  const h = pick(e.clientX, e.clientY);
-  let pt = null;
-  if (h) pt = h.point;
-  else { const v = new THREE.Vector3(); if (ray.ray.intersectPlane(groundPlane, v)) pt = v; }
-  if (pt) post({ t: 'souris', x: pt.x, y: pt.y, z: pt.z });
-});
+let clipPlanes = [];
+function fitPlan() {
+  const b = bounds(picks);
+  const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
+  const zc = planM.z + planM.cut;
+  const cx = b ? b.c.x : 0, cy = b ? b.c.y : 0;
+  orthoH = b ? Math.max(b.h * 1.25, (b.w * 1.25) / a, 10) : 40;
+  ortho.zoom = 1;
+  updateOrtho();
+  ortho.up.set(0, 1, 0);
+  ortho.position.set(cx, cy, zc + 2000);
+  ctlP.target.set(cx, cy, zc);
+  ctlP.update();
+}
+function enterPlan(m) {
+  if (mode === '3d') style3d = style;
+  mode = 'plan'; planM = m;
+  cam = ortho; ctl = ctlP; ctl3.enabled = false; ctlP.enabled = true;
+  const zc = m.z + m.cut;
+  clipPlanes = [new THREE.Plane(V3(0, 0, -1), zc), new THREE.Plane(V3(0, 0, 1), -(zc - Math.max(0.1, m.depth)))];
+  grid.position.z = m.z;
+  setStyle(m.style || 'cachee');
+  document.body.classList.add('plan');
+  document.getElementById('planNom').textContent = (m.nom || 'Plan') + ' · coupe à ' + zc.toFixed(2) + ' m';
+  fitPlan();
+}
+function exitPlan() {
+  if (mode !== 'plan') return;
+  mode = '3d'; planM = null;
+  cam = persp; ctl = ctl3; ctl3.enabled = true; ctlP.enabled = false;
+  clipPlanes = [];
+  grid.position.z = 0;
+  document.body.classList.remove('plan');
+  setStyle(style3d);
+}
+function setStyle(s) {
+  style = s;
+  for (const b of document.querySelectorAll('#gStyle button')) b.classList.toggle('on', b.dataset.s === s);
+}
 
 // ---------- curseurs des utilisateurs
 const curs = new Map();
@@ -553,7 +767,7 @@ const pv = new THREE.Vector3();
 function updateCursors() {
   const w = root.clientWidth, h = root.clientHeight;
   for (const e of curs.values()) {
-    pv.copy(e.p).project(camera);
+    pv.copy(e.p).project(cam);
     if (pv.z > 1 || pv.z < -1) { e.el.style.display = 'none'; continue; }
     e.el.style.display = 'block';
     e.el.style.transform = 'translate(' + ((pv.x * 0.5 + 0.5) * w) + 'px,' + ((-pv.y * 0.5 + 0.5) * h) + 'px)';
@@ -563,15 +777,44 @@ function updateCursors() {
 // ---------- caméra vers C#
 let lastCam = '', lastCamT = 0;
 function reportCamera(t) {
-  if (t - lastCamT < 250) return;
+  if (t - lastCamT < 250 || mode !== '3d') return;
   lastCamT = t;
-  const d = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
+  const d = new THREE.Vector3().subVectors(ctl3.target, persp.position).normalize();
   const m = {
-    t: 'camera', x: +camera.position.x.toFixed(3), y: +camera.position.y.toFixed(3), z: +camera.position.z.toFixed(3),
-    az: +(Math.atan2(d.y, d.x) * 180 / Math.PI).toFixed(1), inc: +(Math.asin(Math.max(-1, Math.min(1, d.z))) * 180 / Math.PI).toFixed(1), fov: camera.fov
+    t: 'camera', x: +persp.position.x.toFixed(3), y: +persp.position.y.toFixed(3), z: +persp.position.z.toFixed(3),
+    az: +(Math.atan2(d.y, d.x) * 180 / Math.PI).toFixed(1), inc: +(Math.asin(Math.max(-1, Math.min(1, d.z))) * 180 / Math.PI).toFixed(1), fov: persp.fov
   };
   const s = JSON.stringify(m);
   if (s !== lastCam) { lastCam = s; post(m); }
+}
+
+// ---------- dessin : surfaces, puis arêtes et surbrillance, puis manipulateur
+function drawFrame() {
+  renderer.autoClear = false;
+  renderer.clear();
+  const fil = style === 'filaire', cachee = style === 'cachee';
+  const edgesOn = style !== 'ombre';
+  const decorOn = decorMode !== 1;
+  edgeMat.opacity = cachee ? 1 : (fil ? 0.9 : 0.55);
+  edgeMatD.opacity = cachee ? 0.9 : 0.55;
+  renderer.clippingPlanes = clipPlanes;
+  if (!fil) {
+    showOnly(decorOn ? [gModel, gDecor] : [gModel]);
+    scene.overrideMaterial = cachee ? whiteMat : null;
+    renderer.render(scene, cam);
+    scene.overrideMaterial = null;
+  }
+  const p2 = [gSel];
+  if (uiGrid) p2.push(grid);
+  if (edgesOn) { p2.push(gEdges); if (decorOn && (cachee || fil)) p2.push(gEdgesD); }
+  if (!cachee) p2.push(gLiens);
+  showOnly(p2);
+  renderer.render(scene, cam);
+  if (gizmoOn) {
+    renderer.clippingPlanes = [];
+    showOnly([gGizmo]);
+    renderer.render(scene, cam);
+  }
 }
 
 let last = performance.now();
@@ -579,8 +822,15 @@ function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
   fly(dt);
-  controls.update();
-  renderer.render(scene, camera);
+  if (mode === '3d') {
+    const dist = Math.max(1, persp.position.distanceTo(ctl3.target));
+    persp.near = Math.max(0.05, Math.min(2, dist * 0.003));
+    persp.far = Math.max(persp.far, dist * 40, 3000);
+    persp.updateProjectionMatrix();
+  }
+  ctl.update();
+  updateGizmo();
+  drawFrame();
   updateCursors();
   reportCamera(t);
 }
@@ -588,9 +838,16 @@ requestAnimationFrame(frame);
 
 // ---------- boutons
 document.getElementById('bFit').onclick = () => fit();
-document.getElementById('bEdge').onclick = e => { gEdges.visible = !gEdges.visible; e.target.classList.toggle('on', gEdges.visible); };
-document.getElementById('bGrid').onclick = e => { grid.visible = !grid.visible; e.target.classList.toggle('on', grid.visible); };
+document.getElementById('bGrid').onclick = e => { uiGrid = !uiGrid; e.target.classList.toggle('on', uiGrid); };
 document.getElementById('bDecor').onclick = () => { decorMode = (decorMode + 1) % 3; applyDecorMode(); };
+document.getElementById('bSnap').onclick = e => {
+  snapIdx = (snapIdx + 1) % snaps.length;
+  const s = snaps[snapIdx];
+  e.target.textContent = 'Pas : ' + (s === 0 ? 'libre' : (s < 0.1 ? Math.round(s * 100) + ' cm' : (s * 100) + ' cm'));
+};
+document.getElementById('b3d').onclick = () => { exitPlan(); post({ t: 'retour3d' }); };
+for (const b of document.querySelectorAll('#gStyle button')) b.onclick = () => { setStyle(b.dataset.s); if (mode === '3d') style3d = b.dataset.s; };
+for (const b of document.querySelectorAll('#gVues button')) b.onclick = () => presetView(b.dataset.v);
 
 // ---------- messages venant de DirectBIM
 async function finishGeo() {
@@ -608,9 +865,12 @@ window.chrome.webview.addEventListener('message', async ev => {
   try {
     switch (m.t) {
       case 'scene': buildScene(m); break;
-      case 'sel': selId = m.id; refreshSel(); break;
+      case 'sel': selIds = m.ids || []; refreshSel(); break;
       case 'camera': setCamera(m); break;
       case 'cadrer': fit(); break;
+      case 'plan': enterPlan(m); break;
+      case '3d': exitPlan(); break;
+      case 'style': setStyle(m.s); if (mode === '3d') style3d = m.s; break;
       case 'curseurs': setCurseurs(m.l); break;
       case 'geo-vider': geo = null; geoLoading = false; if (lastScene) buildScene(lastScene); break;
       case 'geo-debut': geo = null; geoBuf = new Uint8Array(m.len); geoN = m.n; geoChunks = 0; geoLoading = true; info('Chargement de la géométrie…'); break;

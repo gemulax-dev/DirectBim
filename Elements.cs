@@ -47,17 +47,24 @@ namespace DirectBim
         {
             switch (genre)
             {
+                case "niveau":
+                    return new List<Def>
+                    {
+                        new Def(Ident, "Altitude (m)", "0"),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
                 case "vue":
                     return new List<Def>
                     {
+                        new Def("Graphiques", "Type de vue", "3D", new[] { "3D", "Plan" }),
+                        new Def("Graphiques", "Style d'affichage", "Arêtes", new[] { "Ombré", "Arêtes", "Lignes cachées", "Filaire" }),
                         new Def("Graphiques", "Échelle de la vue", "1:100", new[] { "1:20", "1:50", "1:100", "1:200" }),
                         new Def("Graphiques", "Discipline", "Électricité", new[] { "Électricité", "Coordination", "Architecture", "Structure" }),
-                        new Def("Graphiques", "Style d'affichage", "Ombré", new[] { "Ombré", "Filaire", "Ombré avec arêtes" }),
-                        new Def("Graphiques", "Afficher la grille", "Oui", OuiNon),
+                        new Def("Plan", "Niveau", "", new string[0]),
+                        new Def("Plan", "Hauteur de coupe (m)", "1.2"),
+                        new Def("Plan", "Profondeur de vue (m)", "3"),
                         new Def("Caméra", "Position X (m)", "0"), new Def("Caméra", "Position Y (m)", "0"), new Def("Caméra", "Position Z (m)", "1.7"),
                         new Def("Caméra", "Azimut (°)", "0"), new Def("Caméra", "Inclinaison (°)", "0"), new Def("Caméra", "Angle de vue (°)", "60"),
-                        new Def("Étendues", "Cadrer la vue", "Non", OuiNon),
-                        new Def("Étendues", "Plage de la vue (m)", "30"),
                         new Def(Ident, "Gabarit de vue", "<Aucun>", new[] { "<Aucun>", "Électricité", "Coordination" }),
                         new Def(Ident, "Titre sur la planche", ""),
                         new Def(Ident, "Planche", "", null, true),
@@ -140,6 +147,15 @@ namespace DirectBim
             var cdc = new Item { Genre = "bloc", Nom = "CDC 300x60" };
             cdc.Params["Type"] = "CDC"; cdc.Params["Largeur CDC (m)"] = "0.3"; cdc.Params["Hauteur CDC (m)"] = "0.06"; cdc.Params["Couleur"] = "#E8A33D";
             p.Items.Add(cdc);
+            foreach (var nv in new[] { Tuple.Create("Niveau 0", "0"), Tuple.Create("Niveau 1", "3") })
+            {
+                var n = new Item { Genre = "niveau", Nom = nv.Item1 };
+                n.Params["Altitude (m)"] = nv.Item2;
+                p.Items.Add(n);
+                var v = new Item { Genre = "vue", Nom = "Plan - " + nv.Item1 };
+                v.Params["Type de vue"] = "Plan"; v.Params["Niveau"] = nv.Item1; v.Params["Hauteur de coupe (m)"] = "1.2"; v.Params["Profondeur de vue (m)"] = "3"; v.Params["Style d'affichage"] = "Lignes cachées";
+                p.Items.Add(v);
+            }
             return p;
         }
     }

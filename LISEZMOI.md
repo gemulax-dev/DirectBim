@@ -52,3 +52,13 @@ La vue 3D est maintenant un vrai moteur GPU (WebGL dans l'application, via Micro
 - Navigation : clic gauche = tourner, clic droit = déplacer, molette = zoom sur le curseur, Z Q S D A E = voler.
 - Si un fichier `xxx.dbim.geo` existe à côté du `.dbim` (créé par le bouton « Vers DirectBIM » d'ExecuteBim), la vraie géométrie Revit est affichée, avec les arêtes. Sinon : boîtes.
 - Boutons en haut à droite de la vue : Cadrer, Arêtes, Décor (transparent / masqué / opaque), Grille.
+
+## Édition (socle)
+- **Sélection** : clic ; **Ctrl+clic** pour en ajouter. **Déplacer** : glisser une flèche du gizmo (pas réglable, accroché à la grille).
+- **Annuler / Refaire** : Ctrl+Z / Ctrl+Y (ou boutons ↶ ↷). **Copier / Coller / Dupliquer** : Ctrl+C / Ctrl+V / Ctrl+D. **Supprimer** : Suppr.
+- **Styles** : Ombré, Arêtes, Lignes cachées, Filaire (barre en haut du viewport).
+- **Plans** : crée un Niveau (+ Ajouter), puis « Plan de niveau… » ; double-clic sur le plan pour l'ouvrir (« ↩ Retour 3D » pour sortir). L'export Vers DirectBIM crée un niveau et un plan par niveau Revit.
+- Limites actuelles : le déplacement d'une géométrie importée est une translation (pas encore de rotation) ; les éléments d'arbre (vues, listes…) ne sont pas encore annulables.
+
+## Extensions
+Une extension = une DLL .NET posée dans `%LOCALAPPDATA%\DirectBIM\extensions` qui implémente `IExtension` (`Nom`, `Demarrer(IContexte)`). Le contexte donne le projet, la sélection, `Modifier`, `Creer`, `Supprimer`, `Message`, `AjouterCommande`. Elles apparaissent dans le menu « Extensions ▾ ».

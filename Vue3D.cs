@@ -17,7 +17,7 @@ namespace DirectBim
     {
         readonly WebView2 _web = new WebView2();
         readonly List<string> _attente = new List<string>();
-        bool _pret, _sceneSale, _reinitBase = true;
+        bool _pret, _sceneSale;
         double _fov = 60;
         string _geoCle = "", _dernierCurs = "";
         readonly Dictionary<string, Tuple<long, Projet>> _cacheLiens = new Dictionary<string, Tuple<long, Projet>>();
@@ -63,10 +63,22 @@ namespace DirectBim
                         case "clic":
                             {
                                 string id = r.GetProperty("id").GetString() ?? "";
-                                Selectionner(_projet.Objets.FirstOrDefault(x => x.Id == id));
+                                bool ctrl = r.TryGetProperty("ctrl", out JsonElement cp) && cp.ValueKind == JsonValueKind.True;
+                                if (id.Length == 0) { if (!ctrl) Selectionner(null); }
+                                else if (ctrl) BasculerSelection(id);
+                                else Selectionner(Trouver(id));
                                 RemplirArbre();
                                 break;
                             }
+                        case "deplacer":
+                            {
+                                var ids = r.GetProperty("ids").EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrEmpty(x)).ToList();
+                                DeplacerSelection(ids, r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), r.GetProperty("dz").GetDouble());
+                                break;
+                            }
+                        case "retour3d":
+                            _etat.Text = "Retour à la vue 3D.";
+                            break;
                         case "souris":
                             _monPoint = new Point3D(r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), r.GetProperty("z").GetDouble());
                             break;
@@ -77,8 +89,12 @@ namespace DirectBim
                             _fov = r.GetProperty("fov").GetDouble();
                             break;
                         case "touche":
-                            if (r.GetProperty("k").GetString() == "Delete") Supprimer(_sel);
-                            break;
+                            {
+                                bool ctrl = r.TryGetProperty("ctrl", out JsonElement c1) && c1.ValueKind == JsonValueKind.True;
+                                bool maj = r.TryGetProperty("maj", out JsonElement m1) && m1.ValueKind == JsonValueKind.True;
+                                Raccourci(r.GetProperty("k").GetString(), ctrl, maj);
+                                break;
+                            }
                     }
                 }
             }
@@ -94,7 +110,13 @@ namespace DirectBim
         static object Brut(Objet o)
         {
             Point3D c = Centre(o);
-            return new { id = o.Id, c = o.EstCdc, x = o.X, y = o.Y, z = o.Z, lx = o.LX, ly = o.LY, lz = o.LZ, x2 = o.X2, y2 = o.Y2, z2 = o.Z2, w = o.Largeur, h = o.Hauteur, col = o.Couleur, cat = Cat(o), cx = c.X, cy = c.Y, cz = c.Z };
+            return new
+            {
+                id = o.Id, src = string.IsNullOrEmpty(o.Source) ? o.Id : o.Source, c = o.EstCdc,
+                x = o.X, y = o.Y, z = o.Z, lx = o.LX, ly = o.LY, lz = o.LZ, x2 = o.X2, y2 = o.Y2, z2 = o.Z2, w = o.Largeur, h = o.Hauteur,
+                col = o.Couleur, cat = Cat(o), cx = c.X, cy = c.Y, cz = c.Z,
+                ax = o.AncreOk ? o.AX : c.X, ay = o.AncreOk ? o.AY : c.Y, az = o.AncreOk ? o.AZ : c.Z
+            };
         }
 
         /// <summary>Envoie la scène complète (objets, liens, sélection). Appelé avec un petit délai après chaque changement.</summary>
@@ -121,9 +143,7 @@ namespace DirectBim
                 }
                 catch { }
             }
-            string json = JsonSerializer.Serialize(new { t = "scene", reset = _reinitBase, objets = _projet.Objets.Select(Brut).ToList(), liens, sel = _sel == null ? "" : _sel.Id });
-            _reinitBase = false;
-            Envoyer(json);
+            Envoyer(JsonSerializer.Serialize(new { t = "scene", objets = _projet.Objets.Select(Brut).ToList(), liens, sel = _selIds.ToList() }));
         }
 
         /// <summary>Envoie la géométrie réelle (fichier .dbim.geo à côté du .dbim), en morceaux.</summary>
@@ -162,7 +182,25 @@ namespace DirectBim
 
         void Cadrer() { Envoyer("{\"t\":\"cadrer\"}"); }
 
-        void EnvoyerSelection() { Envoyer(JsonSerializer.Serialize(new { t = "sel", id = _sel == null ? "" : _sel.Id })); }
+        void EnvoyerSelection() { Envoyer(JsonSerializer.Serialize(new { t = "sel", ids = _selIds.ToList() })); }
+
+        void EnvoyerPlan(double z, double coupe, double profondeur, string style, string nom)
+        {
+            Envoyer(JsonSerializer.Serialize(new { t = "plan", z, cut = coupe, depth = profondeur, style, nom }));
+        }
+
+        void EnvoyerStyle(string style) { Envoyer(JsonSerializer.Serialize(new { t = "style", s = style })); }
+
+        /// <summary>Traduit le style d'affichage d'une vue en code pour le moteur 3D.</summary>
+        static string CodeStyle(string s, string defaut)
+        {
+            string v = (s ?? "").ToLowerInvariant();
+            if (v.Contains("filaire")) return "filaire";
+            if (v.Contains("cach")) return "cachee";
+            if (v.Contains("arête") || v.Contains("arete")) return "arretes";
+            if (v.Contains("ombr")) return "ombre";
+            return defaut;
+        }
 
         void EnvoyerCurseurs()
         {

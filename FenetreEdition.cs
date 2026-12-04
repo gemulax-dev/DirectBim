@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Windows.Media.Media3D;
+
+namespace DirectBim
+{
+    /// <summary>Édition de la maquette : sélection multiple, annuler / rétablir, copier-coller, déplacement.
+    /// Toute modification passe par ici : elle est annulable et diffusée aux autres utilisateurs.</summary>
+    public partial class Fenetre
+    {
+        /// <summary>Un objet avant / après une modification (Avant = null : création, Apres = null : suppression).</summary>
+        class Pas { public string Id; public Objet Avant, Apres; }
+        class Modification { public string Nom; public List<Pas> Pas = new List<Pas>(); }
+
+        readonly List<string> _selIds = new List<string>();
+        readonly List<Modification> _annuler = new List<Modification>(), _refaire = new List<Modification>();
+        List<Objet> _presse = new List<Objet>();
+        int _decalageColler = 1;
+        System.Windows.Controls.Button _btnAnnuler, _btnRefaire;
+
+        static Objet Cloner(Objet o) { return JsonSerializer.Deserialize<Objet>(JsonSerializer.Serialize(o)); }
+
+        static string NouvelId() { return Guid.NewGuid().ToString("N").Substring(0, 6); }
+
+        /// <summary>Mémorise le centre de l'objet à l'import : la géométrie réelle est placée par rapport à ce point.</summary>
+        static void AssurerAncre(Objet o)
+        {
+            if (o.AncreOk) return;
+            Point3D c = Centre(o);
+            o.AX = c.X; o.AY = c.Y; o.AZ = c.Z; o.AncreOk = true;
+            if (string.IsNullOrEmpty(o.Source)) o.Source = o.Id;
+        }
+
+        static void Translater(Objet o, double dx, double dy, double dz)
+        {
+            o.X = Math.Round(o.X + dx, 4); o.Y = Math.Round(o.Y + dy, 4); o.Z = Math.Round(o.Z + dz, 4);
+            if (o.EstCdc) { o.X2 = Math.Round(o.X2 + dx, 4); o.Y2 = Math.Round(o.Y2 + dy, 4); o.Z2 = Math.Round(o.Z2 + dz, 4); }
+        }
+
+        Objet Trouver(string id) { return _projet.Objets.FirstOrDefault(x => x.Id == id); }
+
+        // ---------- sélection
+        void Selectionner(Objet o)
+        {
+            _selIds.Clear();
+            if (o != null) _selIds.Add(o.Id);
+            ApresSelection();
+        }
+
+        void BasculerSelection(string id)
+        {
+            if (!_selIds.Remove(id)) _selIds.Add(id);
+            ApresSelection();
+        }
+
+        void ApresSelection()
+        {
+            _sel = _selIds.Count > 0 ? Trouver(_selIds[_selIds.Count - 1]) : null;
+            if (_sel != null) { _selItem = null; _dossierSel = _sel.Dossier ?? ""; }
+            EnvoyerSelection();
+            MajChamps();
+            if (_selIds.Count > 1) _etat.Text = _selIds.Count + " objets sélectionnés · glisse une flèche pour les déplacer · Ctrl+C / Ctrl+V pour copier · Suppr pour supprimer.";
+        }
+
+        // ---------- historique
+        void Historiser(string nom, List<Pas> pas)
+        {
+            if (pas.Count == 0) return;
+            _annuler.Add(new Modification { Nom = nom, Pas = pas });
+            if (_annuler.Count > 200) _annuler.RemoveAt(0);
+            _refaire.Clear();
+            MajBoutonsHistorique();
+        }
+
+        void MajBoutonsHistorique()
+        {
+            if (_btnAnnuler == null) return;
+            _btnAnnuler.IsEnabled = _annuler.Count > 0;
+            _btnRefaire.IsEnabled = _refaire.Count > 0;
+            _btnAnnuler.ToolTip = _annuler.Count > 0 ? "Annuler : " + _annuler[_annuler.Count - 1].Nom + "  (Ctrl+Z)" : "Rien à annuler";
+            _btnRefaire.ToolTip = _refaire.Count > 0 ? "Rétablir : " + _refaire[_refaire.Count - 1].Nom + "  (Ctrl+Y)" : "Rien à rétablir";
+        }
+
+        void Imposer(Pas p, bool avant)
+        {
+            Objet etat = avant ? p.Avant : p.Apres;
+            int i = _projet.Objets.FindIndex(x => x.Id == p.Id);
+            if (etat == null)
+            {
+                if (i >= 0) _projet.Objets.RemoveAt(i);
+                _sale = true;
+                Emettre(new Evenement { Action = "supprimer", Id = p.Id });
+            }
+            else
+            {
+                Objet copie = Cloner(etat);
+                if (i >= 0) _projet.Objets[i] = copie; else _projet.Objets.Add(copie);
+                Diffuser(copie);
+            }
+        }
+
+        void FinModification()
+        {
+            _selIds.RemoveAll(id => Trouver(id) == null);
+            _sceneSale = true; _sale = true;
+            RemplirArbre();
+            ApresSelection();
+            MajBoutonsHistorique();
+        }
+
+        void Defaire()
+        {
+            if (_annuler.Count == 0) return;
+            Modification m = _annuler[_annuler.Count - 1];
+            _annuler.RemoveAt(_annuler.Count - 1);
+            for (int k = m.Pas.Count - 1; k >= 0; k--) Imposer(m.Pas[k], true);
+            _refaire.Add(m);
+            FinModification();
+            _etat.Text = "Annulé : " + m.Nom;
+        }
+
+        void Refaire()
+        {
+            if (_refaire.Count == 0) return;
+            Modification m = _refaire[_refaire.Count - 1];
+            _refaire.RemoveAt(_refaire.Count - 1);
+            foreach (Pas p in m.Pas) Imposer(p, false);
+            _annuler.Add(m);
+            FinModification();
+            _etat.Text = "Rétabli : " + m.Nom;
+        }
+
+        // ---------- actions sur la sélection
+        /// <summary>Modifie des objets de façon annulable. 'changer' reçoit chaque objet à modifier.</summary>
+        void Modifier(string nom, IEnumerable<Objet> objets, Action<Objet> changer)
+        {
+            var pas = new List<Pas>();
+            foreach (Objet o in objets.ToList())
+            {
+                AssurerAncre(o);
+                Objet avant = Cloner(o);
+                changer(o);
+                pas.Add(new Pas { Id = o.Id, Avant = avant, Apres = Cloner(o) });
+                Diffuser(o);
+            }
+            Historiser(nom, pas);
+            FinModification();
+        }
+
+        void DeplacerSelection(IEnumerable<string> ids, double dx, double dy, double dz)
+        {
+            Modifier("Déplacer", ids.Select(Trouver).Where(o => o != null), o => Translater(o, dx, dy, dz));
+        }
+
+        void SupprimerSelection()
+        {
+            var pas = new List<Pas>();
+            foreach (string id in _selIds.ToList())
+            {
+                Objet o = Trouver(id);
+                if (o == null) continue;
+                pas.Add(new Pas { Id = id, Avant = Cloner(o), Apres = null });
+                _projet.Objets.Remove(o);
+                Emettre(new Evenement { Action = "supprimer", Id = id });
+            }
+            _selIds.Clear();
+            Historiser("Supprimer", pas);
+            FinModification();
+        }
+
+        void Copier()
+        {
+            _presse = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            foreach (Objet o in _presse) AssurerAncre(o);
+            _presse = _presse.Select(Cloner).ToList();
+            _decalageColler = 1;
+            _etat.Text = _presse.Count + " objet(s) copié(s) · Ctrl+V pour coller.";
+        }
+
+        void Coller()
+        {
+            if (_presse.Count == 0) return;
+            var pas = new List<Pas>();
+            var nouveaux = new List<string>();
+            foreach (Objet src in _presse)
+            {
+                Objet c = Cloner(src);
+                c.Id = NouvelId();
+                if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+                Translater(c, _decalageColler, _decalageColler, 0);
+                _projet.Objets.Add(c);
+                pas.Add(new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) });
+                Diffuser(c);
+                nouveaux.Add(c.Id);
+            }
+            _decalageColler++;
+            _selIds.Clear(); _selIds.AddRange(nouveaux);
+            Historiser("Coller", pas);
+            FinModification();
+        }
+
+        void Dupliquer() { Copier(); Coller(); }
+
+        /// <summary>Raccourcis clavier (venant de la fenêtre ou du moteur 3D). Retourne vrai si la touche a été utilisée.</summary>
+        bool Raccourci(string touche, bool ctrl, bool maj)
+        {
+            string k = (touche ?? "").ToLowerInvariant();
+            if (k == "delete") { Supprimer(_sel); return true; }
+            if (!ctrl) return false;
+            switch (k)
+            {
+                case "z": if (maj) Refaire(); else Defaire(); return true;
+                case "y": Refaire(); return true;
+                case "c": Copier(); return true;
+                case "v": Coller(); return true;
+                case "d": Dupliquer(); return true;
+            }
+            return false;
+        }
+
+        // ---------- ajout d'un objet (annulable)
+        void AjouterObjet(Objet o)
+        {
+            _projet.Objets.Add(o);
+            _selIds.Clear(); _selIds.Add(o.Id);
+            Diffuser(o);
+            Historiser("Créer", new List<Pas> { new Pas { Id = o.Id, Avant = null, Apres = Cloner(o) } });
+            FinModification();
+        }
+    }
+}

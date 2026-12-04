@@ -17,7 +17,7 @@ namespace DirectBim
     /// <summary>Notre lexique, modifiable sans toucher au code : %APPDATA%\DirectBIM\lexique.json (créé au premier lancement).</summary>
     public static class Lexique
     {
-        public static readonly string[] Codes = { "vue", "legende", "liste", "planche", "bloc", "ensemble", "lien" };
+        public static readonly string[] Codes = { "niveau", "vue", "legende", "liste", "planche", "bloc", "ensemble", "lien" };
         static Dictionary<string, Mot> _mots;
 
         static string Fichier()
@@ -29,6 +29,7 @@ namespace DirectBim
         {
             return new Dictionary<string, Mot>
             {
+                { "niveau", new Mot { Singulier = "Niveau", Pluriel = "Niveaux", Icone = "📏", Revit = "Niveau" } },
                 { "vue", new Mot { Singulier = "Vue", Pluriel = "Vues", Icone = "🎥", Revit = "Vue" } },
                 { "legende", new Mot { Singulier = "Légende", Pluriel = "Légendes", Icone = "🏷", Revit = "Légende" } },
                 { "liste", new Mot { Singulier = "Liste", Pluriel = "Listes", Icone = "📋", Revit = "Nomenclature" } },
