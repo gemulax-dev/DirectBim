@@ -50,7 +50,7 @@ namespace DirectBim
                     else if (phase == 3 && sec > 8) { marque("2-plan"); phase = 4; depuis = DateTime.Now; }
                     else if (phase == 4 && sec > 2)
                     {
-                        Envoyer("{\"t\":\"3d\"}");
+                        ActiverOnglet(null);
                         Objet o = _projet.Objets.FirstOrDefault(x => !Parasite(x) && x.EstCdc) ?? _projet.Objets.FirstOrDefault(x => !Parasite(x));
                         if (o != null)
                         {

@@ -18,6 +18,8 @@
 | Extensions.cs | API d'extensions (`IExtension`, `IContexte`), chargement des DLL de `%LOCALAPPDATA%\DirectBIM\extensions`. |
 | Vue3D.cs | Pont vers la page : scène, géométrie, sélection, plans, caméra, curseurs. `Parasite()` masque les catégories 2D. |
 | PageWeb.cs | Moteur 3D : instancing, arêtes, styles, gizmo, plan (ortho + coupe), picking. |
+| Ruban.cs | Ruban (Accueil, Insérer, Vue, Gérer, Extensions), onglets de vues ouvertes ({3D} + plans), barre d'état. |
+| Autotest.cs | Mode `--test` pour la CI Windows. |
 | Proprietes.cs, Profils.cs, Programme.cs | Panneau, profils utilisateur, démarrage. |
 
 ## Formats
@@ -41,6 +43,9 @@ Bouton « Vers DirectBIM » : objets (CDC droits en vrais tracés, sinon boîte 
 - SDK installés avec `dotnet-install.sh` : `/opt/dotnet` (10) et `/opt/dotnet11` (11.0.100). Réseau autorisé : dot.net, builds.dotnet.microsoft.com, api.nuget.org, github.com. (aka.ms et les artefacts GitHub Actions sont bloqués.)
 - **Vraie fenêtre WPF sur Windows** : branche `ci` (workflow `.github/workflows/fenetre.yml` + la maquette de test, hors branche `main`). Un push sur `ci` lance `DirectBIM.exe --test projet.dbim sortie` (mode `Autotest.cs` : ouvre le projet, ouvre un plan, sélectionne, déplace/annule, écrit `rapport.txt` avec temps et blocages) et prend des captures. Résultats renvoyés dans la branche `ci-resultats` (`git clone -b ci-resultats`). Le jeton GitHub de l'utilisateur est demandé à chaque session, jamais enregistré.
 - L'ordinateur de test n'a pas de carte graphique : les durées y sont 5 à 10 fois plus lentes que chez l'utilisateur ; ce qui compte, ce sont les blocages relatifs et les erreurs.
+
+## Interface (type Revit)
+Ruban en haut, Navigateur de projet à gauche, onglets de vues ouvertes au-dessus de la vue, Propriétés à droite, barre d'état en bas. Dans la page 3D : cube de vue (clic sur une face = vue orthogonale), bouton maison (vue d'ensemble), barre de contrôle de vue en bas (échelle réelle en plan à 96 dpi, style visuel, décor, grille, pas). Fond blanc, grille masquée par défaut comme Revit.
 
 ## Performances (acquis)
 - Arbre : dossiers d'objets repliés, objets construits à l'ouverture du dossier (3798 objets : 116 ms au lieu de plusieurs minutes).

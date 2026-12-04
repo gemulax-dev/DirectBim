@@ -77,6 +77,7 @@ namespace DirectBim
                                 break;
                             }
                         case "retour3d":
+                            _ongletActif = null; MajOnglets();
                             _etat.Text = "Retour à la vue 3D.";
                             break;
                         case "souris":

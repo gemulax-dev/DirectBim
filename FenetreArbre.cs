@@ -373,6 +373,7 @@ namespace DirectBim
         /// <summary>Ouvre une vue : un plan (coupe horizontale d'un niveau) ou un point de vue 3D.</summary>
         void OuvrirVue(Item it)
         {
+            AjouterOnglet(it);
             if (it.Valeur("Type de vue", "3D") == "Plan")
             {
                 string niv = it.Valeur("Niveau");

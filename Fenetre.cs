@@ -37,7 +37,7 @@ namespace DirectBim
         readonly Proprietes _prop = new Proprietes();
         Item _selItem;
         string _genreSel = "";
-        readonly TextBlock _etat = new TextBlock { Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), FontSize = 11 };
+        readonly TextBlock _etat = new TextBlock { Foreground = Brushes.DimGray, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11.5 };
         readonly TextBlock _presents = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), FontFamily = new FontFamily("Segoe UI, Segoe UI Emoji") };
         Point3D _oeil = new Point3D(6, -9, 5);
         double _lacet = 1.2, _tangage = -0.3;
@@ -59,31 +59,15 @@ namespace DirectBim
             Width = 1560; Height = 820; WindowState = WindowState.Maximized;
 
             var grille = new Grid();
-            grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(310) });
+            grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(290) });
             grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
 
-            var gauche = new DockPanel { Margin = new Thickness(8) };
-            var barre = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
-            DockPanel.SetDock(barre, Dock.Top);
-            Action<string, Action> bouton = (t, a) => { var b = new Button { Content = t, Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(8, 3, 8, 3) }; b.Click += (s, e) => a(); barre.Children.Add(b); };
-            bouton("Nouveau", Nouveau); bouton("Ouvrir", Ouvrir); bouton("Enregistrer", Enregistrer);
-            var plus = new Button { Content = "+ Ajouter ▾", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(8, 3, 8, 3) };
-            plus.Click += (s, e) => MenuAjouter(plus);
-            barre.Children.Add(plus);
-            _btnAnnuler = new Button { Content = "↶", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
-            _btnAnnuler.Click += (s, e) => Defaire();
-            _btnRefaire = new Button { Content = "↷", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
-            _btnRefaire.Click += (s, e) => Refaire();
-            barre.Children.Add(_btnAnnuler); barre.Children.Add(_btnRefaire);
-            var ext = new Button { Content = "Extensions ▾", Margin = new Thickness(0, 0, 4, 4), Padding = new Thickness(8, 3, 8, 3) };
-            ext.Click += (s, e) => MenuExtensions(ext);
-            barre.Children.Add(ext);
-            bouton("Démo agents", Demo);
-            gauche.Children.Add(barre);
+            var gauche = new DockPanel { Margin = new Thickness(0) };
+            var entete = new TextBlock { Text = "Navigateur de projet", FontWeight = FontWeights.SemiBold, FontSize = 12, Padding = new Thickness(8, 5, 8, 5), Background = new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)) };
+            DockPanel.SetDock(entete, Dock.Top);
+            gauche.Children.Add(entete);
 
-            DockPanel.SetDock(_etat, Dock.Bottom);
-            gauche.Children.Add(_etat);
             DockPanel.SetDock(_presents, Dock.Bottom);
             gauche.Children.Add(_presents);
 
@@ -99,11 +83,21 @@ namespace DirectBim
             Grid.SetColumn(gauche, 0);
 
             // vue 3D (moteur WebGL) : navigation, pointage et curseurs sont dans la page
-            Grid.SetColumn(_web, 1);
-            Grid.SetColumn(_prop, 2);
+                        Grid.SetColumn(_prop, 2);
             _prop.Choisi += ChoixFrere;
-            grille.Children.Add(gauche); grille.Children.Add(_web); grille.Children.Add(_prop);
-            Content = grille;
+            var centre = new DockPanel();
+            DockPanel.SetDock(_barreOnglets, Dock.Top);
+            centre.Children.Add(_barreOnglets); centre.Children.Add(_web);
+            Grid.SetColumn(centre, 1);
+            grille.Children.Add(gauche); grille.Children.Add(centre); grille.Children.Add(_prop);
+            var barreEtat = new Border { Background = new SolidColorBrush(Color.FromRgb(0xEE, 0xEF, 0xF1)), BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(0, 1, 0, 0), Child = _etat, Padding = new Thickness(8, 2, 8, 2) };
+            DockPanel.SetDock(barreEtat, Dock.Bottom);
+            var racineFenetre = new DockPanel();
+            var ruban = ConstruireRuban();
+            DockPanel.SetDock(ruban, Dock.Top);
+            racineFenetre.Children.Add(ruban); racineFenetre.Children.Add(barreEtat); racineFenetre.Children.Add(grille);
+            Content = racineFenetre;
+            MajOnglets();
             Loaded += (s, e) => InitialiserVue();
             PreviewKeyDown += (s, e) =>
             {
@@ -228,11 +222,12 @@ namespace DirectBim
             foreach (Objet o in _projet.Objets) AssurerAncre(o);
             _annuler.Clear(); _refaire.Clear(); _selIds.Clear(); _sel = null;
             MajBoutonsHistorique();
+            _ouvertes.Clear(); _ongletActif = null; MajOnglets();
             if (_pret) { EnvoyerGeo(); EnvoyerScene(); }
             RemplirArbre();
             MajChamps();
             _etat.Text = _projet.Objets.Count + " objet(s)." + (_moi.EnLigne ? "  Espace partagé : " + _espace : "  Hors ligne.")
-                + "\nClic gauche : tourner · clic droit : déplacer · molette : zoom · Z Q S D : avancer · A E : monter, descendre · clic sur un objet : sélectionner · Suppr : supprimer.";
+                + "   ·   clic gauche : tourner · clic droit : déplacer · molette : zoom · Z Q S D : avancer · clic : sélectionner · Ctrl+clic : ajouter · Suppr : supprimer";
         }
 
         // ---------- curseurs : un par utilisateur, en direct

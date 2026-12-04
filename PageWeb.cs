@@ -9,7 +9,7 @@ namespace DirectBim
 <head>
 <meta charset="utf-8">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", sans-serif; background: linear-gradient(#e9eef4, #f8f9fb); user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", sans-serif; background: #ffffff; user-select: none; }
   body.plan { background: #ffffff; }
   #v { position: absolute; inset: 0; }
   #v canvas { display: block; }
@@ -17,21 +17,20 @@ namespace DirectBim
   .cur { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   .cur .lab { position: absolute; left: 12px; top: 18px; color: #fff; font-size: 12px; font-weight: 600; padding: 1px 8px 2px; border-radius: 10px; white-space: nowrap; }
-  .bar { position: absolute; display: flex; gap: 4px; align-items: center; }
-  .bar button { background: rgba(28,32,40,.86); color: #e8ebf0; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
-  .bar button.on { background: #2f6fd6; }
-  .bar button:hover { filter: brightness(1.18); }
-  .grp { display: flex; gap: 0; }
-  .grp button { border-radius: 0; margin-left: -1px; }
-  .grp button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-  .grp button:last-child { border-radius: 0 6px 6px 0; }
-  #hud { top: 10px; right: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
-  #vues { top: 10px; left: 10px; }
-  @media (max-width: 900px) { #hud { top: 48px; max-width: 96%; } }
-  #planbar { top: 10px; left: 10px; display: none; background: rgba(28,32,40,.86); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
-  body.plan #planbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: calc(100% - 20px); box-sizing: border-box; }
-  body.plan #vues { display: none; }
-  #info { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #3b4452; background: rgba(255,255,255,.7); padding: 2px 8px; border-radius: 6px; }
+  #cube { position: absolute; top: 10px; right: 14px; width: 132px; height: 132px; cursor: pointer; }
+  #bFit.home { position: absolute; top: 12px; right: 150px; width: 28px; height: 28px; border-radius: 14px; border: 1px solid #c4c9d0; background: #fff; color: #38424f; font-size: 15px; cursor: pointer; line-height: 1; }
+  #bFit.home:hover { background: #eef3fb; }
+  body.plan #cube, body.plan #bFit { display: none; }
+  #vcb { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: #eef0f3; border-top: 1px solid #cfd3d9; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 12px; color: #2b3440; box-sizing: border-box; }
+  #vcb select, #vcb button { font: inherit; color: inherit; background: #fff; border: 1px solid #c4c9d0; border-radius: 3px; padding: 2px 6px; height: 22px; cursor: pointer; }
+  #vcb button.on { background: #dbe8fb; border-color: #8fb2ea; }
+  #vcb .sep { width: 1px; height: 18px; background: #cfd3d9; }
+  body:not(.plan) #lblScale { display: none; }
+  #vcb { white-space: nowrap; overflow: hidden; }
+  @media (max-width: 820px) { #vcb label { font-size: 0; } #vcb label select { font-size: 12px; } #vname { max-width: 25%; } }
+  @media (max-width: 560px) { #bSnap { display: none; } }
+  #vname { font-weight: 600; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #info { position: absolute; left: 10px; bottom: 38px; font-size: 11px; color: #3b4452; background: rgba(255,255,255,.7); padding: 2px 8px; border-radius: 6px; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -40,19 +39,16 @@ namespace DirectBim
 <body>
 <div id="v"></div>
 <div id="curs"></div>
-<div id="vues" class="bar">
-  <div class="grp" id="gVues">
-    <button data-v="iso">Iso</button><button data-v="haut">Dessus</button><button data-v="face">Face</button><button data-v="droite">Droite</button><button data-v="gauche">Gauche</button><button data-v="arriere">Arrière</button>
-  </div>
-</div>
-<div id="planbar"><span id="planNom">Plan</span>&nbsp;<button id="b3d" style="margin-left:8px">↩ Retour 3D</button></div>
-<div id="hud" class="bar">
-  <div class="grp" id="gStyle">
-    <button data-s="ombre">Ombré</button><button data-s="arretes" class="on">Arêtes</button><button data-s="cachee">Lignes cachées</button><button data-s="filaire">Filaire</button>
-  </div>
-  <button id="bFit">⌂ Cadrer</button>
+<canvas id="cube" width="132" height="132"></canvas>
+<button id="bFit" class="home" title="Vue d'ensemble">⌂</button>
+<div id="vcb">
+  <span id="vname">{3D}</span>
+  <span class="sep"></span>
+  <label id="lblScale">Échelle <select id="selScale"><option value="auto">≈ 1:100</option><option value="20">1:20</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option></select></label>
+  <label>Style visuel <select id="selStyle"><option value="filaire">Filaire</option><option value="cachee">Lignes cachées</option><option value="ombre">Ombré</option><option value="arretes">Ombré avec arêtes</option></select></label>
+  <span class="sep"></span>
   <button id="bDecor">Décor : transparent</button>
-  <button id="bGrid" class="on">Grille</button>
+  <button id="bGrid">Grille</button>
   <button id="bSnap">Pas : 5 cm</button>
 </div>
 <div id="info">Moteur 3D en démarrage…</div>
@@ -114,7 +110,7 @@ scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo);
 const all = [grid, gModel, gDecor, gEdges, gEdgesD, gLiens, gSel, gGizmo];
 function showOnly(list) { for (const g of all) g.visible = false; for (const g of list) g.visible = true; }
 
-let uiGrid = true, decorMode = 0, style = 'arretes', style3d = 'arretes';
+let uiGrid = false, decorMode = 0, style = 'arretes', style3d = 'arretes';
 const snaps = [0, 0.01, 0.05, 0.1, 0.5];
 let snapIdx = 2;
 
@@ -697,7 +693,7 @@ function presetView(name, instant) {
   const b = modelBounds();
   if (!b) return;
   setGrid(b.r * 2);
-  const A = { iso: [Math.PI / 2 + 0.6, -0.5], haut: [Math.PI / 2, -1.5607], face: [Math.PI / 2, 0], droite: [Math.PI, 0], gauche: [0, 0], arriere: [-Math.PI / 2, 0] }[name] || [Math.PI / 2 + 0.6, -0.5];
+  const A = { iso: [Math.PI / 2 + 0.6, -0.5], haut: [Math.PI / 2, -1.5607], bas: [Math.PI / 2, 1.5607], face: [Math.PI / 2, 0], droite: [Math.PI, 0], gauche: [0, 0], arriere: [-Math.PI / 2, 0] }[name] || [Math.PI / 2 + 0.6, -0.5];
   const az = A[0], inc = A[1];
   const d = V3(Math.cos(inc) * Math.cos(az), Math.cos(inc) * Math.sin(az), Math.sin(inc));
   persp.position.copy(b.c).addScaledVector(d, -b.r * 1.6);
@@ -738,7 +734,8 @@ function enterPlan(m) {
   setStyle(m.style || 'cachee');
   applyDecorMode();
   document.body.classList.add('plan');
-  document.getElementById('planNom').textContent = (m.nom || 'Plan') + ' · coupe à ' + zc.toFixed(2) + ' m';
+  document.getElementById('selScale').disabled = false;
+  document.getElementById('vname').textContent = (m.nom || 'Plan') + '  ·  coupe à ' + zc.toFixed(2) + ' m';
   fitPlan();
   const nb = picks.filter(p => !p.decor && p.box.max.z >= zc - m.depth && p.box.min.z <= zc).length;
   info(nb ? nb + ' objet(s) dans la coupe' : 'Aucun objet dans cette coupe (de ' + (zc - m.depth).toFixed(1) + ' à ' + zc.toFixed(1) + ' m) : règle « Hauteur de coupe » et « Profondeur de vue » dans les propriétés du plan.');
@@ -750,12 +747,14 @@ function exitPlan() {
   clipPlanes = [];
   grid.position.z = 0;
   document.body.classList.remove('plan');
+  document.getElementById('vname').textContent = '{3D}';
+  document.getElementById('selScale').disabled = true;
   setStyle(style3d);
   applyDecorMode();
 }
 function setStyle(s) {
   style = s;
-  for (const b of document.querySelectorAll('#gStyle button')) b.classList.toggle('on', b.dataset.s === s);
+  document.getElementById('selStyle').value = s;
 }
 
 // ---------- curseurs des utilisateurs
@@ -835,6 +834,59 @@ function drawFrame() {
   }
 }
 
+// ---------- cube de vue (comme Revit) : suit la caméra, un clic sur une face change de vue
+const cubeCv = document.getElementById('cube');
+const cubeR = new THREE.WebGLRenderer({ canvas: cubeCv, antialias: true, alpha: true });
+cubeR.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); cubeR.setSize(132, 132, false);
+const cubeS = new THREE.Scene();
+const cubeC = new THREE.PerspectiveCamera(32, 1, 0.1, 50); cubeC.up.set(0, 0, 1);
+function faceTex(txt) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f7f9'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#8d97a3'; g.lineWidth = 5; g.strokeRect(2, 2, 124, 124);
+  g.fillStyle = '#34404d'; g.font = 'bold 22px Segoe UI, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(txt, 64, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const cubeNoms = ['droite', 'gauche', 'haut', 'bas', 'face', 'arriere'];
+const cubeMesh = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 1.7),
+  ['DROITE', 'GAUCHE', 'DESSUS', 'DESSOUS', 'FACE', 'ARRIÈRE'].map(t => new THREE.MeshBasicMaterial({ map: faceTex(t) })));
+cubeMesh.rotation.x = Math.PI / 2; cubeMesh.updateMatrixWorld(true);
+cubeS.add(cubeMesh);
+const cubeRay = new THREE.Raycaster();
+function cubeFace(e) {
+  const r = cubeCv.getBoundingClientRect();
+  cubeRay.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)), cubeC);
+  const h = cubeRay.intersectObject(cubeMesh)[0];
+  return h ? cubeNoms[Math.floor(h.faceIndex / 2)] : null;
+}
+cubeCv.addEventListener('click', e => { const f = cubeFace(e); if (f) { presetView(f); wake(); } });
+cubeCv.addEventListener('pointermove', e => { cubeCv.style.cursor = cubeFace(e) ? 'pointer' : 'default'; });
+cubeCv.addEventListener('pointerdown', e => e.stopPropagation());
+function drawCube() {
+  if (mode !== '3d') return;
+  cubeC.position.copy(persp.position).sub(ctl3.target).normalize().multiplyScalar(5.2);
+  cubeC.lookAt(0, 0, 0);
+  cubeR.render(cubeS, cubeC);
+}
+
+// ---------- échelle d'un plan (1 m à l'échelle 1:S = 1000/S mm à l'écran, 96 dpi)
+const selScale = document.getElementById('selScale');
+selScale.disabled = true;
+selScale.onchange = () => {
+  if (mode !== 'plan' || selScale.value === 'auto') return;
+  const pxParM = (1000 / +selScale.value) * 3.7795;
+  orthoH = Math.max(1, root.clientHeight) / pxParM; ortho.zoom = 1; updateOrtho(); wake();
+};
+function majEchelle() {
+  const vis = orthoH / ortho.zoom;
+  const S = 3779.5 / (Math.max(1, root.clientHeight) / vis);
+  const ch = S >= 100 ? Math.round(S / 10) * 10 : Math.round(S);
+  if (selScale.value !== 'auto' && Math.abs(Math.log(S / +selScale.value)) > 0.03) selScale.value = 'auto';
+  selScale.options[0].textContent = '≈ 1:' + ch;
+}
+
 // dessin à la demande : on ne redessine que pendant 2,5 s après une action (souris, clavier, message, caméra), pas en continu
 let hotUntil = performance.now() + 4000;
 function wake(ms) { hotUntil = Math.max(hotUntil, performance.now() + (ms || 2500)); }
@@ -857,6 +909,8 @@ function frame(t) {
   ctl.update();
   updateGizmo();
   drawFrame();
+  drawCube();
+  if (mode === 'plan') majEchelle();
   updateCursors();
   reportCamera(t);
 }
@@ -871,9 +925,9 @@ document.getElementById('bSnap').onclick = e => {
   const s = snaps[snapIdx];
   e.target.textContent = 'Pas : ' + (s === 0 ? 'libre' : (s < 0.1 ? Math.round(s * 100) + ' cm' : (s * 100) + ' cm'));
 };
-document.getElementById('b3d').onclick = () => { exitPlan(); post({ t: 'retour3d' }); };
-for (const b of document.querySelectorAll('#gStyle button')) b.onclick = () => { setStyle(b.dataset.s); if (mode === '3d') style3d = b.dataset.s; };
-for (const b of document.querySelectorAll('#gVues button')) b.onclick = () => presetView(b.dataset.v);
+document.getElementById('selStyle').onchange = e => { setStyle(e.target.value); if (mode === '3d') style3d = e.target.value; wake(); };
+setStyle(style);
+document.getElementById('bGrid').classList.toggle('on', uiGrid);
 
 // ---------- messages venant de DirectBIM
 async function finishGeo() {

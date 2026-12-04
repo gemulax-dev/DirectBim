@@ -24,7 +24,7 @@ with sync_playwright() as p:
     send({"t":"scene","objets":objs,"liens":[],"sel":[]}); pg.wait_for_timeout(2500)
     if mode=="plan":
         send({"t":"plan","z":z,"cut":cut,"depth":depth,"style":"cachee","nom":"Plan test"}); pg.wait_for_timeout(2500)
-    if mode=="3d": pg.click("text=Iso"); pg.wait_for_timeout(1500)
+    if mode=="3d": pg.click("#bFit"); pg.wait_for_timeout(1500)
     pg.screenshot(path="/tmp/t3/real_%s.png"%mode)
     print(pg.evaluate("document.getElementById('info')?document.getElementById('info').textContent:''"))
     print('ERREURS_PAGE:',ERR if ERR else 'aucune')
