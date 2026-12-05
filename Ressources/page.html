@@ -851,6 +851,20 @@ rngCut.oninput = () => {
 rngCut.onchange = () => { if (mode === 'plan' && !planM.sec) post({ t: 'coupe', cut: +rngCut.value }); };
 // ---------- dessin 2D des murs et sols créés dans DirectBIM : poché plein quand l'élément est coupé, trait et fond clair en dessous
 function clearDess() { while (gDess.children.length) { const c = gDess.children.pop(); c.geometry && c.geometry.dispose(); } }
+let hatchTex = null;
+function hatchMaterial() {
+  if (!hatchTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = '#17171a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(-8, 72); g.lineTo(72, -8); g.moveTo(-40, 72); g.lineTo(40, -8); g.moveTo(24, 72); g.lineTo(104, -8); g.stroke();
+    hatchTex = new THREE.CanvasTexture(c);
+    hatchTex.wrapS = hatchTex.wrapT = THREE.RepeatWrapping;
+    hatchTex.repeat.set(4, 4);   // les UV d'une forme sont ses coordonnées en mètres : une tuile = 0,25 m
+  }
+  return new THREE.MeshBasicMaterial({ map: hatchTex, depthTest: false, side: THREE.DoubleSide });
+}
 function drawPlan2D() {
   clearDess();
   if (mode !== 'plan' || planM.sec || !lastScene) return;
@@ -858,6 +872,7 @@ function drawPlan2D() {
   const fillCut = new THREE.MeshBasicMaterial({ color: 0x17171a, depthTest: false, side: THREE.DoubleSide });
   const fillBas = new THREE.MeshBasicMaterial({ color: 0xe9ecf0, depthTest: false, side: THREE.DoubleSide });
   const trait = new THREE.LineBasicMaterial({ color: 0x17171a, depthTest: false });
+  const hatchMat = hatchMaterial();
   for (const o of lastScene.objets) {
     if (o.cat !== 'Murs' && o.cat !== 'Sols') continue;
     if (geo && geo.inst.get(o.src)) continue;
@@ -874,8 +889,16 @@ function drawPlan2D() {
     const cut = z0 <= zc && z1 >= zc;
     const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
     const g = new THREE.ShapeGeometry(shape);
-    const m = new THREE.Mesh(g, cut ? fillCut : fillBas);
+    // mur coupé : poché noir ; sol coupé : hachures ; élément en dessous : fond clair et trait fin
+    const m = new THREE.Mesh(g, cut ? (o.cat === 'Sols' ? hatchMat : fillCut) : fillBas);
     m.position.z = zc - 0.01; m.renderOrder = cut ? 520 : 510; gDess.add(m);
+    if (cut && o.cat === 'Sols') {
+      // contour épais : même forme élargie, dessinée dessous
+      const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      const gros = pts.map(p => new THREE.Vector2(p[0] + Math.sign(p[0] - cx) * 0.03, p[1] + Math.sign(p[1] - cy) * 0.03));
+      const mb = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(gros)), fillCut);
+      mb.position.z = zc - 0.012; mb.renderOrder = 515; gDess.add(mb);
+    }
     const lg = new THREE.BufferGeometry().setFromPoints(pts.concat([pts[0]]).map(p => V3(p[0], p[1], zc - 0.005)));
     const l = new THREE.Line(lg, trait); l.renderOrder = 530; gDess.add(l);
   }

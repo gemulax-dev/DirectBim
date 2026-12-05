@@ -181,6 +181,7 @@ namespace DirectBim
                         double cx = os.Select(o => o.X).OrderBy(v => v).ElementAt(os.Count / 2) + 3, cy = os.Select(o => o.Y).OrderBy(v => v).ElementAt(os.Count / 2) + 3, z = -7.5;
                         int avant = _projet.Objets.Count;
                         Tracer("dalle", cx, cy, cx + 8, cy + 6, z);
+                        Tracer("dalle", cx + 9, cy, cx + 14, cy + 4, -6.2);
                         Tracer("mur", cx, cy, cx + 8, cy, z); Tracer("mur", cx + 8, cy, cx + 8, cy + 6, z); Tracer("mur", cx + 8, cy + 6, cx, cy + 6, z); Tracer("mur", cx, cy + 6, cx, cy, z);
                         var dernier = _projet.Objets.Last();
                         SelectionnerEtCadrer(dernier);
@@ -194,7 +195,7 @@ namespace DirectBim
                         var pv = new Item { Genre = "vue", Nom = "Plan contrôle" };
                         pv.Params["Type de vue"] = "Plan"; pv.Params["Niveau"] = lv.Nom; pv.Params["Hauteur de coupe (m)"] = "1.2"; pv.Params["Profondeur de vue (m)"] = "4.5"; pv.Params["Style d'affichage"] = "Lignes cachées";
                         { var os2 = _projet.Objets.Where(o => !Parasite(o)).ToList(); double rx = os2.Select(o => o.X).OrderBy(v => v).ElementAt(os2.Count / 2) + 3, ry = os2.Select(o => o.Y).OrderBy(v => v).ElementAt(os2.Count / 2) + 3;
-                          pv.Params["Zone cadrée (m)"] = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0},{1},{2},{3}", rx - 3, ry - 3, rx + 11, ry + 9); }
+                          pv.Params["Zone cadrée (m)"] = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0},{1},{2},{3}", rx - 3, ry - 3, rx + 16, ry + 9); }
                         _projet.Items.Add(pv); OuvrirItem(pv); note("plan ouvert : " + pv.Nom);
                         phase = 40; depuis = DateTime.Now;
                     }
