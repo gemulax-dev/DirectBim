@@ -25,7 +25,7 @@ namespace DirectBim
                 try
                 {
                     double sec = (DateTime.Now - depuis).TotalSeconds;
-                    if ((DateTime.Now - debut).TotalSeconds > 600) { note("DELAI DEPASSE"); Fin(t); return; }
+                    if ((DateTime.Now - debut).TotalSeconds > 900) { note("DELAI DEPASSE"); Fin(t); return; }
                     if (phase == 0 && _pret)
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -178,7 +178,7 @@ namespace DirectBim
                         ActiverOnglet(null);
                         ChoisirOutil("mur");
                         var os = _projet.Objets.Where(o => !Parasite(o)).ToList();
-                        double cx = os.Select(o => o.X).OrderBy(v => v).ElementAt(os.Count / 2) + 40, cy = os.Select(o => o.Y).OrderBy(v => v).ElementAt(os.Count / 2) + 40, z = -7.5;
+                        double cx = os.Select(o => o.X).OrderBy(v => v).ElementAt(os.Count / 2) + 3, cy = os.Select(o => o.Y).OrderBy(v => v).ElementAt(os.Count / 2) + 3, z = -7.5;
                         int avant = _projet.Objets.Count;
                         Tracer("dalle", cx, cy, cx + 8, cy + 6, z);
                         Tracer("mur", cx, cy, cx + 8, cy, z); Tracer("mur", cx + 8, cy, cx + 8, cy + 6, z); Tracer("mur", cx + 8, cy + 6, cx, cy + 6, z); Tracer("mur", cx, cy + 6, cx, cy, z);
@@ -188,7 +188,23 @@ namespace DirectBim
                         phase = 26; depuis = DateTime.Now;
                     }
                     else if (phase == 26 && sec > 8) { marque("13-modelisation"); phase = 27; depuis = DateTime.Now; }
-                    else if (phase == 27 && sec > 2) { note("FIN OK"); Fin(t); }
+                    else if (phase == 27 && sec > 2)
+                    {
+                        Item lv = _projet.Items.First(x => x.Genre == "niveau" && x.Nom.Contains("26.46"));
+                        var pv = new Item { Genre = "vue", Nom = "Plan contrôle" };
+                        pv.Params["Type de vue"] = "Plan"; pv.Params["Niveau"] = lv.Nom; pv.Params["Hauteur de coupe (m)"] = "1.2"; pv.Params["Profondeur de vue (m)"] = "4.5"; pv.Params["Style d'affichage"] = "Lignes cachées";
+                        { var os2 = _projet.Objets.Where(o => !Parasite(o)).ToList(); double rx = os2.Select(o => o.X).OrderBy(v => v).ElementAt(os2.Count / 2) + 3, ry = os2.Select(o => o.Y).OrderBy(v => v).ElementAt(os2.Count / 2) + 3;
+                          pv.Params["Zone cadrée (m)"] = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0},{1},{2},{3}", rx - 3, ry - 3, rx + 11, ry + 9); }
+                        _projet.Items.Add(pv); OuvrirItem(pv); note("plan ouvert : " + pv.Nom);
+                        phase = 40; depuis = DateTime.Now;
+                    }
+                    else if (phase == 40 && sec > 6)
+                    {
+                        _web.CoreWebView2.ExecuteScriptAsync("var r=document.getElementById('rngCut'); r.value=1.2; r.dispatchEvent(new Event('input'));");
+                        phase = 41; depuis = DateTime.Now;
+                    }
+                    else if (phase == 41 && sec > 5) { marque("14-plan-2d"); phase = 42; depuis = DateTime.Now; }
+                    else if (phase == 42 && sec > 2) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

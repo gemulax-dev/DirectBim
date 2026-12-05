@@ -39,7 +39,7 @@ jobs:
           }
           $p = Start-Process -FilePath "out\DirectBIM.exe" -ArgumentList @("--test", (Resolve-Path tests\real.dbim).Path, (Resolve-Path result).Path) -PassThru
           $faits = @{}
-          $fin = (Get-Date).AddSeconds(480)
+          $fin = (Get-Date).AddSeconds(900)
           while (-not $p.HasExited -and (Get-Date) -lt $fin) {
             Get-ChildItem result -Filter "etape-*.txt" | ForEach-Object {
               if (-not $faits.ContainsKey($_.Name)) { Start-Sleep -Milliseconds 800; Capture ($_.BaseName); $faits[$_.Name] = 1 }

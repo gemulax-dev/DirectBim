@@ -128,9 +128,9 @@ function setGrid(ext) {
   grid.geometry.dispose(); grid.geometry = g.geometry;
 }
 
-const gTrace = new THREE.Group();
+const gTrace = new THREE.Group(), gDess = new THREE.Group();
 const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gEdgesD = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group(), gGizmo = new THREE.Group();
-scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo, gTrace);
+scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo, gTrace, gDess);
 const all = [grid, gModel, gDecor, gEdges, gEdgesD, gLiens, gSel, gGizmo];
 function showOnly(list) { for (const g of all) g.visible = false; for (const g of list) g.visible = true; }
 
@@ -443,6 +443,7 @@ function buildScene(msg) {
   }
   applyDecorMode();
   refreshSel();
+  if (mode === 'plan') drawPlan2D();
   info(msg.objets.length + ' objets · ' + nGeo + ' avec géométrie réelle · ' + Math.round(tris / 1000) + ' k triangles · ' + Math.round(performance.now() - t0) + ' ms');
 }
 
@@ -846,7 +847,7 @@ function applyClip() {
 rngCut.oninput = () => {
   if (mode !== 'plan' || planM.sec) return;
   planM.cut = +rngCut.value; valCut.textContent = planM.cut.toFixed(2) + ' m';
-  applyClip();
+  applyClip(); drawPlan2D();
   const zc = planM.z + planM.cut, cr = planM.crop;
   document.getElementById('vname').textContent = (planM.nom || 'Plan') + '  ·  coupe à ' + zc.toFixed(2) + ' m';
   const nb = picks.filter(p => !p.decor && p.box.max.z >= zc - planM.depth && p.box.min.z <= zc && (!cr || (p.box.max.x >= cr[0] && p.box.min.x <= cr[2] && p.box.max.y >= cr[1] && p.box.min.y <= cr[3]))).length;
@@ -854,6 +855,38 @@ rngCut.oninput = () => {
   wake(500);
 };
 rngCut.onchange = () => { if (mode === 'plan' && !planM.sec) post({ t: 'coupe', cut: +rngCut.value }); };
+// ---------- dessin 2D des murs et sols créés dans DirectBIM : poché plein quand l'élément est coupé, trait et fond clair en dessous
+function clearDess() { while (gDess.children.length) { const c = gDess.children.pop(); c.geometry && c.geometry.dispose(); } }
+function drawPlan2D() {
+  clearDess();
+  if (mode !== 'plan' || planM.sec || !lastScene) return;
+  const zc = planM.z + planM.cut, zlo = zc - Math.max(0.1, planM.depth);
+  const fillCut = new THREE.MeshBasicMaterial({ color: 0x17171a, depthTest: false, side: THREE.DoubleSide });
+  const fillBas = new THREE.MeshBasicMaterial({ color: 0xe9ecf0, depthTest: false, side: THREE.DoubleSide });
+  const trait = new THREE.LineBasicMaterial({ color: 0x17171a, depthTest: false });
+  for (const o of lastScene.objets) {
+    if (o.cat !== 'Murs' && o.cat !== 'Sols') continue;
+    if (geo && geo.inst.get(o.src)) continue;
+    let pts, z0, z1;
+    if (o.c) {
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
+      pts = [[o.x + nx, o.y + ny], [o.x2 + nx, o.y2 + ny], [o.x2 - nx, o.y2 - ny], [o.x - nx, o.y - ny]];
+      z0 = o.z - o.h / 2; z1 = o.z + o.h / 2;
+    } else {
+      pts = [[o.x - o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y + o.ly / 2], [o.x - o.lx / 2, o.y + o.ly / 2]];
+      z0 = o.z; z1 = o.z + o.lz;
+    }
+    if (z1 < zlo || z0 > zc) continue;
+    const cut = z0 <= zc && z1 >= zc;
+    const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+    const g = new THREE.ShapeGeometry(shape);
+    const m = new THREE.Mesh(g, cut ? fillCut : fillBas);
+    m.position.z = zc - 0.01; m.renderOrder = cut ? 520 : 510; gDess.add(m);
+    const lg = new THREE.BufferGeometry().setFromPoints(pts.concat([pts[0]]).map(p => V3(p[0], p[1], zc - 0.005)));
+    const l = new THREE.Line(lg, trait); l.renderOrder = 530; gDess.add(l);
+  }
+  wake(800);
+}
 let secV = null;
 function enterPlan(m) {
   if (mode === '3d') style3d = style;
@@ -883,6 +916,7 @@ function enterPlan(m) {
   const zc = m.z + m.cut;
   applyClip();
   rngCut.value = Math.min(6, Math.max(0.1, m.cut)); valCut.textContent = (+m.cut).toFixed(2) + ' m';
+  drawPlan2D();
   grid.position.z = m.z;
   setStyle(m.style || 'cachee');
   applyDecorMode();
@@ -896,6 +930,7 @@ function enterPlan(m) {
 }
 function exitPlan() {
   if (mode !== 'plan') return;
+  clearDess();
   mode = '3d'; planM = null; secV = null;
   ortho.up.set(0, 1, 0); makeCtlP();
   document.getElementById('lblCut').style.display = '';
