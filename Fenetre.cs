@@ -33,7 +33,7 @@ namespace DirectBim
         readonly Dictionary<string, Curseur> _curseurs = new Dictionary<string, Curseur>();
         readonly Dictionary<string, Tuple<long, DateTime>> _vus = new Dictionary<string, Tuple<long, DateTime>>();
         readonly Queue<Evenement> _file = new Queue<Evenement>();
-        readonly TreeView _arbre = new TreeView();
+        readonly TreeView _arbre = new TreeView { }; // défilement horizontal coupé (voir constructeur)
         readonly Proprietes _prop = new Proprietes();
         Item _selItem;
         string _genreSel = "";
@@ -93,14 +93,12 @@ namespace DirectBim
             var barreEtat = new Border { Background = new SolidColorBrush(Color.FromRgb(0xEE, 0xEF, 0xF1)), BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(0, 1, 0, 0), Child = _etat, Padding = new Thickness(8, 2, 8, 2) };
             DockPanel.SetDock(barreEtat, Dock.Bottom);
             var racineFenetre = new DockPanel();
-            var barreTitre = ConstruireBarreTitre();
-            DockPanel.SetDock(barreTitre, Dock.Top);
-            racineFenetre.Children.Add(barreTitre);
+            PoserIcone();
+            ScrollViewer.SetHorizontalScrollBarVisibility(_arbre, ScrollBarVisibility.Disabled);
             var ruban = ConstruireRuban();
             DockPanel.SetDock(ruban, Dock.Top);
             racineFenetre.Children.Add(ruban); racineFenetre.Children.Add(barreEtat); racineFenetre.Children.Add(grille);
-            _habillage = new Border { Child = racineFenetre, Background = Brushes.White };
-            Content = _habillage;
+            Content = racineFenetre;
             MajOnglets();
             Loaded += (s, e) => InitialiserVue();
             PreviewKeyDown += (s, e) =>
