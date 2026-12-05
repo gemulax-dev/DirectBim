@@ -404,7 +404,7 @@ namespace DirectBim
                 string niv = it.Valeur("Niveau");
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
                 if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
-                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom);
+                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it));
                 _etat.Text = "Plan : " + it.Nom;
             }
             else
@@ -413,6 +413,16 @@ namespace DirectBim
                 AllerDansVue(it);
                 EnvoyerStyle(CodeStyle(it.Valeur("Style d'affichage"), "arretes"));
             }
+        }
+
+        /// <summary>Zone cadrée du plan (x min, y min, x max, y max) si elle a été exportée.</summary>
+        double[] ZoneCadree(Item it)
+        {
+            string[] p = it.Valeur("Zone cadrée (m)", "").Split(',');
+            if (p.Length != 4) return null;
+            var z = new double[4];
+            for (int i = 0; i < 4; i++) z[i] = P(p[i]);
+            return z[2] > z[0] && z[3] > z[1] ? z : null;
         }
 
         void AllerDansVue(Item it)

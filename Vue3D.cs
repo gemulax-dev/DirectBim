@@ -195,9 +195,9 @@ namespace DirectBim
 
         void EnvoyerSelection() { Envoyer(JsonSerializer.Serialize(new { t = "sel", ids = _selIds.ToList() })); }
 
-        void EnvoyerPlan(double z, double coupe, double profondeur, string style, string nom)
+        void EnvoyerPlan(double z, double coupe, double profondeur, string style, string nom, double[] zone = null)
         {
-            Envoyer(JsonSerializer.Serialize(new { t = "plan", z, cut = coupe, depth = profondeur, style, nom }));
+            Envoyer(JsonSerializer.Serialize(new { t = "plan", z, cut = coupe, depth = profondeur, style, nom, crop = zone }));
         }
 
         void EnvoyerStyle(string style) { Envoyer(JsonSerializer.Serialize(new { t = "style", s = style })); }

@@ -712,7 +712,8 @@ let clipPlanes = [];
 function fitPlan() {
   const zc = planM.z + planM.cut;
   const vis = picks.filter(p => p.box.max.z >= zc - planM.depth && p.box.min.z <= zc && !p.decor);
-  const b = bounds(vis.length ? vis : picks);
+  let b = bounds(vis.length ? vis : picks);
+  if (planM.crop) { const c = planM.crop; b = { w: c[2] - c[0], h: c[3] - c[1], c: { x: (c[0] + c[2]) / 2, y: (c[1] + c[3]) / 2 } }; }
   if (b) setGrid(Math.max(b.w, b.h));
   const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
   const cx = b ? b.c.x : 0, cy = b ? b.c.y : 0;
@@ -730,6 +731,7 @@ function enterPlan(m) {
   cam = ortho; ctl = ctlP; ctl3.enabled = false; ctlP.enabled = true;
   const zc = m.z + m.cut;
   clipPlanes = [new THREE.Plane(V3(0, 0, -1), zc), new THREE.Plane(V3(0, 0, 1), -(zc - Math.max(0.1, m.depth)))];
+  if (m.crop) { const c = m.crop; clipPlanes.push(new THREE.Plane(V3(1, 0, 0), -c[0]), new THREE.Plane(V3(-1, 0, 0), c[2]), new THREE.Plane(V3(0, 1, 0), -c[1]), new THREE.Plane(V3(0, -1, 0), c[3])); }
   grid.position.z = m.z;
   setStyle(m.style || 'cachee');
   applyDecorMode();
@@ -737,7 +739,8 @@ function enterPlan(m) {
   document.getElementById('selScale').disabled = false;
   document.getElementById('vname').textContent = (m.nom || 'Plan') + '  ·  coupe à ' + zc.toFixed(2) + ' m';
   fitPlan();
-  const nb = picks.filter(p => !p.decor && p.box.max.z >= zc - m.depth && p.box.min.z <= zc).length;
+  const cr = m.crop;
+  const nb = picks.filter(p => !p.decor && p.box.max.z >= zc - m.depth && p.box.min.z <= zc && (!cr || (p.box.max.x >= cr[0] && p.box.min.x <= cr[2] && p.box.max.y >= cr[1] && p.box.min.y <= cr[3]))).length;
   info(nb ? nb + ' objet(s) dans la coupe' : 'Aucun objet dans cette coupe (de ' + (zc - m.depth).toFixed(1) + ' à ' + zc.toFixed(1) + ' m) : règle « Hauteur de coupe » et « Profondeur de vue » dans les propriétés du plan.');
 }
 function exitPlan() {

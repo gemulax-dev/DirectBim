@@ -44,6 +44,14 @@ namespace DirectBim
                     else if (phase == 2 && sec > 3)
                     {
                         Item plan = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue", "3D") == "Plan" && x.Nom.Contains("N+26.46")) ?? _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue", "3D") == "Plan");
+                        if (plan != null)
+                        {
+                            // zone cadrée de test : 80 m × 50 m autour d'un objet de l'étage (simule l'export « Zone cadrée »)
+                            Item niv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == plan.Valeur("Niveau"));
+                            double zc = niv == null ? 0 : P(niv.Valeur("Altitude (m)", "0")) + Decalage(niv) + P(plan.Valeur("Hauteur de coupe (m)", "3.5"));
+                            Objet o1 = _projet.Objets.FirstOrDefault(o => !Parasite(o) && o.Z <= zc && o.Z >= zc - 3);
+                            if (o1 != null) plan.Params["Zone cadrée (m)"] = string.Join(",", new[] { o1.X - 40, o1.Y - 25, o1.X + 40, o1.Y + 25 }.Select(d => d.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+                        }
                         if (plan == null) note("AUCUN PLAN dans le projet"); else { OuvrirVue(plan); note("plan ouvert : " + plan.Nom); }
                         phase = 3; depuis = DateTime.Now;
                     }
