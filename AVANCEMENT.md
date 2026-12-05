@@ -9,14 +9,14 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Équipe en direct (Liveswarm), en local seulement | 50 % |
 | Interface et vocabulaire personnalisables | 50 % |
 | Nomenclatures | 40 % |
-| Plans (dessin 2D : poché, hachures) | 40 % |
-| Planches et export PDF | 40 % |
+| Plans (dessin 2D : poché, hachures, plumes) | 50 % |
+| Planches et export PDF (couche vectorielle) | 48 % |
 | Coupes et élévations | 35 % |
 | Modélisation (murs, dalles, chemins de câbles) | 18 % |
 | Familles (paramétriques, parties à expressions) | 20 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | IFC | 0 % |
-| **Total** | **≈ 32 %** |
+| **Total** | **≈ 34 %** |
 
 ## Historique
 - 2026-12-05 : cotes et textes dans les plans ; planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.

@@ -177,6 +177,7 @@ namespace DirectBim
         void OuvrirPlanche(Item p) { new FenetrePlanche(this, p) { Owner = this }.Show(); }
 
         /// <summary>Ouvre une vue dans le moteur, attend son rendu, et en rapporte l'image (sans interface).</summary>
+        internal string VecteurCapture;
         internal async Task<byte[]> CapturerVue(Item vue, int attenteMs, double format)
         {
             if (_web.CoreWebView2 == null) return null;
@@ -184,17 +185,27 @@ namespace DirectBim
             double w = ww, h = w / format;
             if (h > wh) { h = wh; w = h * format; }
             w = Math.Floor(w); h = Math.Floor(h);
+            VecteurCapture = null;
             await _web.CoreWebView2.ExecuteScriptAsync("document.body.classList.add('cap'); window.__capSize(" + w.ToString("0", Inv) + "," + h.ToString("0", Inv) + ")");
             await Task.Delay(500);
             OuvrirVue(vue);
             await Task.Delay(attenteMs);
+            try
+            {
+                string vj = await _web.CoreWebView2.ExecuteScriptAsync("window.__vecteur()");
+                string txt = System.Text.Json.JsonSerializer.Deserialize<string>(vj);
+                if (!string.IsNullOrEmpty(txt)) VecteurCapture = txt;
+                await _web.CoreWebView2.ExecuteScriptAsync("window.__vecHide(true)");
+                await Task.Delay(400);
+            }
+            catch { }
             byte[] brut;
             using (var ms = new MemoryStream())
             {
                 await _web.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, ms);
                 brut = ms.ToArray();
             }
-            await _web.CoreWebView2.ExecuteScriptAsync("window.__capReset(); document.body.classList.remove('cap')");
+            await _web.CoreWebView2.ExecuteScriptAsync("window.__vecHide(false); window.__capReset(); document.body.classList.remove('cap')");
             // on ne garde que la zone de dessin
             var b = new System.Windows.Media.Imaging.BitmapImage(); b.BeginInit(); b.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; b.StreamSource = new MemoryStream(brut); b.EndInit();
             double k = b.PixelWidth / ww;
@@ -220,6 +231,7 @@ namespace DirectBim
         readonly TextBlock _etat = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x8D)), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         List<Placement> _pl; double[] _fmt;
         readonly Dictionary<string, byte[]> _images = new Dictionary<string, byte[]>();
+        readonly Dictionary<string, string> _vecteurs = new Dictionary<string, string>();
         static readonly Brush Rec = new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20));
         public static string DossierTest;
 
@@ -339,12 +351,43 @@ namespace DirectBim
             {
                 Item v = _f.ItemParId(r.Id); if (v == null) continue;
                 _etat.Text = "Image de « " + v.Nom + " »…";
-                try { byte[] png = await _f.CapturerVue(v, attente, r.L / Math.Max(1, r.H)); if (png != null && png.Length > 0) _images[r.Id] = png; } catch { }
+                try { byte[] png = await _f.CapturerVue(v, attente, r.L / Math.Max(1, r.H)); if (png != null && png.Length > 0) { _images[r.Id] = png; if (_f.VecteurCapture != null) _vecteurs[r.Id] = _f.VecteurCapture; else _vecteurs.Remove(r.Id); } } catch { }
                 Dessiner();
             }
             _f.RevenirVue(avant);
             _etat.Text = _pl.Count + " vue(s) à jour";
             if (DossierTest != null) ExporterPdf(System.IO.Path.Combine(DossierTest, "planche-test.pdf"));
+        }
+
+        /// <summary>Couche vectorielle du plan (poché, hachures, traits à plume, cotes, textes) posée sur l'image.</summary>
+        static void DessinerVecteur(PdfMini pdf, string json, double x, double y, double w, double h)
+        {
+            using (var d = System.Text.Json.JsonDocument.Parse(json))
+            {
+                var R = d.RootElement; var rc = R.GetProperty("rect");
+                double x0 = rc[0].GetDouble(), x1 = rc[1].GetDouble(), y0 = rc[2].GetDouble(), y1 = rc[3].GetDouble();
+                double sx = w / (x1 - x0), sy = h / (y1 - y0);
+                Func<System.Text.Json.JsonElement, double[]> pt = e => new[] { x + (e[0].GetDouble() - x0) * sx, y + (e[1].GetDouble() - y0) * sy };
+                pdf.ClipDebut(x, y, w, h);
+                foreach (var order in new[] { "bas", "sol", "mur" })
+                    foreach (var q in R.GetProperty("polys").EnumerateArray())
+                    {
+                        if (q.GetProperty("k").GetString() != order) continue;
+                        var pts = q.GetProperty("pts").EnumerateArray().Select(pt).ToList();
+                        pdf.Polygone(pts, order == "mur" ? 0.09 : order == "sol" ? 1 : 0.91);
+                    }
+                foreach (var l in R.GetProperty("lines").EnumerateArray())
+                {
+                    var a = pt(l.GetProperty("a")); var b = pt(l.GetProperty("b"));
+                    pdf.Ligne(a[0], a[1], b[0], b[1], l.GetProperty("pen").GetDouble());
+                }
+                foreach (var t in R.GetProperty("texts").EnumerateArray())
+                {
+                    double tx = x + (t.GetProperty("x").GetDouble() - x0) * sx, ty = y + (t.GetProperty("y").GetDouble() - y0) * sy;
+                    pdf.TexteCentre(tx, ty, t.GetProperty("h").GetDouble() * sx * 0.9, t.GetProperty("rot").GetDouble(), t.GetProperty("txt").GetString());
+                }
+                pdf.ClipFin();
+            }
         }
 
         void ExporterPdf(string chemin)
@@ -370,6 +413,8 @@ namespace DirectBim
                         byte[] jpg; using (var ms = new MemoryStream()) { enc.Save(ms); jpg = ms.ToArray(); }
                         double k = Math.Min((r.L - 1) / bi.PixelWidth, (r.H - 1) / bi.PixelHeight), w = bi.PixelWidth * k, h = bi.PixelHeight * k;
                         pdf.Image(jpg, bi.PixelWidth, bi.PixelHeight, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h);
+                        string vec;
+                        if (_vecteurs.TryGetValue(r.Id, out vec)) { try { DessinerVecteur(pdf, vec, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h); } catch { } }
                     }
                     pdf.Rectangle(x, y, r.L, r.H, 0.35);
                     Item v = _f.ItemParId(r.Id);
@@ -395,6 +440,25 @@ namespace DirectBim
         public PdfMini(double lmm, double hmm) { _l = lmm * MM; _h = hmm * MM; }
         static string N(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
         public void Rectangle(double x, double y, double l, double h, double ep) { _c.Append(N(ep * MM) + " w " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re S\n"); }
+        public void ClipDebut(double x, double y, double l, double h) { _c.Append("q " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re W n\n"); }
+        public void ClipFin() { _c.Append("Q\n"); }
+        public void Ligne(double x1, double y1, double x2, double y2, double ep) { _c.Append(N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S\n"); }
+        public void Polygone(IList<double[]> p, double gris)
+        {
+            if (p.Count < 3) return;
+            var sb = new StringBuilder(N(gris) + " g ");
+            for (int i = 0; i < p.Count; i++) sb.Append(N(p[i][0] * MM) + " " + N(p[i][1] * MM) + (i == 0 ? " m " : " l "));
+            _c.Append(sb + "f 0 g\n");
+        }
+        /// <summary>Texte centré sur (x, y), tourné de « ang » radians.</summary>
+        public void TexteCentre(double x, double y, double corps, double ang, string t)
+        {
+            var sb = new StringBuilder();
+            foreach (char ch in t ?? "") { if (ch == '(' || ch == ')' || ch == '\\') sb.Append('\\'); sb.Append(ch > 255 ? '?' : ch); }
+            double w = 0.5 * corps * (t ?? "").Length, c = Math.Cos(ang), s = Math.Sin(ang);
+            double ox = x - (w / 2) * c + (corps * 0.35) * s, oy = y - (w / 2) * s - (corps * 0.35) * c;
+            _c.Append("BT /F1 " + N(corps * MM) + " Tf " + N(c) + " " + N(s) + " " + N(-s) + " " + N(c) + " " + N(ox * MM) + " " + N(oy * MM) + " Tm (" + sb + ") Tj ET\n");
+        }
         public void Image(byte[] jpg, int pw, int ph, double x, double y, double l, double h)
         {
             _imgs.Add(jpg); _dims.Add(new[] { pw, ph });

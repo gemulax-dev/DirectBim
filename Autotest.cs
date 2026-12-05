@@ -214,7 +214,19 @@ namespace DirectBim
                         phase = 43; depuis = DateTime.Now;
                     }
                     else if (phase == 43 && sec > 6) { marque("15-annotations"); phase = 44; depuis = DateTime.Now; }
-                    else if (phase == 44 && sec > 2) { note("FIN OK"); Fin(t); }
+                    else if (phase == 44 && sec > 2)
+                    {
+                        try { File.Copy(Path.Combine(sortie, "planche-test.pdf"), Path.Combine(sortie, "planche-importee.pdf"), true); } catch { }
+                        Item pvc = _projet.Items.First(x => x.Genre == "vue" && x.Nom == "Plan contrôle");
+                        var pn = new Item { Genre = "planche", Nom = "Planche vecteur" };
+                        pn.Params["Format"] = "A3";
+                        pn.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] = pvc.Id + "|210|148|380|250";
+                        _projet.Items.Add(pn);
+                        FenetrePlanche.DossierTest = sortie; OuvrirPlanche(pn); note("planche vecteur ouverte");
+                        phase = 45; depuis = DateTime.Now;
+                    }
+                    else if (phase == 45 && sec > 25) { marque("16-planche-vecteur"); note("PDF vecteur : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 46; depuis = DateTime.Now; }
+                    else if (phase == 46 && sec > 3) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); FenetrePlanche.DossierTest = null; note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };
