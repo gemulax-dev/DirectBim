@@ -130,7 +130,29 @@ namespace DirectBim
                         phase = 16; depuis = DateTime.Now;
                     }
                     else if (phase == 16 && sec > 3) { marque("8-dossiers"); phase = 17; depuis = DateTime.Now; }
-                    else if (phase == 17 && sec > 3) { note("FIN OK"); Fin(t); }
+                    else if (phase == 17 && sec > 3)
+                    {
+                        Item cp = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Nom == "TEL-D-ELV-Sud-0100") ?? _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Élévation");
+                        if (cp != null) { OuvrirItem(cp); note("coupe ouverte : " + cp.Nom); } else note("aucune élévation dans le projet");
+                        phase = 18; depuis = DateTime.Now;
+                    }
+                    else if (phase == 18 && sec > 8) { marque("9-elevation"); phase = 19; depuis = DateTime.Now; }
+                    else if (phase == 19 && sec > 2)
+                    {
+                        // coupe de contrôle bâtie sur les objets réels : elle doit montrer de la géométrie
+                        var os = _projet.Objets.Where(o => !Parasite(o)).ToList();
+                        var xs = os.Select(o => o.X).OrderBy(v => v).ToList(); var ys = os.Select(o => o.Y).OrderBy(v => v).ToList(); var zs = os.Select(o => o.Z).OrderBy(v => v).ToList();
+                        double cx = xs[xs.Count / 2], cy = ys[ys.Count / 2], cz = zs[zs.Count / 2];
+                        var tv = new Item { Genre = "vue", Nom = "Coupe contrôle" };
+                        tv.Params["Type de vue"] = "Coupe";
+                        tv.Params["Plan de coupe (origine ; droite ; haut ; regard ; largeur min,max ; hauteur min,max ; profondeur min,max en m)"] =
+                            string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0},{1},{2} ; 1,0,0 ; 0,0,1 ; 0,-1,0 ; -40,40 ; -8,8 ; -6,0", cx, cy + 3, cz);
+                        _projet.Items.Add(tv);
+                        OuvrirItem(tv); note("coupe de contrôle");
+                        phase = 20; depuis = DateTime.Now;
+                    }
+                    else if (phase == 20 && sec > 8) { marque("10-coupe-controle"); phase = 21; depuis = DateTime.Now; }
+                    else if (phase == 21 && sec > 2) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

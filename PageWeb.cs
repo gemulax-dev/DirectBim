@@ -93,11 +93,18 @@ ctl3.target.set(0, 0, 1);
 ctl3.zoomToCursor = true;
 ctl3.screenSpacePanning = true;
 ctl3.update();
-const ctlP = new OrbitControls(ortho, dom);
-ctlP.enableRotate = false;
-ctlP.zoomToCursor = true;
-ctlP.screenSpacePanning = true;
-ctlP.enabled = false;
+let ctlP = null;
+function makeCtlP() {
+  // OrbitControls retient l'axe « haut » de la caméra à sa création : on le recrée quand l'axe change (coupes)
+  if (ctlP) ctlP.dispose();
+  ctlP = new OrbitControls(ortho, dom);
+  ctlP.enableRotate = false;
+  ctlP.zoomToCursor = true;
+  ctlP.screenSpacePanning = true;
+  ctlP.enabled = false;
+  ctlP.addEventListener('change', () => wake());
+}
+makeCtlP();
 let cam = persp, ctl = ctl3, mode = '3d', planM = null;
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a93a0, 1.9));
@@ -471,11 +478,12 @@ function pick(cx, cy) {
   setRay(cx, cy);
   const cands = [];
   const tmp = new THREE.Vector3();
-  const zmax = mode === 'plan' ? planM.z + planM.cut : Infinity;
-  const zmin = mode === 'plan' ? planM.z + planM.cut - planM.depth : -Infinity;
+  const zmax = mode === 'plan' && !planM.sec ? planM.z + planM.cut : Infinity;
+  const zmin = mode === 'plan' && !planM.sec ? planM.z + planM.cut - planM.depth : -Infinity;
   for (const p of picks) {
     if (p.decor && decorMode !== 2 && style !== 'cachee') continue;
     if (p.box.min.z > zmax || p.box.max.z < zmin) continue;
+    if (mode === 'plan' && planM.sec && !secVis(p.box)) continue;
     if (ray.ray.intersectBox(p.box, tmp)) cands.push({ p, d: tmp.distanceTo(ray.ray.origin) });
   }
   cands.sort((a, b) => a.d - b.d);
@@ -632,7 +640,7 @@ dom.addEventListener('pointermove', e => {
   let pt = null;
   if (h) pt = h.point;
   else {
-    const gp = mode === 'plan' ? new THREE.Plane(V3(0, 0, 1), -planM.z) : groundPlane;
+    const gp = mode === 'plan' ? (planM.sec ? new THREE.Plane(secV.d.clone(), -secV.d.dot(secV.o)) : new THREE.Plane(V3(0, 0, 1), -planM.z)) : groundPlane;
     const v = new THREE.Vector3();
     if (ray.ray.intersectPlane(gp, v)) pt = v;
   }
@@ -721,7 +729,32 @@ function fit() {
 }
 
 let clipPlanes = [];
+function fitSec() {
+  const s = secV, w = planM.sec.w, h = planM.sec.h, pr = planM.sec.p;
+  const cx = (w[0] + w[1]) / 2, cy = (h[0] + h[1]) / 2, cz = (pr[0] + pr[1]) / 2;
+  const C = s.o.clone().addScaledVector(s.r, cx).addScaledVector(s.u, cy).addScaledVector(s.d, cz);
+  setGrid(Math.max(w[1] - w[0], h[1] - h[0]));
+  const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
+  orthoH = Math.max((h[1] - h[0]) * 1.2, ((w[1] - w[0]) * 1.2) / a, 3);
+  ortho.zoom = 1;
+  updateOrtho();
+  ortho.position.copy(C).addScaledVector(s.d, 2000);
+  ctlP.target.copy(C);
+  ctlP.update();
+}
+function secVis(b) {
+  const s = secV, w = planM.sec.w, h = planM.sec.h, pr = planM.sec.p;
+  let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, c0 = 1e9, c1 = -1e9;
+  const q = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    q.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(s.o);
+    const x = q.dot(s.r), y = q.dot(s.u), z = q.dot(s.d);
+    a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); c0 = Math.min(c0, z); c1 = Math.max(c1, z);
+  }
+  return a1 >= w[0] && a0 <= w[1] && b1 >= h[0] && b0 <= h[1] && c1 >= pr[0] && c0 <= pr[1];
+}
 function fitPlan() {
+  if (planM.sec) { fitSec(); return; }
   const zc = planM.z + planM.cut;
   const vis = picks.filter(p => p.box.max.z >= zc - planM.depth && p.box.min.z <= zc && !p.decor);
   let b = bounds(vis.length ? vis : picks);
@@ -739,12 +772,20 @@ function fitPlan() {
 }
 const rngCut = document.getElementById('rngCut'), valCut = document.getElementById('valCut');
 function applyClip() {
-  const m = planM, zc = m.z + m.cut;
+  const m = planM;
+  if (m.sec) {
+    const s = secV, o = s.o, pl = [];
+    const bornes = (ax, mn, mx) => { pl.push(new THREE.Plane(ax.clone(), -ax.dot(o) - mn), new THREE.Plane(ax.clone().negate(), ax.dot(o) + mx)); };
+    bornes(s.r, m.sec.w[0], m.sec.w[1]); bornes(s.u, m.sec.h[0], m.sec.h[1]); bornes(s.d, m.sec.p[0], m.sec.p[1]);
+    clipPlanes = pl;
+    return;
+  }
+  const zc = m.z + m.cut;
   clipPlanes = [new THREE.Plane(V3(0, 0, -1), zc), new THREE.Plane(V3(0, 0, 1), -(zc - Math.max(0.1, m.depth)))];
   if (m.crop) { const c = m.crop; clipPlanes.push(new THREE.Plane(V3(1, 0, 0), -c[0]), new THREE.Plane(V3(-1, 0, 0), c[2]), new THREE.Plane(V3(0, 1, 0), -c[1]), new THREE.Plane(V3(0, -1, 0), c[3])); }
 }
 rngCut.oninput = () => {
-  if (mode !== 'plan') return;
+  if (mode !== 'plan' || planM.sec) return;
   planM.cut = +rngCut.value; valCut.textContent = planM.cut.toFixed(2) + ' m';
   applyClip();
   const zc = planM.z + planM.cut, cr = planM.crop;
@@ -753,11 +794,31 @@ rngCut.oninput = () => {
   info(nb + ' objet(s) dans la coupe');
   wake(500);
 };
-rngCut.onchange = () => { if (mode === 'plan') post({ t: 'coupe', cut: +rngCut.value }); };
+rngCut.onchange = () => { if (mode === 'plan' && !planM.sec) post({ t: 'coupe', cut: +rngCut.value }); };
+let secV = null;
 function enterPlan(m) {
   if (mode === '3d') style3d = style;
   mode = 'plan'; planM = m;
+  if (m.sec) {
+    const t = a => V3(a[0], a[1], a[2]);
+    secV = { o: t(m.sec.o), r: t(m.sec.r).normalize(), u: t(m.sec.u).normalize(), d: t(m.sec.d).normalize() };
+    ortho.up.copy(secV.u);
+  } else { secV = null; ortho.up.set(0, 1, 0); }
+  makeCtlP();
   cam = ortho; ctl = ctlP; ctl3.enabled = false; ctlP.enabled = true;
+  document.getElementById('lblCut').style.display = m.sec ? 'none' : '';
+  if (m.sec) {
+    applyClip();
+    setStyle(m.style || 'cachee');
+    applyDecorMode();
+    document.body.classList.add('plan');
+    document.getElementById('selScale').disabled = false;
+    document.getElementById('vname').textContent = (m.nom || 'Coupe') + '  ·  coupe';
+    fitPlan();
+    const nb = picks.filter(p => !p.decor && secVis(p.box)).length;
+    info(nb ? nb + ' objet(s) dans la coupe' : 'Aucun objet dans cette coupe.');
+    return;
+  }
   const zc = m.z + m.cut;
   applyClip();
   rngCut.value = Math.min(6, Math.max(0.1, m.cut)); valCut.textContent = (+m.cut).toFixed(2) + ' m';
@@ -774,7 +835,9 @@ function enterPlan(m) {
 }
 function exitPlan() {
   if (mode !== 'plan') return;
-  mode = '3d'; planM = null;
+  mode = '3d'; planM = null; secV = null;
+  ortho.up.set(0, 1, 0); makeCtlP();
+  document.getElementById('lblCut').style.display = '';
   cam = persp; ctl = ctl3; ctl3.enabled = true; ctlP.enabled = false;
   clipPlanes = [];
   grid.position.z = 0;
@@ -837,6 +900,7 @@ function setPins(list) {
   for (const [k, e] of pins) if (!seen.has(k)) { e.el.remove(); pins.delete(k); }
 }
 function focusOn(p) {
+  if (mode === 'plan' && planM.sec) return;
   if (mode === 'plan') {
     const dx = p.x - ctlP.target.x, dy = p.y - ctlP.target.y;
     ctlP.target.x += dx; ctlP.target.y += dy; ortho.position.x += dx; ortho.position.y += dy; ctlP.update();
@@ -966,7 +1030,6 @@ let hotUntil = performance.now() + 4000;
 function wake(ms) { hotUntil = Math.max(hotUntil, performance.now() + (ms || 2500)); }
 for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'contextmenu']) window.addEventListener(ev, () => wake(), { passive: true, capture: true });
 ctl3.addEventListener('change', () => wake());
-ctlP.addEventListener('change', () => wake());
 new ResizeObserver(() => wake()).observe(root);
 let last = performance.now();
 function frame(t) {

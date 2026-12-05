@@ -402,6 +402,18 @@ namespace DirectBim
         {
             AjouterOnglet(it);
             string typeVue = it.Valeur("Type de vue", "3D");
+            if (typeVue == "Coupe" || typeVue == "Élévation")
+            {
+                string cle = it.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe"));
+                var sec = cle == null ? null : LireCoupe(it.Params[cle]);
+                if (sec != null)
+                {
+                    int nmc = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
+                    Envoyer(JsonSerializer.Serialize(new { t = "plan", z = 0.0, cut = 0.0, depth = 1.0, style = CodeStyle(it.Valeur("Style d'affichage"), "cachee"), nom = it.Nom, sec }));
+                    _etat.Text = typeVue + " : " + it.Nom + (nmc > 0 ? " · " + nmc + " catégorie(s) masquée(s) par la vue" : "");
+                    return;
+                }
+            }
             if (typeVue != "3D" && typeVue != "Plan" && typeVue != "Plan de plafond")
             {
                 _etat.Text = typeVue + " : « " + it.Nom + " » — ce type de vue n'est pas encore affiché dans DirectBIM.";
@@ -425,6 +437,22 @@ namespace DirectBim
         }
 
         /// <summary>Zone cadrée du plan (x min, y min, x max, y max) si elle a été exportée.</summary>
+        /// <summary>Lit « origine ; droite ; haut ; regard ; largeur ; hauteur ; profondeur » (mètres) d'une coupe ou élévation.</summary>
+        object LireCoupe(string t)
+        {
+            string[] g = (t ?? "").Split(';');
+            if (g.Length != 7) return null;
+            double[][] v = new double[7][];
+            for (int i = 0; i < 7; i++)
+            {
+                string[] c = g[i].Trim().Split(',');
+                if (c.Length != (i < 4 ? 3 : 2)) return null;
+                v[i] = c.Select(x => P(x.Trim())).ToArray();
+            }
+            if (v[4][1] <= v[4][0] || v[5][1] <= v[5][0] || v[6][1] <= v[6][0]) return null;
+            return new { o = v[0], r = v[1], u = v[2], d = v[3], w = v[4], h = v[5], p = v[6] };
+        }
+
         double[] ZoneCadree(Item it)
         {
             string[] p = it.Valeur("Zone cadrée (m)", "").Split(',');
