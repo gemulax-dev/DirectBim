@@ -161,6 +161,7 @@ namespace DirectBim
             Func<Objet, bool> visible = FiltreVisibilite();
             Envoyer(JsonSerializer.Serialize(new { t = "scene", objets = _projet.Objets.Where(o => !Parasite(o) && visible(o)).Select(Brut).ToList(), liens, sel = _selIds.ToList() }));
             EnvoyerPins();
+            Envoyer(JsonSerializer.Serialize(new { t = "lentille", nom = _lentille == null ? "" : _lentille.Nom }));
         }
 
         /// <summary>Envoie la géométrie réelle (fichier .dbim.geo à côté du .dbim), en morceaux.</summary>

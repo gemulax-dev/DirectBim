@@ -97,13 +97,13 @@ namespace DirectBim
                         string cat = cible == null ? "" : Cat(cible);
                         var len = new Item { Genre = "lentille", Nom = "Catégorie seule" };
                         len.Params["Catégories visibles"] = cat;
-                        _projet.Items.Add(len); AppliquerLentille(len); RemplirArbre();
+                        _projet.Items.Add(len); AppliquerLentille(len); RemplirArbre(); OuvrirLentilles();
                         note("commentaire créé (" + _projet.Items.Count(x => x.Genre == "commentaire") + "), lentille sur « " + cat + " »");
                         if (cible != null) Focaliser(Centre(cible));
                         phase = 7; depuis = DateTime.Now;
                     }
                     else if (phase == 7 && sec > 6) { marque("4-commentaire-lentille"); phase = 8; depuis = DateTime.Now; }
-                    else if (phase == 8 && sec > 3) { AppliquerLentille(null); OuvrirRecherche("galerie"); phase = 9; depuis = DateTime.Now; }
+                    else if (phase == 8 && sec > 3) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); AppliquerLentille(null); OuvrirRecherche("galerie"); phase = 9; depuis = DateTime.Now; }
                     else if (phase == 9 && sec > 4) { marque("5-recherche"); phase = 10; depuis = DateTime.Now; }
                     else if (phase == 10 && sec > 3)
                     {

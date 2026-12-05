@@ -257,6 +257,7 @@ namespace DirectBim
                 case "v": Coller(); return true;
                 case "d": Dupliquer(); return true;
                 case "k": OuvrirRecherche(); return true;
+                case "m": NouveauCommentaire(); return true;
             }
             return false;
         }

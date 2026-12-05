@@ -161,18 +161,48 @@ namespace DirectBim
             return o => { string c = Cat(o); return !masquees.Contains(c) && (seules == null || seules.Contains(c)); };
         }
 
+        Window _fenLentilles;
+
+        /// <summary>Fenêtre des lentilles : chaque case cochée ou décochée agit tout de suite sur la vue.</summary>
         void OuvrirLentilles()
         {
+            if (_fenLentilles != null) { _fenLentilles.Activate(); return; }
             var cats = _projet.Objets.Where(o => !Parasite(o)).GroupBy(Cat).Where(g => g.Key.Length > 0).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).ToList();
-            var f = new Window { Title = "Lentilles", Owner = this, Width = 560, Height = 560, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var f = new Window { Title = "Lentilles", Owner = this, Width = 420, Height = 600, WindowStartupLocation = WindowStartupLocation.Manual };
+            f.Left = Left + Math.Max(0, ActualWidth - 440 - 360); f.Top = Top + 150;
             var nom = new TextBox { Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(4) };
             var choix = new ComboBox { Margin = new Thickness(0, 0, 0, 6) };
+            var compte = new TextBlock { Foreground = Rec, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) };
             var cases = new List<CheckBox>();
             var panneau = new StackPanel();
-            foreach (var g in cats) { var c = new CheckBox { Content = g.Key + "   (" + g.Count() + ")", Tag = g.Key, IsChecked = true, Margin = new Thickness(2, 2, 2, 2) }; cases.Add(c); panneau.Children.Add(c); }
+            bool maj = false;
             var lentilles = _projet.Items.Where(x => x.Genre == "lentille").ToList();
+
+            // lentille en cours (non enregistrée) construite depuis les cases
+            Action appliquerCases = () =>
+            {
+                if (maj) return;
+                var cachees = cases.Where(c => c.IsChecked != true).Select(c => (string)c.Tag).ToList();
+                if (cachees.Count == 0) _lentille = null;
+                else
+                {
+                    var tmp = new Item { Genre = "lentille", Nom = nom.Text.Trim().Length > 0 ? nom.Text.Trim() : "en cours" };
+                    tmp.Params["Catégories masquées"] = string.Join(";", cachees);
+                    _lentille = tmp;
+                }
+                _sceneSale = true;
+                int visibles = cats.Where(g => cases.First(c => (string)c.Tag == g.Key).IsChecked == true).Sum(g => g.Count());
+                compte.Text = visibles + " objet(s) visibles sur " + cats.Sum(g => g.Count()) + (cachees.Count > 0 ? "  ·  " + cachees.Count + " catégorie(s) masquée(s)" : "");
+            };
+            foreach (var g in cats)
+            {
+                var c = new CheckBox { Content = g.Key + "   (" + g.Count() + ")", Tag = g.Key, IsChecked = true, Margin = new Thickness(2, 3, 2, 3) };
+                c.Checked += (s, e) => appliquerCases(); c.Unchecked += (s, e) => appliquerCases();
+                cases.Add(c); panneau.Children.Add(c);
+            }
             Action<Item> charger = it =>
             {
+                maj = true;
                 nom.Text = it == null ? "" : it.Nom;
                 HashSet<string> vis = null, mas = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
                 if (it != null)
@@ -181,62 +211,86 @@ namespace DirectBim
                     foreach (string m in it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) mas.Add(m.Trim());
                 }
                 foreach (var c in cases) { string k = (string)c.Tag; c.IsChecked = !mas.Contains(k) && (vis == null || vis.Contains(k)); }
+                maj = false;
+                appliquerCases();
+                if (it != null) { _lentille = it; _sceneSale = true; }
             };
             Action rafraichir = () =>
             {
                 lentilles = _projet.Items.Where(x => x.Genre == "lentille").ToList();
+                maj = true;
                 choix.Items.Clear(); choix.Items.Add("<Nouvelle lentille>");
                 foreach (Item l in lentilles) choix.Items.Add(l.Nom);
-                choix.SelectedIndex = _lentille == null ? 0 : Math.Max(0, lentilles.IndexOf(_lentille) + 1);
+                choix.SelectedIndex = 0;
+                maj = false;
             };
-            choix.SelectionChanged += (s, e) => { int i = choix.SelectedIndex; if (i >= 0) charger(i == 0 ? null : lentilles[i - 1]); };
+            choix.SelectionChanged += (s, e) => { if (maj) return; int i = choix.SelectedIndex; if (i >= 0) charger(i == 0 ? null : lentilles[i - 1]); };
             rafraichir();
+            if (_lentille != null)
+            {
+                int pos = lentilles.IndexOf(_lentille);
+                charger(_lentille);
+                if (pos >= 0) { maj = true; choix.SelectedIndex = pos + 1; maj = false; }
+            }
+            else appliquerCases();
 
-            Func<Item> enregistrer = () =>
+            var bEnr = new Button { Content = "Enregistrer sous ce nom", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
+            var bTout = new Button { Content = "Tout voir", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
+            var bSup = new Button { Content = "Supprimer", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
+            var bFer = new Button { Content = "Fermer", Padding = new Thickness(10, 3, 10, 3) };
+            var bTous = new Button { Content = "Tout cocher", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 6, 0) };
+            var bAucun = new Button { Content = "Tout décocher", Padding = new Thickness(8, 2, 8, 2) };
+            bEnr.Click += (s, e) =>
             {
                 string n = nom.Text.Trim();
-                if (n.Length == 0) { MessageBox.Show("Donne un nom à la lentille.", "Lentilles"); return null; }
+                if (n.Length == 0) { compte.Text = "Donne un nom à la lentille pour l'enregistrer."; return; }
                 Item it = lentilles.FirstOrDefault(x => x.Nom == n);
                 if (it == null) { it = new Item { Genre = "lentille", Nom = n }; _projet.Items.Add(it); }
                 var visibles = cases.Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
                 var cachees = cases.Where(c => c.IsChecked != true).Select(c => (string)c.Tag).ToList();
-                // on retient la liste la plus courte : « seulement ceci » ou « tout sauf cela »
                 if (cachees.Count == 0) { it.Params["Catégories visibles"] = ""; it.Params["Catégories masquées"] = ""; }
                 else if (visibles.Count <= cachees.Count) { it.Params["Catégories visibles"] = string.Join(";", visibles); it.Params["Catégories masquées"] = ""; }
                 else { it.Params["Catégories visibles"] = ""; it.Params["Catégories masquées"] = string.Join(";", cachees); }
                 it.Params["Modifié par"] = _moi.Pseudo;
                 DiffuserItem(it); RemplirArbre();
-                return it;
+                _lentille = it; _sceneSale = true;
+                rafraichir();
+                maj = true; choix.SelectedIndex = lentilles.IndexOf(it) + 1; maj = false;
+                compte.Text = "Lentille « " + n + " » enregistrée.";
+                _etat.Text = "Lentille « " + n + " » enregistrée et appliquée.";
             };
-            var bEnr = new Button { Content = "Enregistrer", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
-            var bApp = new Button { Content = "Appliquer", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
-            var bTout = new Button { Content = "Tout voir", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
-            var bSup = new Button { Content = "Supprimer", Padding = new Thickness(10, 3, 10, 3) };
-            var bTous = new Button { Content = "Tout cocher", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 6, 0) };
-            var bAucun = new Button { Content = "Tout décocher", Padding = new Thickness(8, 2, 8, 2) };
-            bEnr.Click += (s, e) => { var it = enregistrer(); if (it != null) { rafraichir(); choix.SelectedIndex = lentilles.IndexOf(it) + 1; } };
-            bApp.Click += (s, e) => { var it = enregistrer(); if (it != null) { AppliquerLentille(it); f.Close(); } };
-            bTout.Click += (s, e) => { AppliquerLentille(null); f.Close(); };
-            bSup.Click += (s, e) => { int i = choix.SelectedIndex; if (i > 0) { Item it = lentilles[i - 1]; if (_lentille == it) AppliquerLentille(null); _projet.Items.Remove(it); _sale = true; Emettre(new Evenement { Action = "supprimer", Id = it.Id }); RemplirArbre(); rafraichir(); } };
-            bTous.Click += (s, e) => { foreach (var c in cases) c.IsChecked = true; };
-            bAucun.Click += (s, e) => { foreach (var c in cases) c.IsChecked = false; };
+            bTout.Click += (s, e) => { maj = true; foreach (var c in cases) c.IsChecked = true; maj = false; appliquerCases(); _lentille = null; _sceneSale = true; };
+            bTous.Click += (s, e) => { maj = true; foreach (var c in cases) c.IsChecked = true; maj = false; appliquerCases(); };
+            bAucun.Click += (s, e) => { maj = true; foreach (var c in cases) c.IsChecked = false; maj = false; appliquerCases(); };
+            bSup.Click += (s, e) =>
+            {
+                int i = choix.SelectedIndex;
+                if (i <= 0) return;
+                Item it = lentilles[i - 1];
+                _projet.Items.Remove(it); _sale = true; Emettre(new Evenement { Action = "supprimer", Id = it.Id });
+                RemplirArbre(); rafraichir(); charger(null);
+            };
+            bFer.Click += (s, e) => f.Close();
+            f.Closed += (s, e) => _fenLentilles = null;
             var haut = new StackPanel { Margin = new Thickness(10) };
-            haut.Children.Add(new TextBlock { Text = "Une lentille garde en mémoire les catégories visibles. Un clic l'applique à n'importe quelle vue.", TextWrapping = TextWrapping.Wrap, Foreground = GrisTech, Margin = new Thickness(0, 0, 0, 8) });
+            haut.Children.Add(new TextBlock { Text = "Décoche les catégories à cacher : la vue change tout de suite. Enregistre pour réutiliser la lentille dans n'importe quelle vue.", TextWrapping = TextWrapping.Wrap, Foreground = GrisTech, Margin = new Thickness(0, 0, 0, 8) });
             haut.Children.Add(choix); haut.Children.Add(nom);
-            var lot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) }; lot.Children.Add(bTous); lot.Children.Add(bAucun); haut.Children.Add(lot);
-            var bas = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10) };
-            bas.Children.Add(bEnr); bas.Children.Add(bApp); bas.Children.Add(bTout); bas.Children.Add(bSup);
+            var lot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2) }; lot.Children.Add(bTous); lot.Children.Add(bAucun); haut.Children.Add(lot); haut.Children.Add(compte);
+            var bas = new WrapPanel { Margin = new Thickness(10) };
+            bas.Children.Add(bEnr); bas.Children.Add(bTout); bas.Children.Add(bSup); bas.Children.Add(bFer);
             var racine = new DockPanel();
             DockPanel.SetDock(haut, Dock.Top); DockPanel.SetDock(bas, Dock.Bottom);
             racine.Children.Add(haut); racine.Children.Add(bas);
             racine.Children.Add(new ScrollViewer { Content = panneau, Margin = new Thickness(10, 0, 10, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             f.Content = racine;
-            f.ShowDialog();
+            _fenLentilles = f;
+            f.Show();
         }
 
         void AppliquerLentille(Item it)
         {
             _lentille = it; _sceneSale = true;
+            if (_fenLentilles != null && it == null) { }
             _etat.Text = it == null ? "Toutes les catégories sont visibles." : "Lentille « " + it.Nom + " » appliquée.";
         }
 
@@ -321,14 +375,21 @@ namespace DirectBim
                 Item it = _dndItem; _dndItem = null;
                 DragDrop.DoDragDrop(_arbre, new DataObject("DBItem", it.Id), DragDropEffects.Move);
             };
-            _arbre.DragOver += (s, e) => { e.Effects = CibleDepot(e) == null ? DragDropEffects.None : DragDropEffects.Move; e.Handled = true; };
+            _arbre.DragOver += (s, e) =>
+            {
+                e.Effects = CibleDepot(e) != null || PlancheVisee(e) != null ? DragDropEffects.Move : DragDropEffects.None;
+                e.Handled = true;
+            };
             _arbre.Drop += (s, e) =>
             {
-                string chemin = CibleDepot(e);
-                if (chemin == null) return;
                 Item it = _projet.Items.FirstOrDefault(x => x.Id == Convert.ToString(e.Data.GetData("DBItem")));
-                if (it != null) RangerItem(it, chemin);
+                if (it == null) return;
                 e.Handled = true;
+                Item planche = PlancheVisee(e);
+                if (planche != null) { PlacerSurPlanche(it, planche); return; }
+                string chemin = CibleDepot(e);
+                if (chemin == null) { _etat.Text = "Dépôt impossible : un élément se range dans un dossier de son propre genre (une vue dans un dossier de Vues), ou une vue sur une planche."; return; }
+                RangerItem(it, chemin);
             };
         }
 
@@ -354,6 +415,27 @@ namespace DirectBim
                 return p.Length == 3 && p[1] == it.Genre ? p[2] : null;
             }
             return null;
+        }
+
+        /// <summary>Planche visée par un dépôt (on dépose une vue sur une planche, comme dans Revit).</summary>
+        Item PlancheVisee(DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent("DBItem")) return null;
+            Item it = _projet.Items.FirstOrDefault(x => x.Id == Convert.ToString(e.Data.GetData("DBItem")));
+            TreeViewItem n = NoeudSous(e.OriginalSource as DependencyObject);
+            Item cible = n == null ? null : n.Tag as Item;
+            return it != null && it.Genre == "vue" && cible != null && cible.Genre == "planche" ? cible : null;
+        }
+
+        void PlacerSurPlanche(Item vue, Item planche)
+        {
+            var noms = planche.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList();
+            if (noms.Contains(vue.Nom)) { _etat.Text = "« " + vue.Nom + " » est déjà sur la planche « " + planche.Nom + " »."; return; }
+            noms.Add(vue.Nom);
+            planche.Params["Vues placées"] = string.Join(", ", noms);
+            planche.Params["Modifié par"] = _moi.Pseudo;
+            DiffuserItem(planche); RemplirArbre(); MajChamps();
+            _etat.Text = "« " + vue.Nom + " » placée sur la planche « " + planche.Nom + " ».";
         }
 
         void RangerItem(Item it, string chemin)

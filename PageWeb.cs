@@ -53,6 +53,7 @@ namespace DirectBim
 <button id="bFit" class="home" title="Vue d'ensemble">⌂</button>
 <div id="vcb">
   <span id="vname">{3D}</span>
+  <span id="lensChip" style="display:none;color:#F00020;font-weight:600"></span>
   <span class="sep"></span>
   <label id="lblCut">Coupe <input type="range" id="rngCut" min="0.1" max="6" step="0.05" value="1.2"> <span id="valCut">1.2 m</span></label>
   <label id="lblScale">Échelle <select id="selScale"><option value="auto">≈ 1:100</option><option value="20">1:20</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option></select></label>
@@ -647,7 +648,7 @@ window.addEventListener('keydown', e => {
   shift = e.shiftKey;
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
-    if (['z', 'y', 'c', 'v', 'd', 'k'].includes(k)) { e.preventDefault(); post({ t: 'touche', k, ctrl: true, maj: e.shiftKey }); }
+    if (['z', 'y', 'c', 'v', 'd', 'k', 'm'].includes(k)) { e.preventDefault(); post({ t: 'touche', k, ctrl: true, maj: e.shiftKey }); }
     return;
   }
   if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
@@ -1023,6 +1024,7 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'camera': setCamera(m); break;
       case 'cadrer': fit(); break;
       case 'pins': setPins(m.l || []); break;
+      case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }
       case 'focus': focusOn(new THREE.Vector3(m.x, m.y, m.z)); break;
       case 'plan': enterPlan(m); break;
       case '3d': exitPlan(); break;
