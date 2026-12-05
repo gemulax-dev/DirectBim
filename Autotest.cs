@@ -10,7 +10,7 @@ namespace DirectBim
     /// <summary>Mode de test automatique (« DirectBIM.exe --test projet.dbim dossier-de-sortie ») : ouvre un projet, ouvre un plan, sélectionne un objet, écrit un rapport et se ferme. Sert à vérifier la vraie fenêtre sur un ordinateur de test.</summary>
     public partial class Fenetre
     {
-        FenetreListe _fl; string _testCible = "";
+        FenetreListe _fl; string _testCible = ""; double cx0, cy0;
 
         public void Autotest(string dbim, string sortie)
         {
@@ -202,10 +202,18 @@ namespace DirectBim
                     else if (phase == 40 && sec > 6)
                     {
                         _web.CoreWebView2.ExecuteScriptAsync("var r=document.getElementById('rngCut'); r.value=1.2; r.dispatchEvent(new Event('input'));");
+                        { var os3 = _projet.Objets.Where(o => !Parasite(o)).ToList(); cx0 = os3.Select(o => o.X).OrderBy(v => v).ElementAt(os3.Count / 2) + 3; cy0 = os3.Select(o => o.Y).OrderBy(v => v).ElementAt(os3.Count / 2) + 3; }
                         phase = 41; depuis = DateTime.Now;
                     }
                     else if (phase == 41 && sec > 5) { marque("14-plan-2d"); phase = 42; depuis = DateTime.Now; }
-                    else if (phase == 42 && sec > 2) { note("FIN OK"); Fin(t); }
+                    else if (phase == 42 && sec > 2)
+                    {
+                        Tracer("cote", cx0, cy0, cx0 + 8, cy0, 0); Tracer("cote", cx0 + 8, cy0, cx0 + 8, cy0 + 6, 0); Tracer("texte", cx0 + 1, cy0 + 3, 0, 0, 0, "Local technique");
+                        note("annotations : " + _projet.Items.Count(x => x.Genre == "annotation") + " créées");
+                        phase = 43; depuis = DateTime.Now;
+                    }
+                    else if (phase == 43 && sec > 6) { marque("15-annotations"); phase = 44; depuis = DateTime.Now; }
+                    else if (phase == 44 && sec > 2) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

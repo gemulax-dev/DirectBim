@@ -121,11 +121,35 @@ namespace DirectBim
         void ChoisirOutil(string k)
         {
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : "Chemin de câbles") + " : clique dans la vue pour tracer. Échap termine.";
+            _etat.Text = (k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
-        void Tracer(string k, double ax, double ay, double bx, double by, double z)
+        void EnvoyerAnnots()
         {
+            Item v = _ongletActif;
+            var l = v == null ? new List<object>() : _projet.Items.Where(x => x.Genre == "annotation" && x.Valeur("Vue") == v.Id).Select(a => (object)new
+            {
+                id = a.Id, k = a.Valeur("Type") == "Cote" ? "cote" : "texte",
+                x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Texte")
+            }).ToList();
+            double den = 100;
+            if (v != null) { var m = System.Text.RegularExpressions.Regex.Match(v.Valeur("Échelle de la vue"), @"1\s*:\s*(\d+)"); if (m.Success) den = P(m.Groups[1].Value); }
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l }));
+        }
+
+        void Tracer(string k, double ax, double ay, double bx, double by, double z, string texte = null)
+        {
+            if (k == "cote" || k == "texte")
+            {
+                if (_ongletActif == null || _ongletActif.Valeur("Type de vue") == "3D") { _etat.Text = "Les annotations se posent dans un plan : ouvre un plan d'abord."; return; }
+                if (k == "texte") { if (texte == null) texte = Demander("Texte"); if (string.IsNullOrWhiteSpace(texte)) return; }
+                var an = new Item { Genre = "annotation", Nom = k == "cote" ? "Cote" : "Texte" };
+                an.Params["Type"] = k == "cote" ? "Cote" : "Texte"; an.Params["Vue"] = _ongletActif.Id;
+                an.Params["X1"] = ax.ToString("0.###", Inv); an.Params["Y1"] = ay.ToString("0.###", Inv); an.Params["X2"] = bx.ToString("0.###", Inv); an.Params["Y2"] = by.ToString("0.###", Inv);
+                an.Params["Texte"] = k == "texte" ? texte : ""; an.Params["Modifié par"] = _moi.Pseudo;
+                _projet.Items.Add(an); _sale = true; DiffuserItem(an); RemplirArbre(); _sceneSale = true;
+                return;
+            }
             var o = new Objet { Dossier = _dossierSel };
             string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : (_selItem != null && _selItem.Genre == "niveau" ? _selItem.Nom : "");
             if (k == "dalle")

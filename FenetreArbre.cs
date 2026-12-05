@@ -45,7 +45,7 @@ namespace DirectBim
                 {
                     TreeViewItem parent = dossierDe((it.Valeur("Dossier d'arborescence", "") ?? "").Trim('/', ' '));
                     var n = new TreeViewItem { Header = mot.Icone + " " + it.Nom, Tag = it };
-                    if (it.Genre != "commentaire" && it.Genre != "lentille") n.ContextMenu = MenuRanger(it);
+                    if (it.Genre != "commentaire" && it.Genre != "lentille" && it.Genre != "annotation") n.ContextMenu = MenuRanger(it);
                     parent.Items.Add(n);
                     if (it == _selItem || it == _ongletActif)
                     {
@@ -275,7 +275,7 @@ namespace DirectBim
 
         string Calcule(Item it, Def d)
         {
-            if (d.Cle == "Modifié par" || it.Genre == "commentaire") return it.Valeur(d.Cle, "");
+            if (d.Cle == "Modifié par" || it.Genre == "commentaire" || it.Genre == "annotation") return it.Valeur(d.Cle, "");
             if (it.Genre == "vue" && (d.Cle == "Planche" || d.Cle == "Numéro de la planche"))
             {
                 Item pl = _projet.Items.FirstOrDefault(x => x.Genre == "planche" && x.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).Contains(it.Nom));
@@ -298,7 +298,7 @@ namespace DirectBim
             foreach (string code in Lexique.Codes)
             {
                 string c = code;
-                if (c == "commentaire" || c == "lentille") continue;   // créés depuis leur propre bouton
+                if (c == "commentaire" || c == "lentille" || c == "annotation") continue;   // créés depuis leur propre bouton
                 Mot mot = Lexique.De(c);
                 ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " 3D (depuis ma position)" : ""), () => AjouterItem(c));
                 if (c == "vue") ajout("📐 Plan de niveau…", AjouterPlan);

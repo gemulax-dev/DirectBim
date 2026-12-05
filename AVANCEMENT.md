@@ -14,9 +14,9 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Coupes et élévations | 35 % |
 | Modélisation (murs, dalles, chemins de câbles) | 18 % |
 | Familles | 5 % |
-| Annotations (cotes, étiquettes, textes) | 0 % |
+| Annotations (cotes, étiquettes, textes) | 15 % |
 | IFC | 0 % |
-| **Total** | **≈ 29 %** |
+| **Total** | **≈ 30 %** |
 
 ## Historique
-- 2026-12-05 : planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.
+- 2026-12-05 : cotes et textes dans les plans ; planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.

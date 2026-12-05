@@ -122,9 +122,9 @@ function setGrid(ext) {
   grid.geometry.dispose(); grid.geometry = g.geometry;
 }
 
-const gTrace = new THREE.Group(), gDess = new THREE.Group();
+const gTrace = new THREE.Group(), gDess = new THREE.Group(), gAnn = new THREE.Group();
 const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gEdgesD = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group(), gGizmo = new THREE.Group();
-scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo, gTrace, gDess);
+scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo, gTrace, gDess, gAnn);
 const all = [grid, gModel, gDecor, gEdges, gEdgesD, gLiens, gSel, gGizmo];
 function showOnly(list) { for (const g of all) g.visible = false; for (const g of list) g.visible = true; }
 
@@ -437,7 +437,7 @@ function buildScene(msg) {
   }
   applyDecorMode();
   refreshSel();
-  if (mode === 'plan') drawPlan2D();
+  if (mode === 'plan') { drawPlan2D(); drawAnn(); }
   info(msg.objets.length + ' objets · ' + nGeo + ' avec géométrie réelle · ' + Math.round(tris / 1000) + ' k triangles · ' + Math.round(performance.now() - t0) + ' ms');
 }
 
@@ -639,13 +639,15 @@ function tracePoint(e) {
   if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -traceZ()), v)) return null;
   return { x: snapV(v.x), y: snapV(v.y) };
 }
-function traceActif() { return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'cote' || outil === 'texte') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
+  if (outil === 'texte') { post({ t: 'trace', k: 'texte', ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
   if (!outilA) { outilA = p; info(outil === 'dalle' ? 'Dalle : clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
-  if (outil === 'dalle') { post({ t: 'trace', k: 'dalle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Dalle créée. Clique un nouveau coin ou Échap pour finir.'); }
+  if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
+  else if (outil === 'dalle') { post({ t: 'trace', k: 'dalle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Dalle créée. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
 }
 function traceBouge(e) {
@@ -850,6 +852,44 @@ rngCut.oninput = () => {
 };
 rngCut.onchange = () => { if (mode === 'plan' && !planM.sec) post({ t: 'coupe', cut: +rngCut.value }); };
 // ---------- dessin 2D des murs et sols créés dans DirectBIM : poché plein quand l'élément est coupé, trait et fond clair en dessous
+// ---------- annotations d'un plan : cotes et textes
+let annots = { den: 100, l: [] };
+function clearAnn() { while (gAnn.children.length) { const c = gAnn.children.pop(); c.geometry && c.geometry.dispose(); if (c.material && c.material.map) c.material.map.dispose(); } }
+function texteMesh(txt, h, x, y, z, rot) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d');
+  g.font = '600 64px "Segoe UI", sans-serif';
+  const w = Math.ceil(g.measureText(txt).width) + 16;
+  cv.width = w; cv.height = 88;
+  g.font = '600 64px "Segoe UI", sans-serif'; g.fillStyle = '#17171a'; g.textBaseline = 'middle'; g.fillText(txt, 8, 46);
+  const tex = new THREE.CanvasTexture(cv);
+  const hh = h * 88 / 64, ww = hh * w / 88;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false }));
+  m.position.set(x, y, z); m.rotation.z = rot; m.renderOrder = 600; return m;
+}
+function drawAnn() {
+  clearAnn();
+  if (mode !== 'plan' || planM.sec) return;
+  const z = planM.z + planM.cut - 0.002, h = 0.0025 * (annots.den || 100), pts = [];
+  for (const a of annots.l) {
+    if (a.k === 'texte') { gAnn.add(texteMesh(a.txt, h * 1.2, a.x1, a.y1, z, 0)); continue; }
+    const dx = a.x2 - a.x1, dy = a.y2 - a.y1, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+    const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, off = h * 3, ext = h * 1.2, t = h * 0.6;
+    const A = [a.x1 + nx * off, a.y1 + ny * off], B = [a.x2 + nx * off, a.y2 + ny * off];
+    const seg = (p, q) => pts.push(V3(p[0], p[1], z), V3(q[0], q[1], z));
+    seg(A, B);
+    seg([a.x1 + nx * h * 0.5, a.y1 + ny * h * 0.5], [a.x1 + nx * (off + ext), a.y1 + ny * (off + ext)]);
+    seg([a.x2 + nx * h * 0.5, a.y2 + ny * h * 0.5], [a.x2 + nx * (off + ext), a.y2 + ny * (off + ext)]);
+    for (const P of [A, B]) seg([P[0] - (ux + nx) * t, P[1] - (uy + ny) * t], [P[0] + (ux + nx) * t, P[1] + (uy + ny) * t]);
+    let ang = Math.atan2(uy, ux); if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
+    const txt = a.txt && a.txt.length ? a.txt : L.toFixed(2).replace('.', ',') + ' m';
+    gAnn.add(texteMesh(txt, h, (A[0] + B[0]) / 2 + nx * h * 0.9, (A[1] + B[1]) / 2 + ny * h * 0.9, z, ang));
+  }
+  if (pts.length) {
+    const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x17171a, depthTest: false }));
+    l.renderOrder = 590; gAnn.add(l);
+  }
+  wake(800);
+}
 function clearDess() { while (gDess.children.length) { const c = gDess.children.pop(); c.geometry && c.geometry.dispose(); } }
 let hatchTex = null;
 function hatchMaterial() {
@@ -933,7 +973,7 @@ function enterPlan(m) {
   const zc = m.z + m.cut;
   applyClip();
   rngCut.value = Math.min(6, Math.max(0.1, m.cut)); valCut.textContent = (+m.cut).toFixed(2) + ' m';
-  drawPlan2D();
+  drawPlan2D(); drawAnn();
   grid.position.z = m.z;
   setStyle(m.style || 'cachee');
   applyDecorMode();
@@ -947,7 +987,7 @@ function enterPlan(m) {
 }
 function exitPlan() {
   if (mode !== 'plan') return;
-  clearDess();
+  clearDess(); clearAnn();
   mode = '3d'; planM = null; secV = null;
   ortho.up.set(0, 1, 0); makeCtlP();
   document.getElementById('lblCut').style.display = '';
@@ -1200,7 +1240,8 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'camera': setCamera(m); break;
       case 'cadrer': fit(); break;
       case 'pins': setPins(m.l || []); break;
-      case 'outil': outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; if (outil) info((outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : 'Chemin de câbles') + ' : clique le premier point' + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).')); break;
+      case 'annots': annots = m; drawAnn(); break;
+      case 'outil': outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; if (outil) info((outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).')); break;
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }
       case 'focus': focusOn(new THREE.Vector3(m.x, m.y, m.z)); break;
       case 'plan': enterPlan(m); break;

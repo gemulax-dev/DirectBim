@@ -132,6 +132,13 @@ namespace DirectBim
                         new Def("Commentaire", "Vue", "", null, true),
                         new Def("Commentaire", "Cible", "", null, true)
                     };
+                case "annotation":
+                    return new List<Def>
+                    {
+                        new Def("Annotation", "Type", "", null, true),
+                        new Def("Annotation", "Texte", "", null, false, true),
+                        new Def("Annotation", "Vue", "", null, true)
+                    };
                 case "lentille":
                     return new List<Def>
                     {
