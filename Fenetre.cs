@@ -221,7 +221,7 @@ namespace DirectBim
         // ---------- affichage 3D
         void Afficher()
         {
-            CreerNiveauxAuto();
+            CreerNiveauxAuto(); CreerFamillesAuto();
             foreach (Objet o in _projet.Objets) AssurerAncre(o);
             _annuler.Clear(); _refaire.Clear(); _selIds.Clear(); _sel = null;
             MajBoutonsHistorique();

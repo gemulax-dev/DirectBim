@@ -208,6 +208,7 @@ namespace DirectBim
                     else if (phase == 41 && sec > 5) { marque("14-plan-2d"); phase = 42; depuis = DateTime.Now; }
                     else if (phase == 42 && sec > 2)
                     {
+                        CreerFamillesAuto(); foreach (Item fm in _projet.Items.Where(x => x.Genre == "famille").ToList()) PlacerFamille(fm.Id, cx0 + 2 + 1.2 * _projet.Items.Where(x => x.Genre == "famille").ToList().IndexOf(fm), cy0 + 1, -7.5);
                         Tracer("cote", cx0, cy0, cx0 + 8, cy0, 0); Tracer("cote", cx0 + 8, cy0, cx0 + 8, cy0 + 6, 0); Tracer("texte", cx0 + 1, cy0 + 3, 0, 0, 0, "Local technique");
                         note("annotations : " + _projet.Items.Count(x => x.Genre == "annotation") + " créées");
                         phase = 43; depuis = DateTime.Now;

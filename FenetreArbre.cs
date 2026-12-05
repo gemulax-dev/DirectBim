@@ -367,6 +367,7 @@ namespace DirectBim
         void DiffuserItem(Item it)
         {
             _sale = true;
+            if (it.Genre == "famille") _sceneSale = true;
             Emettre(new Evenement { Action = "item", Id = it.Id, X = _monPoint.X, Y = _monPoint.Y, Z = _monPoint.Z, Valeur = JsonSerializer.Serialize(it) });
         }
 

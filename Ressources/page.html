@@ -382,6 +382,27 @@ function buildScene(msg) {
         picks.push({ id: o.id, box, decor, parts });
       }
     }
+    if (!done && o.parts && o.parts.length) {
+      // famille : plusieurs boîtes paramétrées autour du point d'insertion
+      const box = new THREE.Box3();
+      const partMs = [];
+      for (const q of o.parts) {
+        const Mq = new THREE.Matrix4().makeScale(Math.max(0.005, q.lx), Math.max(0.005, q.ly), Math.max(0.005, q.lz));
+        Mq.setPosition(o.x + q.x, o.y + q.y, o.z + q.z + q.lz / 2);
+        box.union(unitBox.clone().applyMatrix4(Mq));
+        partMs.push({ M: Mq, col: q.col });
+      }
+      const decor = isDecor(o, box);
+      for (const { M: Mq, col } of partMs) {
+        addBoxes(boxB, decor ? 'd' : 'o', Mq, col);
+        (decor ? edgePartsD : edgeParts).push({ arr: boxEdges, M: Mq });
+        tris += 12;
+      }
+      const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+      const Mu = new THREE.Matrix4().makeScale(Math.max(0.01, size.x), Math.max(0.01, size.y), Math.max(0.01, size.z)); Mu.setPosition(ctr);
+      picks.push({ id: o.id, box, decor, M: Mu });
+      done = true;
+    }
     if (!done) {
       const M = boxMatrix(o, 0, 0, 0);
       const box = unitBox.clone().applyMatrix4(M);
@@ -643,6 +664,7 @@ function traceActif() { if (outil === 'cote' || outil === 'texte') return mode =
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
+  if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
   if (outil === 'texte') { post({ t: 'trace', k: 'texte', ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
   if (!outilA) { outilA = p; info(outil === 'dalle' ? 'Dalle : clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;

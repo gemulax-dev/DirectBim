@@ -139,6 +139,7 @@ namespace DirectBim
 
         void Tracer(string k, double ax, double ay, double bx, double by, double z, string texte = null)
         {
+            if (k.StartsWith("fam:")) { PlacerFamille(k.Substring(4), ax, ay, z); return; }
             if (k == "cote" || k == "texte")
             {
                 if (_ongletActif == null || _ongletActif.Valeur("Type de vue") == "3D") { _etat.Text = "Les annotations se posent dans un plan : ouvre un plan d'abord."; return; }

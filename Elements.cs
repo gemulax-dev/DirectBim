@@ -132,6 +132,13 @@ namespace DirectBim
                         new Def("Commentaire", "Vue", "", null, true),
                         new Def("Commentaire", "Cible", "", null, true)
                     };
+                case "famille":
+                    return new List<Def>
+                    {
+                        new Def("Famille", "Catégorie", "Équipements électriques"),
+                        new Def("Famille", "Paramètres", "L=0.6;H=0.8;P=0.25", null, false, true),
+                        new Def("Famille", "Parties", "0|0|0|L|P|H|#B8C0CC", null, false, true)
+                    };
                 case "annotation":
                     return new List<Def>
                     {
