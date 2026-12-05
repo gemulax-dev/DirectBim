@@ -149,6 +149,9 @@ function updateOrtho() {
   ortho.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(root);
+// capture pour les planches : la zone de dessin prend le format de la vue placée
+window.__capSize = (w, h) => { root.style.inset = 'auto'; root.style.left = '0'; root.style.top = '0'; root.style.width = w + 'px'; root.style.height = h + 'px'; resize(); wake(3000); };
+window.__capReset = () => { root.style.inset = ''; root.style.left = ''; root.style.top = ''; root.style.width = ''; root.style.height = ''; resize(); wake(1500); };
 resize();
 
 // ---------- géométrie exportée de Revit (fichier .dbim.geo, gzip)

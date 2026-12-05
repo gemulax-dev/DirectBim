@@ -113,18 +113,31 @@ namespace DirectBim
         void OuvrirPlanche(Item p) { new FenetrePlanche(this, p) { Owner = this }.Show(); }
 
         /// <summary>Ouvre une vue dans le moteur, attend son rendu, et en rapporte l'image (sans interface).</summary>
-        internal async Task<byte[]> CapturerVue(Item vue, int attenteMs)
+        internal async Task<byte[]> CapturerVue(Item vue, int attenteMs, double format)
         {
             if (_web.CoreWebView2 == null) return null;
+            double ww = Math.Max(200, _web.ActualWidth), wh = Math.Max(200, _web.ActualHeight - 30);
+            double w = ww, h = w / format;
+            if (h > wh) { h = wh; w = h * format; }
+            w = Math.Floor(w); h = Math.Floor(h);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.body.classList.add('cap'); window.__capSize(" + w.ToString("0", Inv) + "," + h.ToString("0", Inv) + ")");
+            await Task.Delay(500);
             OuvrirVue(vue);
-            await _web.CoreWebView2.ExecuteScriptAsync("document.body.classList.add('cap')");
             await Task.Delay(attenteMs);
+            byte[] brut;
             using (var ms = new MemoryStream())
             {
                 await _web.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, ms);
-                await _web.CoreWebView2.ExecuteScriptAsync("document.body.classList.remove('cap')");
-                return ms.ToArray();
+                brut = ms.ToArray();
             }
+            await _web.CoreWebView2.ExecuteScriptAsync("window.__capReset(); document.body.classList.remove('cap')");
+            // on ne garde que la zone de dessin
+            var b = new System.Windows.Media.Imaging.BitmapImage(); b.BeginInit(); b.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; b.StreamSource = new MemoryStream(brut); b.EndInit();
+            double k = b.PixelWidth / ww;
+            int cw = (int)Math.Min(b.PixelWidth, Math.Round(w * k)), ch = (int)Math.Min(b.PixelHeight, Math.Round(h * k));
+            var rogne = new System.Windows.Media.Imaging.CroppedBitmap(b, new Int32Rect(0, 0, Math.Max(1, cw), Math.Max(1, ch)));
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder(); enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rogne));
+            using (var o = new MemoryStream()) { enc.Save(o); return o.ToArray(); }
         }
 
         internal void RevenirVue(Item avant) { ActiverOnglet(avant); }
@@ -180,7 +193,7 @@ namespace DirectBim
                 byte[] png;
                 if (_images.TryGetValue(r.Id, out png)) cadreV.Children.Add(new Image { Source = Charger(png), Stretch = Stretch.Uniform, Margin = new Thickness(0.5) });
                 else cadreV.Children.Add(new TextBlock { Text = v == null ? r.Id : v.Nom, FontSize = 5, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
-                var titre = new TextBlock { Text = v == null ? "" : (v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
+                var titre = new TextBlock { Text = v == null ? "" : TitreVue(v), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
                 cadreV.Children.Add(titre);
                 Canvas.SetLeft(cadreV, r.X - r.L / 2); Canvas.SetTop(cadreV, _fmt[1] - r.Y - r.H / 2);
                 Deplacable(cadreV, r);
@@ -188,6 +201,13 @@ namespace DirectBim
             }
             Cartouche();
             _etat.Text = _fmt[0].ToString("0") + " × " + _fmt[1].ToString("0") + " mm  ·  " + _pl.Count + " vue(s) placée(s)  ·  glisse une vue pour la déplacer, Ctrl + molette pour la redimensionner";
+        }
+
+        static string TitreVue(Item v)
+        {
+            string t = v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom;
+            string e = v.Valeur("Échelle de la vue");
+            return e.Length > 0 && v.Valeur("Type de vue") != "3D" ? t + "   (" + e + ")" : t;
         }
 
         static BitmapSource Charger(byte[] png)
@@ -255,7 +275,7 @@ namespace DirectBim
             {
                 Item v = _f.ItemParId(r.Id); if (v == null) continue;
                 _etat.Text = "Image de « " + v.Nom + " »…";
-                try { byte[] png = await _f.CapturerVue(v, attente); if (png != null && png.Length > 0) _images[r.Id] = png; } catch { }
+                try { byte[] png = await _f.CapturerVue(v, attente, r.L / Math.Max(1, r.H)); if (png != null && png.Length > 0) _images[r.Id] = png; } catch { }
                 Dessiner();
             }
             _f.RevenirVue(avant);
@@ -289,7 +309,7 @@ namespace DirectBim
                     }
                     pdf.Rectangle(x, y, r.L, r.H, 0.35);
                     Item v = _f.ItemParId(r.Id);
-                    if (v != null) pdf.Texte(x + 1.5, y + 1.5, 3.2, v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom);
+                    if (v != null) pdf.Texte(x + 1.5, y + 1.5, 3.2, TitreVue(v));
                 }
                 double cl = 120, ch = 30, cx = _fmt[0] - 5 - cl, cy = 5;
                 pdf.Rectangle(cx, cy, cl, ch, 0.5);
