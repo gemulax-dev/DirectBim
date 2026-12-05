@@ -74,3 +74,6 @@ Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe 
 - **Coupe réglable** : curseur dans la barre de vue du plan, enregistré dans « Hauteur de coupe (m) ».
 - **Paramètres favoris** : étoile à côté de chaque paramètre, épinglés en haut par catégorie d'objet (`%APPDATA%\DirectBIM\favoris.json`).
 - **Dossiers par glisser-déposer** dans le navigateur (vues, listes, planches…), menu « Ranger dans un nouveau dossier… ».
+
+## Moteur de dessin 2D (page.html)
+`prims2d()` produit une seule liste de primitives (polygones murs/sols/dessous, traits à plume en mm papier, hachures en traits, textes) pour le plan. `drawPlan2D()` les dessine à l'écran (largeur = plume × dénominateur d'échelle) ; `window.__vecteur()` les exporte en JSON avec le rectangle de monde visible, et `FenetrePlanche.DessinerVecteur` (Planches.cs) les écrit en vectoriel dans le PDF par-dessus l'image. Limite : la géométrie importée reste en image.
