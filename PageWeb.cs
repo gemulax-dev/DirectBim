@@ -23,6 +23,7 @@ namespace DirectBim
   #lblCut { display: none; }
   body.plan #lblCut { display: inline; }
   #rngCut { width: 110px; vertical-align: middle; }
+  body.cap #vcb, body.cap #info, body.cap #curs, body.cap #pins { display: none !important; }
   .cur { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   .cur .lab { position: absolute; left: 12px; top: 18px; color: #fff; font-size: 12px; font-weight: 600; padding: 1px 8px 2px; border-radius: 10px; white-space: nowrap; }
@@ -816,6 +817,7 @@ function enterPlan(m) {
     document.getElementById('vname').textContent = (m.nom || 'Coupe') + '  ·  coupe';
     fitPlan();
     const nb = picks.filter(p => !p.decor && secVis(p.box)).length;
+    window.__diagSec = nb + ' objet(s) dans la coupe sur ' + picks.filter(p => !p.decor).length;
     info(nb ? nb + ' objet(s) dans la coupe' : 'Aucun objet dans cette coupe.');
     return;
   }

@@ -436,12 +436,20 @@ namespace DirectBim
             return it != null && it.Genre == "vue" && cible != null && cible.Genre == "planche" ? cible : null;
         }
 
+        List<Placement> PlacementsAvec(Item planche, Item vue)
+        {
+            var l = Placements(planche);
+            if (!l.Any(r => r.Id == vue.Id)) { planche.Params["Vues placées"] = planche.Valeur("Vues placées") + (planche.Valeur("Vues placées").Length > 0 ? ", " : "") + vue.Nom; l = Placements(planche); }
+            return l;
+        }
+
         void PlacerSurPlanche(Item vue, Item planche)
         {
             var noms = planche.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList();
             if (noms.Contains(vue.Nom)) { _etat.Text = "« " + vue.Nom + " » est déjà sur la planche « " + planche.Nom + " »."; return; }
             noms.Add(vue.Nom);
             planche.Params["Vues placées"] = string.Join(", ", noms);
+            planche.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] = string.Join(";", PlacementsAvec(planche, vue).Select(r => r.Id + "|" + r.X.ToString("0.#", Inv) + "|" + r.Y.ToString("0.#", Inv) + "|" + r.L.ToString("0.#", Inv) + "|" + r.H.ToString("0.#", Inv)));
             planche.Params["Modifié par"] = _moi.Pseudo;
             DiffuserItem(planche); RemplirArbre(); MajChamps();
             _etat.Text = "« " + vue.Nom + " » placée sur la planche « " + planche.Nom + " ».";

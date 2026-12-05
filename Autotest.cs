@@ -25,7 +25,7 @@ namespace DirectBim
                 try
                 {
                     double sec = (DateTime.Now - depuis).TotalSeconds;
-                    if ((DateTime.Now - debut).TotalSeconds > 420) { note("DELAI DEPASSE"); Fin(t); return; }
+                    if ((DateTime.Now - debut).TotalSeconds > 600) { note("DELAI DEPASSE"); Fin(t); return; }
                     if (phase == 0 && _pret)
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -132,11 +132,11 @@ namespace DirectBim
                     else if (phase == 16 && sec > 3) { marque("8-dossiers"); phase = 17; depuis = DateTime.Now; }
                     else if (phase == 17 && sec > 3)
                     {
-                        Item cp = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Nom == "TEL-D-ELV-Sud-0100") ?? _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Élévation");
+                        Item cp = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Nom == "TEL-E-CPE-LocalCFAP-0100") ?? _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Élévation");
                         if (cp != null) { OuvrirItem(cp); note("coupe ouverte : " + cp.Nom); } else note("aucune élévation dans le projet");
                         phase = 18; depuis = DateTime.Now;
                     }
-                    else if (phase == 18 && sec > 8) { marque("9-elevation"); phase = 19; depuis = DateTime.Now; }
+                    else if (phase == 18 && sec > 8) { _web.CoreWebView2.ExecuteScriptAsync("window.__diagSec").ContinueWith(r => note("diag coupe : " + r.Result)); marque("9-elevation"); phase = 19; depuis = DateTime.Now; }
                     else if (phase == 19 && sec > 2)
                     {
                         // coupe de contrôle bâtie sur les objets réels : elle doit montrer de la géométrie
@@ -152,7 +152,16 @@ namespace DirectBim
                         phase = 20; depuis = DateTime.Now;
                     }
                     else if (phase == 20 && sec > 8) { marque("10-coupe-controle"); phase = 21; depuis = DateTime.Now; }
-                    else if (phase == 21 && sec > 2) { note("FIN OK"); Fin(t); }
+                    else if (phase == 21 && sec > 2)
+                    {
+                        Item pl = _projet.Items.FirstOrDefault(x => x.Genre == "planche" && x.Nom.StartsWith("T6-1180103") && x.Nom.Contains("48001"));
+                        if (pl == null) pl = _projet.Items.FirstOrDefault(x => x.Genre == "planche" && x.Valeur("Vues placées").Length > 0);
+                        FenetrePlanche.DossierTest = sortie;
+                        if (pl != null) { OuvrirPlanche(pl); note("planche ouverte : " + pl.Nom + " | " + pl.Valeur("Vues placées (id|x|y|largeur|hauteur en mm)")); } else note("aucune planche avec des vues");
+                        phase = 22; depuis = DateTime.Now;
+                    }
+                    else if (phase == 22 && sec > 40) { marque("11-planche"); note("PDF : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 23; depuis = DateTime.Now; }
+                    else if (phase == 23 && sec > 3) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

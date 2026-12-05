@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+
+namespace DirectBim
+{
+    /// <summary>Une vue posée sur une planche : centre (x, y) en mm depuis le coin bas-gauche, taille en mm.</summary>
+    public class Placement { public string Id; public double X, Y, L, H; }
+
+    public partial class Fenetre
+    {
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        const string ClePlacements = "Vues placées (id|x|y|largeur|hauteur en mm)";
+
+        /// <summary>Dimensions de la feuille en mm (paysage).</summary>
+        static double[] FormatPlanche(Item p)
+        {
+            string f = p.Valeur("Format (mm)", "");
+            var m = System.Text.RegularExpressions.Regex.Match(f, @"^\s*([\d.,]+)\s*[x×]\s*([\d.,]+)\s*$");
+            if (m.Success) { double a = P(m.Groups[1].Value), b = P(m.Groups[2].Value); if (a > 50 && b > 50) return new[] { Math.Max(a, b), Math.Min(a, b) }; }
+            switch ((p.Valeur("Format", "A3") ?? "A3").Trim().ToUpperInvariant())
+            {
+                case "A0": return new[] { 1189.0, 841.0 };
+                case "A1": return new[] { 841.0, 594.0 };
+                case "A2": return new[] { 594.0, 420.0 };
+                case "A4": return new[] { 297.0, 210.0 };
+                default: return new[] { 420.0, 297.0 };
+            }
+        }
+
+        /// <summary>Vues placées d'une planche. Celles qui sortent de la feuille ou qui n'ont pas de position sont rangées en grille.</summary>
+        List<Placement> Placements(Item p)
+        {
+            double[] f = FormatPlanche(p);
+            var res = new List<Placement>();
+            foreach (string e in p.Valeur(ClePlacements).Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] c = e.Trim().Split('|');
+                if (c.Length < 5 || !_projet.Items.Any(x => x.Genre == "vue" && x.Id == c[0])) continue;
+                res.Add(new Placement { Id = c[0], X = P(c[1]), Y = P(c[2]), L = P(c[3]), H = P(c[4]) });
+            }
+            foreach (string nom in p.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
+            {
+                Item v = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Nom == nom);
+                if (v != null && !res.Any(r => r.Id == v.Id)) res.Add(new Placement { Id = v.Id, X = -1e9, Y = -1e9, L = 0, H = 0 });
+            }
+            // positions venant d'un autre repère (import) : on recentre et réduit l'ensemble pour qu'il tienne sur la feuille
+            var posees = res.Where(r => r.L > 5 && r.H > 5).ToList();
+            if (posees.Count > 0 && posees.Any(r => r.X - r.L / 2 < -1 || r.X + r.L / 2 > f[0] + 1 || r.Y - r.H / 2 < -1 || r.Y + r.H / 2 > f[1] + 1))
+            {
+                double x0 = posees.Min(r => r.X - r.L / 2), x1 = posees.Max(r => r.X + r.L / 2), y0 = posees.Min(r => r.Y - r.H / 2), y1 = posees.Max(r => r.Y + r.H / 2);
+                double k = Math.Min(1.0, Math.Min((f[0] - 30) / (x1 - x0), (f[1] - 50) / (y1 - y0)));
+                double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+                foreach (Placement r in posees) { r.X = f[0] / 2 + (r.X - cx) * k; r.Y = (f[1] + 25) / 2 + (r.Y - cy) * k; r.L *= k; r.H *= k; }
+            }
+            // rangement automatique de ce qui n'a pas de position
+            int n = 0;
+            foreach (Placement r in res)
+            {
+                bool dedans = r.L > 5 && r.H > 5 && r.X - r.L / 2 >= -1 && r.X + r.L / 2 <= f[0] + 1 && r.Y - r.H / 2 >= -1 && r.Y + r.H / 2 <= f[1] + 1;
+                if (dedans) continue;
+                double l = Math.Min(f[0] * 0.44, 200), h = Math.Min(f[1] * 0.42, 140);
+                int col = n % 2, lig = n / 2; n++;
+                r.L = l; r.H = h;
+                r.X = 15 + l / 2 + col * (l + 10);
+                r.Y = f[1] - 15 - h / 2 - lig * (h + 10);
+            }
+            return res;
+        }
+
+        void SauverPlacements(Item p, List<Placement> l)
+        {
+            p.Params[ClePlacements] = string.Join(";", l.Select(r => r.Id + "|" + r.X.ToString("0.#", Inv) + "|" + r.Y.ToString("0.#", Inv) + "|" + r.L.ToString("0.#", Inv) + "|" + r.H.ToString("0.#", Inv)));
+            p.Params["Modifié par"] = _moi.Pseudo;
+            DiffuserItem(p);
+        }
+
+        void OuvrirPlanche(Item p) { new FenetrePlanche(this, p) { Owner = this }.Show(); }
+
+        /// <summary>Ouvre une vue dans le moteur, attend son rendu, et en rapporte l'image (sans interface).</summary>
+        internal async Task<byte[]> CapturerVue(Item vue, int attenteMs)
+        {
+            if (_web.CoreWebView2 == null) return null;
+            OuvrirVue(vue);
+            await _web.CoreWebView2.ExecuteScriptAsync("document.body.classList.add('cap')");
+            await Task.Delay(attenteMs);
+            using (var ms = new MemoryStream())
+            {
+                await _web.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, ms);
+                await _web.CoreWebView2.ExecuteScriptAsync("document.body.classList.remove('cap')");
+                return ms.ToArray();
+            }
+        }
+
+        internal void RevenirVue(Item avant) { ActiverOnglet(avant); }
+        internal Item VueActive() { return _ongletActif; }
+        internal Item ItemParId(string id) { return _projet.Items.FirstOrDefault(x => x.Id == id); }
+        internal List<Placement> PlacementsDe(Item p) { return Placements(p); }
+        internal void EnregistrerPlacements(Item p, List<Placement> l) { SauverPlacements(p, l); }
+        internal double[] FormatDe(Item p) { return FormatPlanche(p); }
+    }
+
+    /// <summary>La feuille : format, cartouche, vues placées que l'on déplace à la souris ; export PDF.</summary>
+    public class FenetrePlanche : Window
+    {
+        readonly Fenetre _f; readonly Item _p;
+        readonly Canvas _feuille = new Canvas();
+        readonly TextBlock _etat = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x8D)), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        List<Placement> _pl; double[] _fmt;
+        readonly Dictionary<string, byte[]> _images = new Dictionary<string, byte[]>();
+        static readonly Brush Rec = new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20));
+        public static string DossierTest;
+
+        public FenetrePlanche(Fenetre f, Item p)
+        {
+            _f = f; _p = p;
+            Title = "Planche : " + p.Nom; Width = 1100; Height = 760; Background = new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6));
+            var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8) };
+            var bAct = new Button { Content = "Actualiser les images", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
+            var bPdf = new Button { Content = "Exporter en PDF", Padding = new Thickness(10, 3, 10, 3) };
+            bAct.Click += async (s, e) => await Actualiser();
+            bPdf.Click += (s, e) => ExporterPdf(null);
+            bar.Children.Add(bAct); bar.Children.Add(bPdf); bar.Children.Add(_etat);
+            var vb = new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(12), Child = _feuille };
+            var dock = new DockPanel();
+            DockPanel.SetDock(bar, Dock.Top); dock.Children.Add(bar); dock.Children.Add(vb);
+            Content = dock;
+            Dessiner();
+            Loaded += async (s, e) => await Actualiser();
+        }
+
+        void Dessiner()
+        {
+            _fmt = _f.FormatDe(_p); _pl = _f.PlacementsDe(_p);
+            _feuille.Children.Clear();
+            _feuille.Width = _fmt[0]; _feuille.Height = _fmt[1];
+            _feuille.Background = Brushes.White;
+            var cadre = new Rectangle { Width = _fmt[0] - 10, Height = _fmt[1] - 10, Stroke = Brushes.Black, StrokeThickness = 0.5 };
+            Canvas.SetLeft(cadre, 5); Canvas.SetTop(cadre, 5); _feuille.Children.Add(cadre);
+            foreach (Placement r in _pl)
+            {
+                Item v = _f.ItemParId(r.Id);
+                var cadreV = new Grid { Width = r.L, Height = r.H, Background = Brushes.White, Cursor = Cursors.SizeAll, Tag = r };
+                cadreV.Children.Add(new Rectangle { Stroke = Brushes.Black, StrokeThickness = 0.35 });
+                byte[] png;
+                if (_images.TryGetValue(r.Id, out png)) cadreV.Children.Add(new Image { Source = Charger(png), Stretch = Stretch.Uniform, Margin = new Thickness(0.5) });
+                else cadreV.Children.Add(new TextBlock { Text = v == null ? r.Id : v.Nom, FontSize = 5, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
+                var titre = new TextBlock { Text = v == null ? "" : (v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
+                cadreV.Children.Add(titre);
+                Canvas.SetLeft(cadreV, r.X - r.L / 2); Canvas.SetTop(cadreV, _fmt[1] - r.Y - r.H / 2);
+                Deplacable(cadreV, r);
+                _feuille.Children.Add(cadreV);
+            }
+            Cartouche();
+            _etat.Text = _fmt[0].ToString("0") + " × " + _fmt[1].ToString("0") + " mm  ·  " + _pl.Count + " vue(s) placée(s)  ·  glisse une vue pour la déplacer, Ctrl + molette pour la redimensionner";
+        }
+
+        static BitmapSource Charger(byte[] png)
+        {
+            var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = new MemoryStream(png); b.EndInit(); b.Freeze(); return b;
+        }
+
+        List<string[]> LignesCartouche()
+        {
+            Func<string, string> v = k => _p.Valeur(k, "");
+            return new List<string[]>
+            {
+                new[] { "Planche", _p.Nom }, new[] { "Numéro", v("Numéro") + (v("Indice").Length > 0 ? "  ·  indice " + v("Indice") : "") },
+                new[] { "Statut", v("Statut") }, new[] { "Émetteur", v("Émetteur") }, new[] { "Date", v("Date").Length > 0 ? v("Date") : DateTime.Now.ToString("dd/MM/yyyy") }
+            };
+        }
+
+        void Cartouche()
+        {
+            double l = 120, h = 30, x = _fmt[0] - 5 - l, y = _fmt[1] - 5 - h;
+            var r = new Rectangle { Width = l, Height = h, Stroke = Brushes.Black, StrokeThickness = 0.5, Fill = Brushes.White };
+            Canvas.SetLeft(r, x); Canvas.SetTop(r, y); _feuille.Children.Add(r);
+            var trait = new Rectangle { Width = l, Height = 1.2, Fill = Rec };
+            Canvas.SetLeft(trait, x); Canvas.SetTop(trait, y); _feuille.Children.Add(trait);
+            double yy = y + 3;
+            foreach (string[] c in LignesCartouche())
+            {
+                var t = new TextBlock { Text = c[0] + " : " + c[1], FontSize = 3.6, Foreground = Brushes.Black };
+                Canvas.SetLeft(t, x + 3); Canvas.SetTop(t, yy); _feuille.Children.Add(t); yy += 5.2;
+            }
+        }
+
+        void Deplacable(Grid g, Placement r)
+        {
+            Point? depart = null; double l0 = 0, t0 = 0;
+            g.MouseLeftButtonDown += (s, e) => { depart = e.GetPosition(_feuille); l0 = Canvas.GetLeft(g); t0 = Canvas.GetTop(g); g.CaptureMouse(); e.Handled = true; };
+            g.MouseMove += (s, e) =>
+            {
+                if (depart == null) return;
+                Point p = e.GetPosition(_feuille);
+                Canvas.SetLeft(g, Math.Max(0, Math.Min(_fmt[0] - r.L, l0 + p.X - depart.Value.X)));
+                Canvas.SetTop(g, Math.Max(0, Math.Min(_fmt[1] - r.H, t0 + p.Y - depart.Value.Y)));
+            };
+            g.MouseLeftButtonUp += (s, e) =>
+            {
+                if (depart == null) return;
+                depart = null; g.ReleaseMouseCapture();
+                r.X = Canvas.GetLeft(g) + r.L / 2; r.Y = _fmt[1] - Canvas.GetTop(g) - r.H / 2;
+                _f.EnregistrerPlacements(_p, _pl);
+            };
+            g.MouseWheel += (s, e) =>
+            {
+                if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+                double k = e.Delta > 0 ? 1.06 : 1 / 1.06;
+                r.L = Math.Max(30, Math.Min(_fmt[0] - 10, r.L * k)); r.H = Math.Max(20, Math.Min(_fmt[1] - 10, r.H * k));
+                _f.EnregistrerPlacements(_p, _pl); Dessiner(); e.Handled = true;
+            };
+        }
+
+        public async Task Actualiser()
+        {
+            Item avant = _f.VueActive();
+            int attente = DossierTest != null ? 4500 : 1600;
+            foreach (Placement r in _pl.ToList())
+            {
+                Item v = _f.ItemParId(r.Id); if (v == null) continue;
+                _etat.Text = "Image de « " + v.Nom + " »…";
+                try { byte[] png = await _f.CapturerVue(v, attente); if (png != null && png.Length > 0) _images[r.Id] = png; } catch { }
+                Dessiner();
+            }
+            _f.RevenirVue(avant);
+            _etat.Text = _pl.Count + " vue(s) à jour";
+            if (DossierTest != null) ExporterPdf(System.IO.Path.Combine(DossierTest, "planche-test.pdf"));
+        }
+
+        void ExporterPdf(string chemin)
+        {
+            if (chemin == null)
+            {
+                var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _p.Nom.Replace(':', '-').Replace('/', '-') + ".pdf" };
+                if (d.ShowDialog() != true) return;
+                chemin = d.FileName;
+            }
+            try
+            {
+                var pdf = new PdfMini(_fmt[0], _fmt[1]);
+                pdf.Rectangle(5, 5, _fmt[0] - 10, _fmt[1] - 10, 0.5);
+                foreach (Placement r in _pl)
+                {
+                    double x = r.X - r.L / 2, y = r.Y - r.H / 2;
+                    byte[] png;
+                    if (_images.TryGetValue(r.Id, out png))
+                    {
+                        var bi = Charger(png);
+                        var enc = new JpegBitmapEncoder { QualityLevel = 92 }; enc.Frames.Add(BitmapFrame.Create(bi));
+                        byte[] jpg; using (var ms = new MemoryStream()) { enc.Save(ms); jpg = ms.ToArray(); }
+                        double k = Math.Min((r.L - 1) / bi.PixelWidth, (r.H - 1) / bi.PixelHeight), w = bi.PixelWidth * k, h = bi.PixelHeight * k;
+                        pdf.Image(jpg, bi.PixelWidth, bi.PixelHeight, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h);
+                    }
+                    pdf.Rectangle(x, y, r.L, r.H, 0.35);
+                    Item v = _f.ItemParId(r.Id);
+                    if (v != null) pdf.Texte(x + 1.5, y + 1.5, 3.2, v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom);
+                }
+                double cl = 120, ch = 30, cx = _fmt[0] - 5 - cl, cy = 5;
+                pdf.Rectangle(cx, cy, cl, ch, 0.5);
+                double ty = cy + ch - 6;
+                foreach (string[] c in LignesCartouche()) { pdf.Texte(cx + 3, ty, 3.4, c[0] + " : " + c[1]); ty -= 5.2; }
+                File.WriteAllBytes(chemin, pdf.Octets());
+                _etat.Text = "PDF écrit : " + chemin;
+            }
+            catch (Exception ex) { _etat.Text = "Export PDF impossible : " + ex.Message; }
+        }
+    }
+
+    /// <summary>Écrivain PDF minimal (une page, images JPEG, rectangles, texte) : aucune dépendance.</summary>
+    public class PdfMini
+    {
+        readonly double _l, _h; readonly StringBuilder _c = new StringBuilder();
+        readonly List<byte[]> _imgs = new List<byte[]>(); readonly List<int[]> _dims = new List<int[]>();
+        const double MM = 72.0 / 25.4;
+        public PdfMini(double lmm, double hmm) { _l = lmm * MM; _h = hmm * MM; }
+        static string N(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+        public void Rectangle(double x, double y, double l, double h, double ep) { _c.Append(N(ep * MM) + " w " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re S\n"); }
+        public void Image(byte[] jpg, int pw, int ph, double x, double y, double l, double h)
+        {
+            _imgs.Add(jpg); _dims.Add(new[] { pw, ph });
+            _c.Append("q " + N(l * MM) + " 0 0 " + N(h * MM) + " " + N(x * MM) + " " + N(y * MM) + " cm /Im" + _imgs.Count + " Do Q\n");
+        }
+        public void Texte(double x, double y, double corps, string t)
+        {
+            var sb = new StringBuilder();
+            foreach (char ch in t ?? "") { if (ch == '(' || ch == ')' || ch == '\\') sb.Append('\\'); sb.Append(ch > 255 ? '?' : ch); }
+            _c.Append("BT /F1 " + N(corps * MM) + " Tf " + N(x * MM) + " " + N(y * MM) + " Td (" + sb + ") Tj ET\n");
+        }
+        public byte[] Octets()
+        {
+            var latin = Encoding.GetEncoding("iso-8859-1");
+            var ms = new MemoryStream(); var offs = new List<long>();
+            Action<string> e = s => { var b = latin.GetBytes(s); ms.Write(b, 0, b.Length); };
+            Action<int> debut = n => { offs.Add(ms.Position); e(n + " 0 obj\n"); };
+            e("%PDF-1.4\n");
+            int nIm = _imgs.Count;
+            string xobj = string.Join(" ", Enumerable.Range(1, nIm).Select(i => "/Im" + i + " " + (5 + i) + " 0 R"));
+            debut(1); e("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+            debut(2); e("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+            debut(3); e("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + N(_l) + " " + N(_h) + "] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /XObject << " + xobj + " >> >> >>\nendobj\n");
+            byte[] flux = latin.GetBytes(_c.ToString());
+            debut(4); e("<< /Length " + flux.Length + " >>\nstream\n"); ms.Write(flux, 0, flux.Length); e("\nendstream\nendobj\n");
+            debut(5); e("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
+            for (int i = 0; i < nIm; i++)
+            {
+                debut(6 + i);
+                e("<< /Type /XObject /Subtype /Image /Width " + _dims[i][0] + " /Height " + _dims[i][1] + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + _imgs[i].Length + " >>\nstream\n");
+                ms.Write(_imgs[i], 0, _imgs[i].Length); e("\nendstream\nendobj\n");
+            }
+            long xref = ms.Position; int total = 6 + nIm;
+            e("xref\n0 " + total + "\n0000000000 65535 f \n");
+            foreach (long o in offs) e(o.ToString("0000000000") + " 00000 n \n");
+            e("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+            return ms.ToArray();
+        }
+    }
+}

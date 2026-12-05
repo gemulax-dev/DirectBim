@@ -385,6 +385,7 @@ namespace DirectBim
         {
             if (it.Genre == "vue") OuvrirVue(it);
             else if (it.Genre == "liste") new FenetreListe(_projet, it) { Owner = this }.Show();
+            else if (it.Genre == "planche") OuvrirPlanche(it);
             else if (it.Genre == "lien") ReconstruireLiens();
         }
 
