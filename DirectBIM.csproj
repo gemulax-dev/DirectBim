@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <EmbeddedResource Include="Ressources\icone.png" LogicalName="icone.png" />
+    <EmbeddedResource Include="Ressources\page.html" LogicalName="page.html" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />

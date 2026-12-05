@@ -44,3 +44,4 @@ Projet unique `DirectBIM.csproj` (WPF, net10.0-windows), pas de solution ni de p
 - **Planches** (`Planches.cs`) : `FenetrePlanche` (format, cartouche, vues placées) et `PdfMini`, écrivain PDF maison sans dépendance.
 - **Extensions** (`Extensions.cs`) : DLL implémentant `IExtension`, chargées depuis `%LOCALAPPDATA%\DirectBIM\extensions`.
 - Seule dépendance NuGet : `Microsoft.Web.WebView2`. Erreurs journalisées dans `%APPDATA%\DirectBIM\erreur.txt`.
+- Le code de la page 3D est dans Ressources/page.html : lancer tools/verifier-js.sh (syntaxe JS) avant la CI.
