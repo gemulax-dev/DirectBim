@@ -12,6 +12,7 @@ Revit et ExecuteBim ne sont qu'un PONT TEMPORAIRE pour récupérer des maquettes
 planches + export PDF, coupes (tracées dans DirectBIM), modélisation, nomenclatures, IFC ; domaine électrique d'abord ; l'objectif reste « tout Revit ».
 
 ## Règles de travail
+- **Autonomie** : sur DirectBIM, Claude travaille seul ; l'utilisateur observe. Corriger soi-même les incohérences, compiler, lancer l'autotest, faire les commits et pousser sans demander. Ne demander l'avis de l'utilisateur que pour un vrai choix de direction du logiciel ou une action irréversible (ex. réécrire l'historique, `push --force` sur `main`, supprimer des données de l'utilisateur).
 - Avant chaque tâche : se demander « est-ce que ça rapproche DirectBIM de remplacer Revit ? » Sinon, s'arrêter.
 - Se recadrer seul : ne jamais attendre que l'utilisateur ait à reprendre.
 - Détecter soi-même les erreurs : compiler (SDK dotnet, -p:EnableWindowsTargeting=true) et tester via la CI Windows (branche ci, résultats sur ci-resultats) avant toute livraison ; regarder les captures. Ne pas demander à l'utilisateur de tester ce qui peut être testé ici.
@@ -31,6 +32,7 @@ Projet unique `DirectBIM.csproj` (WPF, net10.0-windows), pas de solution ni de p
 - Autotest (le seul « test ») : `DirectBIM.exe --test <projet.dbim> <dossier-sortie>`, ex. `out\DirectBIM.exe --test tests\real.dbim result`. Pas d'écran des profils ; écrit `etape-*.txt` à chaque étape, `rapport.txt` (temps, blocages, PDF de planche) et `erreurs.txt` (exceptions non gérées), puis se ferme. Les étapes sont une machine à états dans `Autotest.cs` : y ajouter une étape pour toute nouvelle fonction à vérifier.
 - CI Windows : pousser sur la branche `ci` (workflow `.github/workflows/fenetre.yml`, maquette `tests/real.dbim[.geo]`) ; captures + rapport renvoyés sur `ci-resultats` (`git fetch origin ci-resultats`). Authentification par Git Credential Manager, sans jeton.
 - `tools/verifier.sh` + `tools/test_page.py` : vérification de la page three.js dans Chrome headless (environnement Linux, chemins `/opt/dotnet`, `/tmp/...`).
+- Identité Git du dépôt (config locale) : `gemulax-dev` / adresse noreply GitHub ; ne pas la remplacer par l'adresse e-mail personnelle.
 - Sur ce poste Windows, si `git` n'est pas reconnu (PATH pas encore rechargé), utiliser `& "C:\Program Files\Git\cmd\git.exe"`.
 
 ## Architecture (vue d'ensemble)
