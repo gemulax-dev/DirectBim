@@ -15,7 +15,7 @@ namespace DirectBim
     {
         // charte graphique DirectBIM
         static readonly Brush Noir = new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x0D));
-        static readonly Brush Gris = new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x8D));
+        static readonly Brush Gris = new SolidColorBrush(Color.FromRgb(0xCF, 0xCF, 0xD4));   // gris technique clair
         static readonly Brush Rouge = new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20));
         const double HauteurBarre = 44;
         Border _habillage;
@@ -33,7 +33,7 @@ namespace DirectBim
 
         Button BoutonFenetre(string glyphe, Brush survol, RoutedEventHandler clic)
         {
-            var t = new TextBlock { Text = glyphe, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 10, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var t = new TextBlock { Text = glyphe, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 10, Foreground = Noir, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var fond = new Border { Background = Brushes.Transparent, Width = 46, Child = t };
             var b = new Button { Content = fond, Template = null, Cursor = Cursors.Arrow, Focusable = false };
             b.Template = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) };
@@ -67,7 +67,7 @@ namespace DirectBim
             titre.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Title") { Source = this });
             Grid.SetColumn(titre, 1); barre.Children.Add(titre);
 
-            var survolGris = new SolidColorBrush(Color.FromRgb(0x6E, 0x6E, 0x76));
+            var survolGris = new SolidColorBrush(Color.FromRgb(0xB8, 0xB8, 0xBF));
             var boutons = new StackPanel { Orientation = Orientation.Horizontal };
             var btnMax = BoutonFenetre("", survolGris, (s, e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
             boutons.Children.Add(BoutonFenetre("", survolGris, (s, e) => WindowState = WindowState.Minimized));
