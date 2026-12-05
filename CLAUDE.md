@@ -17,7 +17,7 @@ planches + export PDF, coupes (tracées dans DirectBIM), modélisation, nomencla
 - Se recadrer seul : ne jamais attendre que l'utilisateur ait à reprendre.
 - Détecter soi-même les erreurs : compiler (SDK dotnet, -p:EnableWindowsTargeting=true) et tester via la CI Windows (branche ci, résultats sur ci-resultats) avant toute livraison ; regarder les captures. Ne pas demander à l'utilisateur de tester ce qui peut être testé ici.
 - Garder les choses simples, sobres, minimalistes. Charte : Noir #0B0B0D, Rouge REC #F00020, Blanc #FFFFFF, Gris technique #85858D, gris clair #DDE1E6 (en-têtes).
-- Fin de chaque message : « Ce qu'il me manque » (besoins). Ne PAS proposer la suite sauf demande explicite.
+- Fin de chaque message : « Ce qu'il me manque » (besoins) puis le pourcentage de suivi du projet (tableau de `AVANCEMENT.md`, à mettre à jour à chaque livraison). Ne PAS proposer la suite sauf demande explicite.
 - Sécurité : l'authentification GitHub passe par Git Credential Manager (`credential.helper=manager`, déjà connecté au compte sur ce PC) : aucun jeton à demander. Ne jamais écrire de jeton dans un fichier, le dépôt, git config ou la mémoire.
 
 ## Documents à lire
@@ -45,3 +45,5 @@ Projet unique `DirectBIM.csproj` (WPF, net10.0-windows), pas de solution ni de p
 - **Extensions** (`Extensions.cs`) : DLL implémentant `IExtension`, chargées depuis `%LOCALAPPDATA%\DirectBIM\extensions`.
 - Seule dépendance NuGet : `Microsoft.Web.WebView2`. Erreurs journalisées dans `%APPDATA%\DirectBIM\erreur.txt`.
 - Le code de la page 3D est dans Ressources/page.html : lancer tools/verifier-js.sh (syntaxe JS) avant la CI.
+
+- Avant la CI : `sh tools/verifier-js.sh` (syntaxe JS de la page 3D + numéros de phase uniques dans Autotest.cs).

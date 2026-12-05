@@ -9,3 +9,4 @@ if not m: print('aucun script module trouvé'); sys.exit(1)
 open('/tmp/page-module.mjs','w',encoding='utf-8').write(m[-1])
 PY
 node --check /tmp/page-module.mjs && echo "JS : syntaxe OK"
+python3 tools/verifier-autotest.py

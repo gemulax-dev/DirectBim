@@ -1,0 +1,22 @@
+# Avancement de DirectBIM par rapport à Revit
+
+Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À mettre à jour à chaque livraison ; le total est la moyenne simple.
+
+| Domaine | Avancement |
+|---|---|
+| Visualisation 3D et navigation | 70 % |
+| Import d'une maquette Revit | 60 % |
+| Équipe en direct (Liveswarm), en local seulement | 50 % |
+| Interface et vocabulaire personnalisables | 50 % |
+| Nomenclatures | 40 % |
+| Plans (dessin 2D : poché, hachures) | 40 % |
+| Planches et export PDF | 40 % |
+| Coupes et élévations | 35 % |
+| Modélisation (murs, dalles, chemins de câbles) | 18 % |
+| Familles | 5 % |
+| Annotations (cotes, étiquettes, textes) | 0 % |
+| IFC | 0 % |
+| **Total** | **≈ 29 %** |
+
+## Historique
+- 2026-12-05 : planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.
