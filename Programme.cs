@@ -6,9 +6,14 @@ namespace DirectBim
 {
     public static class Programme
     {
+        [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+
         [STAThread]
         public static void Main(string[] args)
         {
+            // identité propre dans la barre des tâches : ne se range plus sous l'ancien bouton épinglé (ancien logo)
+            try { SetCurrentProcessExplicitAppUserModelID("DirectBIM.Logiciel.2"); } catch { }
             bool test = args.Length >= 3 && args[0] == "--test";
             try
             {
