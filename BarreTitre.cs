@@ -13,8 +13,10 @@ namespace DirectBim
     /// <summary>Barre de titre aux couleurs de DirectBIM (noir, rouge, blanc). Le reste de la fenêtre reste blanc.</summary>
     public partial class Fenetre
     {
-        static readonly Brush Noir = new SolidColorBrush(Color.FromRgb(0x0A, 0x0A, 0x0A));
-        static readonly Brush Rouge = new SolidColorBrush(Color.FromRgb(0xE3, 0x06, 0x13));
+        // charte graphique DirectBIM
+        static readonly Brush Noir = new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x0D));
+        static readonly Brush Gris = new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x8D));
+        static readonly Brush Rouge = new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20));
         const double HauteurBarre = 44;
         Border _habillage;
 
@@ -61,11 +63,11 @@ namespace DirectBim
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 Grid.SetColumn(img, 0); barre.Children.Add(img);
             }
-            var titre = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(0xB5, 0xB5, 0xB5)), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            var titre = new TextBlock { Foreground = Noir, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             titre.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Title") { Source = this });
             Grid.SetColumn(titre, 1); barre.Children.Add(titre);
 
-            var survolGris = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x2A));
+            var survolGris = new SolidColorBrush(Color.FromRgb(0x6E, 0x6E, 0x76));
             var boutons = new StackPanel { Orientation = Orientation.Horizontal };
             var btnMax = BoutonFenetre("", survolGris, (s, e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
             boutons.Children.Add(BoutonFenetre("", survolGris, (s, e) => WindowState = WindowState.Minimized));
@@ -83,7 +85,7 @@ namespace DirectBim
 
             StateChanged += majEtat;
             Loaded += (s, e) => majEtat(s, e);
-            var fond = new Border { Background = Noir, Child = barre, BorderBrush = Rouge, BorderThickness = new Thickness(0, 0, 0, 2) };
+            var fond = new Border { Background = Gris, Child = barre, BorderBrush = Rouge, BorderThickness = new Thickness(0, 0, 0, 2) };
             return fond;
         }
     }
