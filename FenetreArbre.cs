@@ -455,6 +455,7 @@ namespace DirectBim
         string Val(Objet o, string col)
         {
             string c = col.Trim();
+            string pv; if (o.Params.TryGetValue(c, out pv) && c != "Nom") return pv;   // paramètres Revit en priorité (Famille, Type, Niveau, Phase…)
             Func<double, string> f = v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             switch (c)
             {
@@ -472,11 +473,48 @@ namespace DirectBim
             return o.Params.TryGetValue(c, out v2) ? v2 : "";
         }
 
+        static bool FiltreOk(string v, string op, string cible)
+        {
+            var cmp = StringComparison.CurrentCultureIgnoreCase;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            double a = 0, b = 0;
+            bool num = double.TryParse((v ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, ci, out a)
+                    && double.TryParse((cible ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, ci, out b);
+            switch (op)
+            {
+                case "Equal": return string.Equals(v, cible, cmp);
+                case "NotEqual": return !string.Equals(v, cible, cmp);
+                case "Contains": return (v ?? "").IndexOf(cible, cmp) >= 0;
+                case "NotContains": return (v ?? "").IndexOf(cible, cmp) < 0;
+                case "BeginsWith": return (v ?? "").StartsWith(cible, cmp);
+                case "NotBeginsWith": return !(v ?? "").StartsWith(cible, cmp);
+                case "EndsWith": return (v ?? "").EndsWith(cible, cmp);
+                case "NotEndsWith": return !(v ?? "").EndsWith(cible, cmp);
+                case "HasValue": return !string.IsNullOrEmpty(v);
+                case "HasNoValue": return string.IsNullOrEmpty(v);
+                case "GreaterThan": return num && a > b;
+                case "GreaterThanOrEqual": return num && a >= b;
+                case "LessThan": return num && a < b;
+                case "LessThanOrEqual": return num && a <= b;
+            }
+            return true;
+        }
+
         void Remplir()
         {
             _colonnes = _liste.Valeur("Colonnes", "Nom,Dossier,X,Y,Z").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             string source = _liste.Valeur("Source", "Équipements");
-            IEnumerable<Objet> objets = _projet.Objets;
+            IEnumerable<Objet> objets = _projet.Objets.Where(o => !Fenetre.Parasite(o));
+            string catRevit = _liste.Valeur("Catégorie Revit", "");
+            if (catRevit.Length > 0) objets = objets.Where(o => string.Equals(Val(o, "Catégorie"), catRevit, StringComparison.CurrentCultureIgnoreCase));
+            // filtres issus de Revit (« Champ|Opérateur|Valeur » séparés par « ; »)
+            foreach (string fl in _liste.Valeur("Filtres", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] p = fl.Split('|');
+                if (p.Length < 3 || p[0].Length == 0) continue;
+                string champ = p[0], op = p[1], cible = p[2];
+                objets = objets.Where(o => FiltreOk(Val(o, champ), op, cible));
+            }
             if (source == "Équipements") objets = objets.Where(o => !o.EstCdc);
             else if (source == "CDC") objets = objets.Where(o => o.EstCdc);
             string filtre = _liste.Valeur("Filtre (clé=valeur)");
@@ -486,7 +524,12 @@ namespace DirectBim
                 string cle = filtre.Substring(0, egal).Trim(), val = filtre.Substring(egal + 1).Trim();
                 objets = objets.Where(o => string.Equals(Val(o, cle), val, StringComparison.CurrentCultureIgnoreCase));
             }
-            string tri = _liste.Valeur("Trier par", "Nom");
+            string tri = _liste.Valeur("Trier par", "");
+            if (tri.Length == 0)
+            {
+                string t0 = _liste.Valeur("Tri", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                tri = t0 == null ? "Nom" : t0.Split('|')[0];
+            }
             objets = objets.OrderBy(o => Val(o, tri), StringComparer.CurrentCultureIgnoreCase);
             _lignes = objets.Select(o => _colonnes.Select(c => Val(o, c)).ToArray()).ToList();
 

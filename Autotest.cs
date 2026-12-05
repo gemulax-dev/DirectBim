@@ -31,9 +31,6 @@ namespace DirectBim
                         note("chargement du fichier : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
                         CreerNiveauxAuto(); foreach (Objet oo in _projet.Objets) AssurerAncre(oo);
                         note("niveaux + ancres : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
-                        // simulation de l'organisation du navigateur (dossiers d'arborescence) pour vérifier l'affichage
-                        foreach (Item v in _projet.Items.Where(x => x.Genre == "vue"))
-                            v.Params["Dossier d'arborescence"] = v.Nom.StartsWith("Plan") ? "2. CFA/1. ETUDE/PROJETE/Plan d'étage" : v.Nom.StartsWith("3D") || v.Nom.StartsWith("{3D") ? "1. GESTION BIM" : "3. COORDINATION";
                         _annuler.Clear(); _refaire.Clear(); _selIds.Clear();
                         EnvoyerGeo(); note("EnvoyerGeo (partie synchrone) : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
                         EnvoyerScene(); note("EnvoyerScene : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
@@ -46,7 +43,7 @@ namespace DirectBim
                     else if (phase == 1 && sec > 20) { marque("1-3D"); phase = 2; depuis = DateTime.Now; }
                     else if (phase == 2 && sec > 3)
                     {
-                        Item plan = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue", "3D").StartsWith("Plan"));
+                        Item plan = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue", "3D") == "Plan" && x.Nom.Contains("N+26.46")) ?? _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue", "3D") == "Plan");
                         if (plan == null) note("AUCUN PLAN dans le projet"); else { OuvrirVue(plan); note("plan ouvert : " + plan.Nom); }
                         phase = 3; depuis = DateTime.Now;
                     }

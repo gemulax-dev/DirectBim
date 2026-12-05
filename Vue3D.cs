@@ -186,7 +186,7 @@ namespace DirectBim
         static readonly string[] Annotations = { "Origine interne", "Point de topographie", "Point de base du projet", "Feuilles", "Nuages de points", "Composants de légende", "Eléments de détail", "Éléments de détail", "<Esquisse>", "Ligne d'axe" };
 
         /// <summary>Catégories 2D ou de repère : Revit ne les montre pas dans une vue 3D, nous non plus.</summary>
-        static bool Parasite(Objet o)
+        internal static bool Parasite(Objet o)
         {
             string d = o.Dossier ?? "";
             int i = d.LastIndexOf('/');
