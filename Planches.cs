@@ -85,6 +85,31 @@ namespace DirectBim
             DiffuserItem(p);
         }
 
+        /// <summary>Crée une vue Coupe à partir d'une ligne tracée dans un plan : elle regarde vers la gauche de A → B.</summary>
+        void TracerCoupe(double ax, double ay, double bx, double by, double zPlan)
+        {
+            double len = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            if (len < 0.2) return;
+            double rx = (bx - ax) / len, ry = (by - ay) / len;
+            double dx = ry, dy = -rx;           // vers le spectateur = opposé du regard (gauche de A → B)
+            var os = _projet.Objets.Where(o => !Parasite(o)).ToList();
+            double zmin = os.Count > 0 ? os.Min(o => o.Z) - 1 : zPlan - 3, zmax = os.Count > 0 ? os.Max(o => o.Z + Math.Max(0, o.LZ)) + 1 : zPlan + 5;
+            Func<double, string> f = v => Math.Round(v, 3).ToString("0.###", Inv);
+            int n = 1; while (_projet.Items.Any(x => x.Genre == "vue" && x.Nom == "Coupe " + n)) n++;
+            var it = new Item { Genre = "vue", Nom = "Coupe " + n };
+            it.Params["Type de vue"] = "Coupe";
+            it.Params["Échelle de la vue"] = "1:100";
+            it.Params["Style d'affichage"] = "Lignes cachées";
+            it.Params["Niveau de détail"] = "Élevé";
+            it.Params["Modifié par"] = _moi.Pseudo;
+            it.Params["Plan de coupe (origine ; droite ; haut ; regard ; largeur min,max ; hauteur min,max ; profondeur min,max en m)"] =
+                f(ax) + "," + f(ay) + "," + f(zPlan) + " ; " + f(rx) + "," + f(ry) + ",0 ; 0,0,1 ; " + f(dx) + "," + f(dy) + ",0 ; 0," + f(len) + " ; " + f(zmin - zPlan) + "," + f(zmax - zPlan) + " ; -15,0";
+            _projet.Items.Add(it); _sale = true;
+            DiffuserItem(it); RemplirArbre();
+            OuvrirItem(it);
+            _etat.Text = it.Nom + " créée : modifie « Plan de coupe » dans les propriétés pour changer sa profondeur ou sa hauteur.";
+        }
+
         void OuvrirPlanche(Item p) { new FenetrePlanche(this, p) { Owner = this }.Show(); }
 
         /// <summary>Ouvre une vue dans le moteur, attend son rendu, et en rapporte l'image (sans interface).</summary>

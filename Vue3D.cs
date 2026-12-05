@@ -76,6 +76,9 @@ namespace DirectBim
                                 DeplacerSelection(ids, r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), r.GetProperty("dz").GetDouble());
                                 break;
                             }
+                        case "tracerCoupe":
+                            TracerCoupe(r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble());
+                            break;
                         case "coupe":
                             if (_ongletActif != null)
                             {

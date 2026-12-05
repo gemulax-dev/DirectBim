@@ -161,7 +161,19 @@ namespace DirectBim
                         phase = 22; depuis = DateTime.Now;
                     }
                     else if (phase == 22 && sec > 40) { marque("11-planche"); note("PDF : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 23; depuis = DateTime.Now; }
-                    else if (phase == 23 && sec > 3) { note("FIN OK"); Fin(t); }
+                    else if (phase == 23 && sec > 3)
+                    {
+                        foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();
+                        FenetrePlanche.DossierTest = null;
+                        var os = _projet.Objets.Where(o => !Parasite(o)).ToList();
+                        var xs = os.Select(o => o.X).OrderBy(v => v).ToList(); var ys = os.Select(o => o.Y).OrderBy(v => v).ToList();
+                        double cx = xs[xs.Count / 2], cy = ys[ys.Count / 2];
+                        TracerCoupe(cx - 25, cy - 4, cx + 25, cy - 4, -7.5);
+                        note("coupe native : " + _projet.Items.Count(x => x.Genre == "vue" && x.Nom.StartsWith("Coupe ")) + " créée(s)");
+                        phase = 24; depuis = DateTime.Now;
+                    }
+                    else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }
+                    else if (phase == 25 && sec > 2) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

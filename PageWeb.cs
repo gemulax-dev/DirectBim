@@ -23,6 +23,8 @@ namespace DirectBim
   #lblCut { display: none; }
   body.plan #lblCut { display: inline; }
   #rngCut { width: 110px; vertical-align: middle; }
+  #bCoupe { display: none; }
+  body.plan #bCoupe { display: inline-block; }
   body.cap #vcb, body.cap #info, body.cap #curs, body.cap #pins { display: none !important; }
   .cur { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
@@ -60,6 +62,7 @@ namespace DirectBim
   <label id="lblScale">Échelle <select id="selScale"><option value="auto">≈ 1:100</option><option value="20">1:20</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option></select></label>
   <label>Style visuel <select id="selStyle"><option value="filaire">Filaire</option><option value="cachee">Lignes cachées</option><option value="ombre">Ombré</option><option value="arretes">Ombré avec arêtes</option></select></label>
   <span class="sep"></span>
+  <button id="bCoupe" title="Tracer une coupe : deux clics dans le plan">✂ Coupe</button>
   <button id="bDecor">Décor : transparent</button>
   <button id="bGrid">Grille</button>
   <button id="bSnap">Pas : 5 cm</button>
@@ -626,8 +629,22 @@ window.addEventListener('pointerup', e => {
     downInfo = null;
   }
 });
+let toolCoupe = false, coupeA = null;
+const bCoupe = document.getElementById('bCoupe');
+bCoupe.onclick = () => { toolCoupe = !toolCoupe; coupeA = null; bCoupe.classList.toggle('on', toolCoupe); info(toolCoupe ? 'Coupe : clique le premier point de la ligne de coupe.' : 'Outil coupe annulé.'); };
+function coupeClic(e) {
+  setRay(e.clientX, e.clientY);
+  const v = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -planM.z), v)) return;
+  const p = { x: snapV(v.x), y: snapV(v.y) };
+  if (!coupeA) { coupeA = p; info('Coupe : clique le second point. La coupe regarde vers la gauche de la ligne A → B.'); return; }
+  if (Math.hypot(p.x - coupeA.x, p.y - coupeA.y) < 0.2) { info('Les deux points sont trop proches.'); return; }
+  post({ t: 'tracerCoupe', ax: coupeA.x, ay: coupeA.y, bx: p.x, by: p.y, z: planM.z });
+  coupeA = null; toolCoupe = false; bCoupe.classList.remove('on');
+}
 dom.addEventListener('pointerup', e => {
   if (downInfo && downInfo.b === 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 4) {
+    if (toolCoupe && mode === 'plan' && !planM.sec) { coupeClic(e); downInfo = null; return; }
     const h = pick(e.clientX, e.clientY);
     post({ t: 'clic', id: h ? h.id : '', ctrl: e.ctrlKey || e.metaKey });
   }
@@ -661,7 +678,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
-  if (e.key === 'Escape') { post({ t: 'clic', id: '', ctrl: false }); return; }
+  if (e.key === 'Escape') { if (toolCoupe) { toolCoupe = false; coupeA = null; bCoupe.classList.remove('on'); info('Outil coupe annulé.'); return; } post({ t: 'clic', id: '', ctrl: false }); return; }
   if (['z', 'w', 's', 'q', 'd', 'a', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
 });
 window.addEventListener('keyup', e => { shift = e.shiftKey; keys.delete(e.key.toLowerCase()); });
@@ -808,6 +825,7 @@ function enterPlan(m) {
   makeCtlP();
   cam = ortho; ctl = ctlP; ctl3.enabled = false; ctlP.enabled = true;
   document.getElementById('lblCut').style.display = m.sec ? 'none' : '';
+  bCoupe.style.display = m.sec ? 'none' : ''; toolCoupe = false; coupeA = null; bCoupe.classList.remove('on');
   if (m.sec) {
     applyClip();
     setStyle(m.style || 'cachee');
