@@ -173,7 +173,22 @@ namespace DirectBim
                         phase = 24; depuis = DateTime.Now;
                     }
                     else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }
-                    else if (phase == 25 && sec > 2) { note("FIN OK"); Fin(t); }
+                    else if (phase == 25 && sec > 2)
+                    {
+                        ActiverOnglet(null);
+                        ChoisirOutil("mur");
+                        var os = _projet.Objets.Where(o => !Parasite(o)).ToList();
+                        double cx = os.Select(o => o.X).OrderBy(v => v).ElementAt(os.Count / 2) + 40, cy = os.Select(o => o.Y).OrderBy(v => v).ElementAt(os.Count / 2) + 40, z = -7.5;
+                        int avant = _projet.Objets.Count;
+                        Tracer("dalle", cx, cy, cx + 8, cy + 6, z);
+                        Tracer("mur", cx, cy, cx + 8, cy, z); Tracer("mur", cx + 8, cy, cx + 8, cy + 6, z); Tracer("mur", cx + 8, cy + 6, cx, cy + 6, z); Tracer("mur", cx, cy + 6, cx, cy, z);
+                        var dernier = _projet.Objets.Last();
+                        SelectionnerEtCadrer(dernier);
+                        note("modélisation native : " + (_projet.Objets.Count - avant) + " objets créés");
+                        phase = 26; depuis = DateTime.Now;
+                    }
+                    else if (phase == 26 && sec > 8) { marque("13-modelisation"); phase = 27; depuis = DateTime.Now; }
+                    else if (phase == 27 && sec > 2) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

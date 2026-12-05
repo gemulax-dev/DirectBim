@@ -110,6 +110,45 @@ namespace DirectBim
             _etat.Text = it.Nom + " créée : modifie « Plan de coupe » dans les propriétés pour changer sa profondeur ou sa hauteur.";
         }
 
+        // ---------- modélisation native : mur, dalle, chemin de câbles tracés à la souris
+        double ZTravail()
+        {
+            Item niv = _selItem != null && _selItem.Genre == "niveau" ? _selItem : null;
+            if (niv == null && _ongletActif != null) { string n = _ongletActif.Valeur("Niveau"); niv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == n); }
+            return niv == null ? 0 : P(niv.Valeur("Altitude (m)", "0")) + Decalage(niv);
+        }
+
+        void ChoisirOutil(string k)
+        {
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
+            _etat.Text = (k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : "Chemin de câbles") + " : clique dans la vue pour tracer. Échap termine.";
+        }
+
+        void Tracer(string k, double ax, double ay, double bx, double by, double z)
+        {
+            var o = new Objet { Dossier = _dossierSel };
+            string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : (_selItem != null && _selItem.Genre == "niveau" ? _selItem.Nom : "");
+            if (k == "dalle")
+            {
+                double x0 = Math.Min(ax, bx), x1 = Math.Max(ax, bx), y0 = Math.Min(ay, by), y1 = Math.Max(ay, by), ep = 0.2;
+                o.Type = "equipement"; o.Nom = "Dalle"; o.X = (x0 + x1) / 2; o.Y = (y0 + y1) / 2; o.Z = z - ep; o.LX = x1 - x0; o.LY = y1 - y0; o.LZ = ep; o.Couleur = "#9AA3AD";
+                o.Params["Catégorie"] = "Sols"; o.Params["Famille"] = "Dalle"; o.Params["Épaisseur (m)"] = "0.2";
+            }
+            else if (k == "mur")
+            {
+                double h = 2.8, ep = 0.2;
+                o.Type = "cdc"; o.Nom = "Mur"; o.X = ax; o.Y = ay; o.Z = z + h / 2; o.X2 = bx; o.Y2 = by; o.Z2 = z + h / 2; o.Largeur = ep; o.Hauteur = h; o.Couleur = "#C9CED6";
+                o.Params["Catégorie"] = "Murs"; o.Params["Famille"] = "Mur de base"; o.Params["Épaisseur (m)"] = "0.2"; o.Params["Hauteur (m)"] = "2.8";
+            }
+            else
+            {
+                o.Type = "cdc"; o.Nom = "CDC"; o.X = ax; o.Y = ay; o.Z = z + 2.5; o.X2 = bx; o.Y2 = by; o.Z2 = z + 2.5; o.Couleur = "#E8A33D";
+                o.Params["Catégorie"] = "Chemins de câbles";
+            }
+            if (niveau.Length > 0) o.Params["Niveau"] = niveau;
+            AjouterObjet(o);
+        }
+
         void OuvrirPlanche(Item p) { new FenetrePlanche(this, p) { Owner = this }.Show(); }
 
         /// <summary>Ouvre une vue dans le moteur, attend son rendu, et en rapporte l'image (sans interface).</summary>

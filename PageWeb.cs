@@ -128,8 +128,9 @@ function setGrid(ext) {
   grid.geometry.dispose(); grid.geometry = g.geometry;
 }
 
+const gTrace = new THREE.Group();
 const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gEdgesD = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group(), gGizmo = new THREE.Group();
-scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo);
+scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo, gTrace);
 const all = [grid, gModel, gDecor, gEdges, gEdgesD, gLiens, gSel, gGizmo];
 function showOnly(list) { for (const g of all) g.visible = false; for (const g of list) g.visible = true; }
 
@@ -632,6 +633,41 @@ window.addEventListener('pointerup', e => {
     downInfo = null;
   }
 });
+// ---------- outils de tracé : mur (suite de segments), chemin de câbles (suite de segments), dalle (rectangle)
+let outil = '', outilA = null, outilZ = 0;
+const traceMat = new THREE.LineBasicMaterial({ color: 0xF00020, depthTest: false });
+function traceVider() { while (gTrace.children.length) { const c = gTrace.children.pop(); c.geometry && c.geometry.dispose(); } }
+function traceZ() { return mode === 'plan' && !planM.sec ? planM.z : outilZ; }
+function tracePoint(e) {
+  setRay(e.clientX, e.clientY);
+  const v = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -traceZ()), v)) return null;
+  return { x: snapV(v.x), y: snapV(v.y) };
+}
+function traceActif() { return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceClic(e) {
+  const p = tracePoint(e); if (!p) return;
+  const z = traceZ();
+  if (!outilA) { outilA = p; info(outil === 'dalle' ? 'Dalle : clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
+  if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
+  if (outil === 'dalle') { post({ t: 'trace', k: 'dalle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Dalle créée. Clique un nouveau coin ou Échap pour finir.'); }
+  else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
+}
+function traceBouge(e) {
+  if (!traceActif() || !outilA) return;
+  const p = tracePoint(e); if (!p) return;
+  traceVider();
+  const z = traceZ() + 0.02;
+  const pts = outil === 'dalle'
+    ? [V3(outilA.x, outilA.y, z), V3(p.x, outilA.y, z), V3(p.x, p.y, z), V3(outilA.x, p.y, z), V3(outilA.x, outilA.y, z)]
+    : [V3(outilA.x, outilA.y, z), V3(p.x, p.y, z)];
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), traceMat);
+  l.renderOrder = 999; gTrace.add(l);
+  info(outil === 'dalle' ? 'Dalle : ' + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
+  wake(800);
+}
+function traceFin(tout) { if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); dom.style.cursor = ''; }
+window.addEventListener('pointermove', traceBouge);
 let toolCoupe = false, coupeA = null;
 const bCoupe = document.getElementById('bCoupe');
 bCoupe.onclick = () => { toolCoupe = !toolCoupe; coupeA = null; bCoupe.classList.toggle('on', toolCoupe); info(toolCoupe ? 'Coupe : clique le premier point de la ligne de coupe.' : 'Outil coupe annulé.'); };
@@ -648,6 +684,7 @@ function coupeClic(e) {
 dom.addEventListener('pointerup', e => {
   if (downInfo && downInfo.b === 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 4) {
     if (toolCoupe && mode === 'plan' && !planM.sec) { coupeClic(e); downInfo = null; return; }
+    if (traceActif()) { traceClic(e); downInfo = null; return; }
     const h = pick(e.clientX, e.clientY);
     post({ t: 'clic', id: h ? h.id : '', ctrl: e.ctrlKey || e.metaKey });
   }
@@ -681,6 +718,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
+  if (e.key === 'Escape' && outil) { traceFin(!outilA); return; }
   if (e.key === 'Escape') { if (toolCoupe) { toolCoupe = false; coupeA = null; bCoupe.classList.remove('on'); info('Outil coupe annulé.'); return; } post({ t: 'clic', id: '', ctrl: false }); return; }
   if (['z', 'w', 's', 'q', 'd', 'a', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
 });
@@ -1110,6 +1148,7 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'camera': setCamera(m); break;
       case 'cadrer': fit(); break;
       case 'pins': setPins(m.l || []); break;
+      case 'outil': outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; if (outil) info((outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : 'Chemin de câbles') + ' : clique le premier point' + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).')); break;
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }
       case 'focus': focusOn(new THREE.Vector3(m.x, m.y, m.z)); break;
       case 'plan': enterPlan(m); break;
