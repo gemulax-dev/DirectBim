@@ -359,6 +359,8 @@ namespace DirectBim
         // =====================================================================  Dossiers par glisser-déposer
         Point _dndDebut; Item _dndItem;
 
+        TreeViewItem _dndSurvol; DateTime _dndHeure;
+
         void InitialiserGlisserDeposer()
         {
             _arbre.AllowDrop = true;
@@ -379,6 +381,13 @@ namespace DirectBim
             {
                 e.Effects = CibleDepot(e) != null || PlancheVisee(e) != null ? DragDropEffects.Move : DragDropEffects.None;
                 e.Handled = true;
+                // survol prolongé d'un dossier fermé : on l'ouvre pour atteindre ce qu'il contient
+                TreeViewItem n = NoeudSous(e.OriginalSource as DependencyObject);
+                if (n != _dndSurvol) { _dndSurvol = n; _dndHeure = DateTime.UtcNow; }
+                else if (n != null && !n.IsExpanded && n.HasItems && (DateTime.UtcNow - _dndHeure).TotalMilliseconds > 600) n.IsExpanded = true;
+                // défilement automatique près des bords de l'arbre
+                var sv = _arbre.Template.FindName("_tv_scrollviewer_", _arbre) as ScrollViewer;
+                if (sv != null) { double y = e.GetPosition(_arbre).Y; if (y < 24) sv.ScrollToVerticalOffset(sv.VerticalOffset - 12); else if (y > _arbre.ActualHeight - 24) sv.ScrollToVerticalOffset(sv.VerticalOffset + 12); }
             };
             _arbre.Drop += (s, e) =>
             {
@@ -461,6 +470,19 @@ namespace DirectBim
             var mr = new MenuItem { Header = "Sortir du dossier" };
             mr.Click += (s, e) => RangerItem(it, "");
             m.Items.Add(mr);
+            if (it.Genre == "vue")
+            {
+                var mp = new MenuItem { Header = "Placer sur la planche" };
+                foreach (Item p in _projet.Items.Where(x => x.Genre == "planche").OrderBy(x => x.Nom, StringComparer.CurrentCultureIgnoreCase))
+                {
+                    Item pl = p;
+                    var sub = new MenuItem { Header = pl.Nom };
+                    sub.Click += (s, e) => PlacerSurPlanche(it, pl);
+                    mp.Items.Add(sub);
+                }
+                if (mp.Items.Count == 0) mp.IsEnabled = false;
+                m.Items.Insert(0, mp);
+            }
             return m;
         }
     }
