@@ -78,6 +78,7 @@ namespace DirectBim
         public string Valeur { get; set; } = "";
         public string Source { get; set; } = "";   // identifiant du profil qui a fait l'action (vide = agent)
         public string Icone { get; set; } = "";
+        public long T { get; set; }   // heure de l'action (ticks UTC)
     }
 
     /// <summary>Position en direct d'un utilisateur (un petit fichier par utilisateur dans le dossier presence).</summary>

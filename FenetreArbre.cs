@@ -45,6 +45,7 @@ namespace DirectBim
                 {
                     TreeViewItem parent = dossierDe((it.Valeur("Dossier d'arborescence", "") ?? "").Trim('/', ' '));
                     var n = new TreeViewItem { Header = mot.Icone + " " + it.Nom, Tag = it };
+                    if (it.Genre != "commentaire" && it.Genre != "lentille") n.ContextMenu = MenuRanger(it);
                     parent.Items.Add(n);
                     if (it == _selItem || it == _ongletActif)
                     {
@@ -222,9 +223,15 @@ namespace DirectBim
                 l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur (m)", Valeur = N(o.LZ), Appliquer = v => o.LZ = P(v) });
             }
             l.Add(new Ligne { Section = "Apparence", Titre = "Couleur", Valeur = o.Couleur, Appliquer = v => o.Couleur = v });
+            string catFav = o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"].Length > 0 ? o.Params["Catégorie"] : (o.EstCdc ? "CDC" : "Équipement");
+            foreach (var kv in o.Params.OrderBy(k => k.Key, StringComparer.CurrentCultureIgnoreCase).ToList())
+            {
+                string cle = kv.Key;
+                l.Add(new Ligne { Section = "Paramètres", Titre = cle, Valeur = kv.Value, CleFav = catFav + "|" + cle, Appliquer = v => o.Params[cle] = v });
+            }
             l.Add(new Ligne
             {
-                Section = "Paramètres", Titre = "clé=valeur, une par ligne", Multi = true,
+                Section = "Édition en bloc", Titre = "clé=valeur, une par ligne", Multi = true,
                 Valeur = string.Join("\n", o.Params.Select(k => k.Key + "=" + k.Value)),
                 Appliquer = v =>
                 {
@@ -268,7 +275,7 @@ namespace DirectBim
 
         string Calcule(Item it, Def d)
         {
-            if (d.Cle == "Modifié par") return it.Valeur("Modifié par", "");
+            if (d.Cle == "Modifié par" || it.Genre == "commentaire") return it.Valeur(d.Cle, "");
             if (it.Genre == "vue" && (d.Cle == "Planche" || d.Cle == "Numéro de la planche"))
             {
                 Item pl = _projet.Items.FirstOrDefault(x => x.Genre == "planche" && x.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).Contains(it.Nom));
@@ -291,6 +298,7 @@ namespace DirectBim
             foreach (string code in Lexique.Codes)
             {
                 string c = code;
+                if (c == "commentaire" || c == "lentille") continue;   // créés depuis leur propre bouton
                 Mot mot = Lexique.De(c);
                 ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " 3D (depuis ma position)" : ""), () => AjouterItem(c));
                 if (c == "vue") ajout("📐 Plan de niveau…", AjouterPlan);
@@ -405,7 +413,8 @@ namespace DirectBim
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
                 if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
                 EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it));
-                _etat.Text = "Plan : " + it.Nom;
+                int nm = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
+                _etat.Text = "Plan : " + it.Nom + (nm > 0 ? " · " + nm + " catégorie(s) masquée(s) par la vue" : "");
             }
             else
             {
@@ -436,18 +445,28 @@ namespace DirectBim
     /// <summary>Tableau d'une Liste : les objets du projet selon la source, les colonnes, le filtre et le tri de la liste. Export CSV.</summary>
     public class FenetreListe : Window
     {
+        /// <summary>Une ligne du tableau : l'objet et ses valeurs affichées (modifiables).</summary>
+        public class LigneListe
+        {
+            public Objet O; public string[] V;
+            public string this[int i] { get { return V[i]; } set { V[i] = value; } }
+        }
+
         readonly Projet _projet;
         readonly Item _liste;
-        readonly ListView _vue = new ListView();
+        readonly DataGrid _vue = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow, GridLinesVisibility = DataGridGridLinesVisibility.Horizontal, HeadersVisibility = DataGridHeadersVisibility.Column, Background = System.Windows.Media.Brushes.White, RowBackground = System.Windows.Media.Brushes.White, AlternatingRowBackground = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(0), HorizontalGridLinesBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xE3, 0xE5, 0xE8)) };
         readonly TextBlock _compte = new TextBlock { Margin = new Thickness(8), VerticalAlignment = VerticalAlignment.Center };
         List<string> _colonnes = new List<string>();
-        List<string[]> _lignes = new List<string[]>();
+        List<LigneListe> _lignes = new List<LigneListe>();
+        bool _maj;
+
+        public void SelectionnerLigne(int i) { if (i >= 0 && i < _lignes.Count) { _vue.SelectedIndex = i; _vue.ScrollIntoView(_lignes[i]); } }
 
         public FenetreListe(Projet projet, Item liste)
         {
             _projet = projet; _liste = liste;
             Title = Lexique.De("liste").Singulier + " : " + liste.Nom;
-            Width = 760; Height = 520;
+            Width = 900; Height = 560;
             var racine = new DockPanel();
             var barre = new StackPanel { Orientation = Orientation.Horizontal };
             DockPanel.SetDock(barre, Dock.Top);
@@ -456,9 +475,30 @@ namespace DirectBim
             var exp = new Button { Content = "Exporter CSV", Margin = new Thickness(0, 8, 8, 8), Padding = new Thickness(10, 3, 10, 3) };
             exp.Click += (s, e) => Exporter();
             barre.Children.Add(maj); barre.Children.Add(exp); barre.Children.Add(_compte);
+            barre.Children.Add(new TextBlock { Text = "Clic sur une ligne : l'objet est sélectionné et cadré.  Double-clic sur une cellule : modification directe.", Foreground = System.Windows.Media.Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
             racine.Children.Add(barre);
             racine.Children.Add(_vue);
             Content = racine;
+            _vue.SelectionChanged += (s, e) =>
+            {
+                if (_maj) return;
+                var l = _vue.SelectedItem as LigneListe;
+                var f = Owner as Fenetre;
+                if (l != null && f != null) f.SelectionnerEtCadrer(l.O);
+            };
+            _vue.CellEditEnding += (s, e) =>
+            {
+                if (e.EditAction != DataGridEditAction.Commit) return;
+                var l = e.Row.Item as LigneListe;
+                var tb = e.EditingElement as TextBox;
+                var col = e.Column as DataGridBoundColumn;
+                var f = Owner as Fenetre;
+                if (l == null || tb == null || col == null || f == null) return;
+                int i = int.Parse(((Binding)col.Binding).Path.Path.Trim('[', ']'));
+                string nouveau = tb.Text;
+                if (nouveau == l.V[i]) return;
+                f.ModifierParametre(l.O, _colonnes[i], nouveau);
+            };
             Remplir();
         }
 
@@ -512,6 +552,7 @@ namespace DirectBim
 
         void Remplir()
         {
+            _maj = true;
             _colonnes = _liste.Valeur("Colonnes", "Nom,Dossier,X,Y,Z").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             string source = _liste.Valeur("Source", "Équipements");
             IEnumerable<Objet> objets = _projet.Objets.Where(o => !Fenetre.Parasite(o));
@@ -541,14 +582,18 @@ namespace DirectBim
                 tri = t0 == null ? "Nom" : t0.Split('|')[0];
             }
             objets = objets.OrderBy(o => Val(o, tri), StringComparer.CurrentCultureIgnoreCase);
-            _lignes = objets.Select(o => _colonnes.Select(c => Val(o, c)).ToArray()).ToList();
+            _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
 
-            var gv = new GridView();
+            _vue.Columns.Clear();
             for (int i = 0; i < _colonnes.Count; i++)
-                gv.Columns.Add(new GridViewColumn { Header = _colonnes[i], Width = 130, DisplayMemberBinding = new Binding("[" + i + "]") });
-            _vue.View = gv;
+            {
+                string c = _colonnes[i];
+                bool modifiable = c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c));
+                _vue.Columns.Add(new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable });
+            }
             _vue.ItemsSource = _lignes;
             _compte.Text = _lignes.Count + " ligne(s)";
+            _maj = false;
         }
 
         void Exporter()
@@ -558,7 +603,7 @@ namespace DirectBim
             Func<string, string> q = t => "\"" + (t ?? "").Replace("\"", "\"\"") + "\"";
             var sb = new StringBuilder();
             sb.AppendLine(string.Join(";", _colonnes.Select(q)));
-            foreach (string[] l in _lignes) sb.AppendLine(string.Join(";", l.Select(q)));
+            foreach (LigneListe l in _lignes) sb.AppendLine(string.Join(";", l.V.Select(q)));
             File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true));
         }
     }

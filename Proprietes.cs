@@ -12,7 +12,20 @@ namespace DirectBim
     public class Proprietes : Border
     {
         public event Action<int> Choisi;
-        static readonly HashSet<string> Repliees = new HashSet<string>();
+        static readonly HashSet<string> Repliees = new HashSet<string> { "Édition en bloc" };
+        static readonly HashSet<string> Favoris = ChargerFavoris();
+        Action _redessiner;
+
+        static string FichierFavoris() { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DirectBIM", "favoris.json"); }
+        static HashSet<string> ChargerFavoris()
+        {
+            try { if (System.IO.File.Exists(FichierFavoris())) return new HashSet<string>(System.Text.Json.JsonSerializer.Deserialize<List<string>>(System.IO.File.ReadAllText(FichierFavoris())) ?? new List<string>()); } catch { }
+            return new HashSet<string>();
+        }
+        static void EnregistrerFavoris()
+        {
+            try { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FichierFavoris())); System.IO.File.WriteAllText(FichierFavoris(), System.Text.Json.JsonSerializer.Serialize(Favoris.OrderBy(x => x).ToList())); } catch { }
+        }
         static readonly Brush Fond = new SolidColorBrush(Color.FromRgb(58, 62, 70));
         static readonly Brush FondSection = new SolidColorBrush(Color.FromRgb(34, 37, 43));
         static readonly Brush Texte = new SolidColorBrush(Color.FromRgb(228, 230, 235));
@@ -66,6 +79,11 @@ namespace DirectBim
 
         public void Afficher(string icone, string genre, IList<string> freres, int indice, List<Ligne> lignes, Action apres, string actionTexte = null, Action action = null)
         {
+            _redessiner = () => Afficher(icone, genre, freres, indice, lignes, apres, actionTexte, action);
+            // paramètres favoris : épinglés en haut, par catégorie d'objet
+            Func<Ligne, bool> estFavori = l => l.CleFav.Length > 0 && Favoris.Contains(l.CleFav);
+            lignes = lignes.Where(estFavori).Select(l => new Ligne { Section = "★ Favoris", Titre = l.Titre, Valeur = l.Valeur, Choix = l.Choix, Lecture = l.Lecture, Multi = l.Multi, Appliquer = l.Appliquer, CleFav = l.CleFav })
+                .Concat(lignes.Where(l => !estFavori(l))).ToList();
             _maj = true;
             _action.Visibility = actionTexte == null ? Visibility.Collapsed : Visibility.Visible;
             _action.Content = actionTexte;
@@ -108,8 +126,21 @@ namespace DirectBim
             var g = new Grid { Margin = new Thickness(0, 1, 0, 1) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
-            var t = new TextBlock { Text = l.Titre, Foreground = l.Lecture ? Grise : Texte, Margin = new Thickness(8, 2, 6, 2), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            var t = new TextBlock { Text = l.Titre, Foreground = l.Lecture ? Grise : Texte, Margin = new Thickness(l.CleFav.Length > 0 ? 24 : 8, 2, 6, 2), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(t, 0); g.Children.Add(t);
+            if (l.CleFav.Length > 0)
+            {
+                bool fav = Favoris.Contains(l.CleFav);
+                var etoile = new TextBlock { Text = fav ? "★" : "☆", Foreground = fav ? new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20)) : Grise, FontSize = 13, Margin = new Thickness(6, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = fav ? "Retirer des favoris" : "Épingler en haut" };
+                etoile.MouseLeftButtonUp += (s, e) =>
+                {
+                    Appliquer();
+                    if (!Favoris.Remove(l.CleFav)) Favoris.Add(l.CleFav);
+                    EnregistrerFavoris();
+                    if (_redessiner != null) _redessiner();
+                };
+                Grid.SetColumn(etoile, 0); g.Children.Add(etoile);
+            }
             FrameworkElement champ;
             Func<string> lire;
             if (l.Lecture)

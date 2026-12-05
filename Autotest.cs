@@ -10,6 +10,8 @@ namespace DirectBim
     /// <summary>Mode de test automatique (« DirectBIM.exe --test projet.dbim dossier-de-sortie ») : ouvre un projet, ouvre un plan, sélectionne un objet, écrit un rapport et se ferme. Sert à vérifier la vraie fenêtre sur un ordinateur de test.</summary>
     public partial class Fenetre
     {
+        FenetreListe _fl; string _testCible = "";
+
         public void Autotest(string dbim, string sortie)
         {
             Directory.CreateDirectory(sortie);
@@ -55,7 +57,19 @@ namespace DirectBim
                         if (plan == null) note("AUCUN PLAN dans le projet"); else { OuvrirVue(plan); note("plan ouvert : " + plan.Nom); }
                         phase = 3; depuis = DateTime.Now;
                     }
-                    else if (phase == 3 && sec > 8) { marque("2-plan"); phase = 4; depuis = DateTime.Now; }
+                    else if (phase == 3 && sec > 8) { marque("2-plan"); phase = 30; depuis = DateTime.Now; }
+                    else if (phase == 30 && sec > 2)
+                    {
+                        // curseur de coupe : on le déplace comme le ferait la souris
+                        _web.CoreWebView2.ExecuteScriptAsync("var r=document.getElementById('rngCut'); r.value=3; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change'));");
+                        phase = 31; depuis = DateTime.Now;
+                    }
+                    else if (phase == 31 && sec > 3)
+                    {
+                        marque("2b-coupe-reglee");
+                        note("hauteur de coupe du plan après curseur : " + (_ongletActif == null ? "?" : _ongletActif.Valeur("Hauteur de coupe (m)")));
+                        phase = 4; depuis = DateTime.Now;
+                    }
                     else if (phase == 4 && sec > 2)
                     {
                         ActiverOnglet(null);
@@ -74,7 +88,49 @@ namespace DirectBim
                         if (_sel != null) { DeplacerSelection(new[] { _sel.Id }, 1, 0, 0); note("deplacement +1 m puis annuler"); Defaire(); }
                         phase = 6; depuis = DateTime.Now;
                     }
-                    else if (phase == 6 && sec > 15) { note("FIN OK"); Fin(t); }
+                    else if (phase == 6 && sec > 4)
+                    {
+                        _test = true;
+                        Objet cible = _sel ?? _projet.Objets.FirstOrDefault(x => !Parasite(x));
+                        _testCible = cible == null ? "" : cible.Id;
+                        if (cible != null) { Selectionner(cible); NouveauCommentaire("Vérifier le passage de câbles ici"); }
+                        string cat = cible == null ? "" : Cat(cible);
+                        var len = new Item { Genre = "lentille", Nom = "Catégorie seule" };
+                        len.Params["Catégories visibles"] = cat;
+                        _projet.Items.Add(len); AppliquerLentille(len); RemplirArbre();
+                        note("commentaire créé (" + _projet.Items.Count(x => x.Genre == "commentaire") + "), lentille sur « " + cat + " »");
+                        if (cible != null) Focaliser(Centre(cible));
+                        phase = 7; depuis = DateTime.Now;
+                    }
+                    else if (phase == 7 && sec > 6) { marque("4-commentaire-lentille"); phase = 8; depuis = DateTime.Now; }
+                    else if (phase == 8 && sec > 3) { AppliquerLentille(null); OuvrirRecherche("galerie"); phase = 9; depuis = DateTime.Now; }
+                    else if (phase == 9 && sec > 4) { marque("5-recherche"); phase = 10; depuis = DateTime.Now; }
+                    else if (phase == 10 && sec > 3)
+                    {
+                        if (_palette != null) _palette.Close();
+                        Selectionner(Trouver(_testCible));
+                        if (_sel != null) { ModifierParametre(_sel, "Commentaires", "vérifié"); DeplacerSelection(new[] { _sel.Id }, 0.5, 0, 0); OuvrirHistorique(); }
+                        phase = 11; depuis = DateTime.Now;
+                    }
+                    else if (phase == 11 && sec > 4) { marque("6-historique"); phase = 12; depuis = DateTime.Now; }
+                    else if (phase == 12 && sec > 3)
+                    {
+                        foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();
+                        Item liste = _projet.Items.FirstOrDefault(x => x.Genre == "liste" && x.Nom.Contains("TELECOMS")) ?? _projet.Items.FirstOrDefault(x => x.Genre == "liste");
+                        if (liste != null) { _fl = new FenetreListe(_projet, liste) { Owner = this }; _fl.Show(); }
+                        phase = 13; depuis = DateTime.Now;
+                    }
+                    else if (phase == 13 && sec > 3) { if (_fl != null) _fl.SelectionnerLigne(2); phase = 14; depuis = DateTime.Now; }
+                    else if (phase == 14 && sec > 4) { marque("7-liste"); phase = 15; depuis = DateTime.Now; }
+                    else if (phase == 15 && sec > 3)
+                    {
+                        if (_fl != null) _fl.Close();
+                        Item v1 = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue", "3D") == "Plan");
+                        if (v1 != null) { Selectionner(null); _selItem = v1; RangerItem(v1, "TEST/Sous-dossier"); note("rangé : " + v1.Valeur("Dossier d'arborescence")); }
+                        phase = 16; depuis = DateTime.Now;
+                    }
+                    else if (phase == 16 && sec > 3) { marque("8-dossiers"); phase = 17; depuis = DateTime.Now; }
+                    else if (phase == 17 && sec > 3) { note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

@@ -54,6 +54,7 @@ namespace DirectBim
             {
                 groupe("Fichier", new UIElement[] { gros("📄", "Nouveau", Nouveau), gros("📂", "Ouvrir", Ouvrir), gros("💾", "Enregistrer", Enregistrer) }),
                 groupe("Modifier", new UIElement[] { _btnAnnuler, _btnRefaire, gros("📋", "Copier", Copier), gros("📌", "Coller", Coller), gros("⧉", "Dupliquer", Dupliquer), gros("🗑", "Supprimer", () => Supprimer(_sel)) }),
+                groupe("Équipe", new UIElement[] { gros("🔎", "Rechercher", () => OuvrirRecherche()), gros("💬", "Commenter", () => NouveauCommentaire()), gros("🕘", "Historique", OuvrirHistorique) }),
                 groupe("Créer", new UIElement[] { gros("▪", "Équipement", () => Ajouter("equipement")), gros("▬", "CDC", () => Ajouter("cdc")), gros("📁", "Dossier", AjouterDossier) }),
                 groupe("Vue", new UIElement[] { gros("⌂", "Cadrer", Cadrer) })
             });
@@ -63,6 +64,7 @@ namespace DirectBim
             });
             var vue = onglet("Vue", new[]
             {
+                groupe("Visibilité", new UIElement[] { gros("🔍", "Lentilles", OuvrirLentilles) }),
                 groupe("Créer", new UIElement[] { gros("🎥", "Vue 3D", () => AjouterItem("vue")), gros("📐", "Plan de niveau", AjouterPlan), gros("📄", "Planche", () => AjouterItem("planche")), gros("📋", "Liste", () => AjouterItem("liste")), gros("🏷", "Légende", () => AjouterItem("legende")) })
             });
             var gerer = onglet("Gérer", new[]
@@ -116,7 +118,7 @@ namespace DirectBim
         {
             if (it == null)
             {
-                _ongletActif = null; MajOnglets();
+                _ongletActif = null; MajOnglets(); _sceneSale = true;
                 Envoyer("{\"t\":\"3d\"}");
                 _etat.Text = "Vue 3D";
             }
@@ -126,7 +128,7 @@ namespace DirectBim
         void AjouterOnglet(Item it)
         {
             if (!_ouvertes.Contains(it)) _ouvertes.Add(it);
-            _ongletActif = it; MajOnglets();
+            _ongletActif = it; MajOnglets(); _sceneSale = true;
         }
 
         void FermerOnglet(Item it)

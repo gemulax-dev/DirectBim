@@ -14,6 +14,15 @@ namespace DirectBim
   #v { position: absolute; inset: 0; }
   #v canvas { display: block; }
   #curs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; left: 0; top: 0; display: none; pointer-events: auto; cursor: pointer; will-change: transform; }
+  .pin .dot { width: 20px; height: 20px; border-radius: 50% 50% 50% 0; transform: translate(-10px, -20px) rotate(-45deg); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); box-sizing: border-box; }
+  .pin.res .dot { background: #85858D !important; }
+  .pin .bub { display: none; position: absolute; left: 14px; top: -34px; background: #0B0B0D; color: #fff; font-size: 12px; padding: 4px 9px; border-radius: 6px; max-width: 260px; white-space: pre-wrap; z-index: 5; }
+  .pin:hover .bub { display: block; }
+  #lblCut { display: none; }
+  body.plan #lblCut { display: inline; }
+  #rngCut { width: 110px; vertical-align: middle; }
   .cur { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   .cur .lab { position: absolute; left: 12px; top: 18px; color: #fff; font-size: 12px; font-weight: 600; padding: 1px 8px 2px; border-radius: 10px; white-space: nowrap; }
@@ -39,11 +48,13 @@ namespace DirectBim
 <body>
 <div id="v"></div>
 <div id="curs"></div>
+<div id="pins"></div>
 <canvas id="cube" width="132" height="132"></canvas>
 <button id="bFit" class="home" title="Vue d'ensemble">⌂</button>
 <div id="vcb">
   <span id="vname">{3D}</span>
   <span class="sep"></span>
+  <label id="lblCut">Coupe <input type="range" id="rngCut" min="0.1" max="6" step="0.05" value="1.2"> <span id="valCut">1.2 m</span></label>
   <label id="lblScale">Échelle <select id="selScale"><option value="auto">≈ 1:100</option><option value="20">1:20</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option></select></label>
   <label>Style visuel <select id="selStyle"><option value="filaire">Filaire</option><option value="cachee">Lignes cachées</option><option value="ombre">Ombré</option><option value="arretes">Ombré avec arêtes</option></select></label>
   <span class="sep"></span>
@@ -636,7 +647,7 @@ window.addEventListener('keydown', e => {
   shift = e.shiftKey;
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
-    if (['z', 'y', 'c', 'v', 'd'].includes(k)) { e.preventDefault(); post({ t: 'touche', k, ctrl: true, maj: e.shiftKey }); }
+    if (['z', 'y', 'c', 'v', 'd', 'k'].includes(k)) { e.preventDefault(); post({ t: 'touche', k, ctrl: true, maj: e.shiftKey }); }
     return;
   }
   if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
@@ -725,13 +736,30 @@ function fitPlan() {
   ctlP.target.set(cx, cy, zc);
   ctlP.update();
 }
+const rngCut = document.getElementById('rngCut'), valCut = document.getElementById('valCut');
+function applyClip() {
+  const m = planM, zc = m.z + m.cut;
+  clipPlanes = [new THREE.Plane(V3(0, 0, -1), zc), new THREE.Plane(V3(0, 0, 1), -(zc - Math.max(0.1, m.depth)))];
+  if (m.crop) { const c = m.crop; clipPlanes.push(new THREE.Plane(V3(1, 0, 0), -c[0]), new THREE.Plane(V3(-1, 0, 0), c[2]), new THREE.Plane(V3(0, 1, 0), -c[1]), new THREE.Plane(V3(0, -1, 0), c[3])); }
+}
+rngCut.oninput = () => {
+  if (mode !== 'plan') return;
+  planM.cut = +rngCut.value; valCut.textContent = planM.cut.toFixed(2) + ' m';
+  applyClip();
+  const zc = planM.z + planM.cut, cr = planM.crop;
+  document.getElementById('vname').textContent = (planM.nom || 'Plan') + '  ·  coupe à ' + zc.toFixed(2) + ' m';
+  const nb = picks.filter(p => !p.decor && p.box.max.z >= zc - planM.depth && p.box.min.z <= zc && (!cr || (p.box.max.x >= cr[0] && p.box.min.x <= cr[2] && p.box.max.y >= cr[1] && p.box.min.y <= cr[3]))).length;
+  info(nb + ' objet(s) dans la coupe');
+  wake(500);
+};
+rngCut.onchange = () => { if (mode === 'plan') post({ t: 'coupe', cut: +rngCut.value }); };
 function enterPlan(m) {
   if (mode === '3d') style3d = style;
   mode = 'plan'; planM = m;
   cam = ortho; ctl = ctlP; ctl3.enabled = false; ctlP.enabled = true;
   const zc = m.z + m.cut;
-  clipPlanes = [new THREE.Plane(V3(0, 0, -1), zc), new THREE.Plane(V3(0, 0, 1), -(zc - Math.max(0.1, m.depth)))];
-  if (m.crop) { const c = m.crop; clipPlanes.push(new THREE.Plane(V3(1, 0, 0), -c[0]), new THREE.Plane(V3(-1, 0, 0), c[2]), new THREE.Plane(V3(0, 1, 0), -c[1]), new THREE.Plane(V3(0, -1, 0), c[3])); }
+  applyClip();
+  rngCut.value = Math.min(6, Math.max(0.1, m.cut)); valCut.textContent = (+m.cut).toFixed(2) + ' m';
   grid.position.z = m.z;
   setStyle(m.style || 'cachee');
   applyDecorMode();
@@ -783,8 +811,50 @@ function setCurseurs(list) {
   }
   for (const [k, e] of curs) if (!seen.has(k)) { e.el.remove(); curs.delete(k); }
 }
+const pinsLayer = document.getElementById('pins');
+const pins = new Map();
+function setPins(list) {
+  const seen = new Set();
+  for (const c of list) {
+    seen.add(c.id);
+    let e = pins.get(c.id);
+    if (!e) {
+      const el = document.createElement('div');
+      el.className = 'pin';
+      el.innerHTML = '<div class="dot"></div><div class="bub"></div>';
+      el.addEventListener('click', ev => { ev.stopPropagation(); post({ t: 'pin', id: c.id }); });
+      el.addEventListener('pointerdown', ev => ev.stopPropagation());
+      pinsLayer.appendChild(el);
+      e = { el, p: new THREE.Vector3() };
+      pins.set(c.id, e);
+    }
+    e.p.set(c.x, c.y, c.z);
+    e.el.classList.toggle('res', !!c.res);
+    e.el.querySelector('.dot').style.background = colOk(c.col);
+    e.el.querySelector('.bub').textContent = (c.who ? c.who + '\n' : '') + c.txt;
+  }
+  for (const [k, e] of pins) if (!seen.has(k)) { e.el.remove(); pins.delete(k); }
+}
+function focusOn(p) {
+  if (mode === 'plan') {
+    const dx = p.x - ctlP.target.x, dy = p.y - ctlP.target.y;
+    ctlP.target.x += dx; ctlP.target.y += dy; ortho.position.x += dx; ortho.position.y += dy; ctlP.update();
+  } else {
+    const d = persp.position.clone().sub(ctl3.target);
+    const dist = Math.min(Math.max(d.length(), 4), 25);
+    d.setLength(dist);
+    ctl3.target.copy(p); persp.position.copy(p).add(d); ctl3.update();
+  }
+}
 const pv = new THREE.Vector3();
 function updateCursors() {
+  const w0 = root.clientWidth, h0 = root.clientHeight;
+  for (const e of pins.values()) {
+    pv.copy(e.p).project(cam);
+    if (pv.z > 1 || pv.z < -1) { e.el.style.display = 'none'; continue; }
+    e.el.style.display = 'block';
+    e.el.style.transform = 'translate(' + ((pv.x * 0.5 + 0.5) * w0) + 'px,' + ((-pv.y * 0.5 + 0.5) * h0) + 'px)';
+  }
   const w = root.clientWidth, h = root.clientHeight;
   for (const e of curs.values()) {
     pv.copy(e.p).project(cam);
@@ -952,6 +1022,8 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'sel': selIds = m.ids || []; refreshSel(); break;
       case 'camera': setCamera(m); break;
       case 'cadrer': fit(); break;
+      case 'pins': setPins(m.l || []); break;
+      case 'focus': focusOn(new THREE.Vector3(m.x, m.y, m.z)); break;
       case 'plan': enterPlan(m); break;
       case '3d': exitPlan(); break;
       case 'style': setStyle(m.s); if (mode === '3d') style3d = m.s; break;

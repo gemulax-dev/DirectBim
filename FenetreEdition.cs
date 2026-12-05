@@ -133,15 +133,27 @@ namespace DirectBim
             MajBoutonsHistorique();
         }
 
+        static bool Meme(Objet a, Objet b)
+        {
+            if (a == null || b == null) return a == null && b == null;
+            return JsonSerializer.Serialize(a) == JsonSerializer.Serialize(b);
+        }
+
+        /// <summary>Annuler ne défait que MES actions : un objet qu'un collègue a modifié depuis n'est pas touché.</summary>
         void Defaire()
         {
             if (_annuler.Count == 0) return;
             Modification m = _annuler[_annuler.Count - 1];
             _annuler.RemoveAt(_annuler.Count - 1);
-            for (int k = m.Pas.Count - 1; k >= 0; k--) Imposer(m.Pas[k], true);
-            _refaire.Add(m);
+            int ignores = 0;
+            for (int k = m.Pas.Count - 1; k >= 0; k--)
+            {
+                if (!Meme(Trouver(m.Pas[k].Id), m.Pas[k].Apres)) { ignores++; continue; }
+                Imposer(m.Pas[k], true);
+            }
+            if (ignores < m.Pas.Count) _refaire.Add(m);
             FinModification();
-            _etat.Text = "Annulé : " + m.Nom;
+            _etat.Text = ignores == 0 ? "Annulé : " + m.Nom : ignores == m.Pas.Count ? "Annulation ignorée : « " + m.Nom + " » a été modifié depuis par quelqu'un d'autre." : "Annulé : " + m.Nom + " (" + ignores + " objet(s) modifié(s) depuis par quelqu'un d'autre : laissés tels quels).";
         }
 
         void Refaire()
@@ -149,10 +161,15 @@ namespace DirectBim
             if (_refaire.Count == 0) return;
             Modification m = _refaire[_refaire.Count - 1];
             _refaire.RemoveAt(_refaire.Count - 1);
-            foreach (Pas p in m.Pas) Imposer(p, false);
-            _annuler.Add(m);
+            int ignores = 0;
+            foreach (Pas p in m.Pas)
+            {
+                if (!Meme(Trouver(p.Id), p.Avant)) { ignores++; continue; }
+                Imposer(p, false);
+            }
+            if (ignores < m.Pas.Count) _annuler.Add(m);
             FinModification();
-            _etat.Text = "Rétabli : " + m.Nom;
+            _etat.Text = ignores == 0 ? "Rétabli : " + m.Nom : "Rétabli : " + m.Nom + " (" + ignores + " objet(s) modifié(s) depuis : laissés tels quels).";
         }
 
         // ---------- actions sur la sélection
@@ -239,6 +256,7 @@ namespace DirectBim
                 case "c": Copier(); return true;
                 case "v": Coller(); return true;
                 case "d": Dupliquer(); return true;
+                case "k": OuvrirRecherche(); return true;
             }
             return false;
         }

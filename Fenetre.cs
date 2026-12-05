@@ -100,6 +100,7 @@ namespace DirectBim
             racineFenetre.Children.Add(ruban); racineFenetre.Children.Add(barreEtat); racineFenetre.Children.Add(grille);
             Content = racineFenetre;
             MajOnglets();
+            InitialiserGlisserDeposer();
             Loaded += (s, e) => InitialiserVue();
             PreviewKeyDown += (s, e) =>
             {
@@ -224,7 +225,7 @@ namespace DirectBim
             foreach (Objet o in _projet.Objets) AssurerAncre(o);
             _annuler.Clear(); _refaire.Clear(); _selIds.Clear(); _sel = null;
             MajBoutonsHistorique();
-            _ouvertes.Clear(); _ongletActif = null; MajOnglets();
+            _ouvertes.Clear(); _ongletActif = null; _lentille = null; MajOnglets();
             if (_pret) { EnvoyerGeo(); EnvoyerScene(); }
             RemplirArbre();
             MajChamps();
@@ -314,7 +315,7 @@ namespace DirectBim
         {
             try
             {
-                ev.Source = _moi.Id; ev.Qui = _moi.Pseudo; ev.Icone = _moi.Icone; ev.Couleur = _moi.Couleur;
+                ev.Source = _moi.Id; ev.Qui = _moi.Pseudo; ev.Icone = _moi.Icone; ev.Couleur = _moi.Couleur; ev.T = DateTime.UtcNow.Ticks;
                 File.AppendAllText(_fichierEvt, JsonSerializer.Serialize(ev) + "\n", new UTF8Encoding(false));
             }
             catch { }

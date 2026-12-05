@@ -76,8 +76,22 @@ namespace DirectBim
                                 DeplacerSelection(ids, r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), r.GetProperty("dz").GetDouble());
                                 break;
                             }
+                        case "coupe":
+                            if (_ongletActif != null)
+                            {
+                                _ongletActif.Params["Hauteur de coupe (m)"] = N(Math.Round(r.GetProperty("cut").GetDouble(), 2));
+                                DiffuserItem(_ongletActif);
+                                if (_selItem == _ongletActif) MajChamps();
+                            }
+                            break;
+                        case "pin":
+                            {
+                                Item c = _projet.Items.FirstOrDefault(x => x.Id == r.GetProperty("id").GetString());
+                                if (c != null) OuvrirCommentaire(c);
+                                break;
+                            }
                         case "retour3d":
-                            _ongletActif = null; MajOnglets();
+                            _ongletActif = null; MajOnglets(); _sceneSale = true;
                             _etat.Text = "Retour à la vue 3D.";
                             break;
                         case "souris":
@@ -144,7 +158,9 @@ namespace DirectBim
                 }
                 catch { }
             }
-            Envoyer(JsonSerializer.Serialize(new { t = "scene", objets = _projet.Objets.Where(o => !Parasite(o)).Select(Brut).ToList(), liens, sel = _selIds.ToList() }));
+            Func<Objet, bool> visible = FiltreVisibilite();
+            Envoyer(JsonSerializer.Serialize(new { t = "scene", objets = _projet.Objets.Where(o => !Parasite(o) && visible(o)).Select(Brut).ToList(), liens, sel = _selIds.ToList() }));
+            EnvoyerPins();
         }
 
         /// <summary>Envoie la géométrie réelle (fichier .dbim.geo à côté du .dbim), en morceaux.</summary>

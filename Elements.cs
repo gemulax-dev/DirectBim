@@ -32,7 +32,7 @@ namespace DirectBim
     /// <summary>Une ligne du panneau de propriétés.</summary>
     public class Ligne
     {
-        public string Section = "", Titre = "", Valeur = "";
+        public string Section = "", Titre = "", Valeur = "", CleFav = "";
         public string[] Choix;
         public bool Lecture, Multi;
         public Action<string> Appliquer;
@@ -120,6 +120,23 @@ namespace DirectBim
                     {
                         new Def(Ident, "Description", "", null, false, true),
                         new Def(Ident, "Nombre d'objets", "", null, true),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
+                case "commentaire":
+                    return new List<Def>
+                    {
+                        new Def("Commentaire", "Texte", "", null, false, true),
+                        new Def("Commentaire", "Statut", "Ouvert", new[] { "Ouvert", "Résolu" }),
+                        new Def("Commentaire", "Auteur", "", null, true),
+                        new Def("Commentaire", "Date", "", null, true),
+                        new Def("Commentaire", "Vue", "", null, true),
+                        new Def("Commentaire", "Cible", "", null, true)
+                    };
+                case "lentille":
+                    return new List<Def>
+                    {
+                        new Def("Lentille", "Catégories visibles", "", null, false, true),
+                        new Def("Lentille", "Catégories masquées", "", null, false, true),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "lien":

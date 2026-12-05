@@ -63,3 +63,14 @@ Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe 
 - Chaque vue, légende, liste et planche porte le paramètre « Dossier d'arborescence » (chemin avec « / ») issu de `BrowserOrganization.GetFolderItems` côté ExecuteBim ; l'arbre de DirectBIM range les éléments de chaque genre dans ces dossiers (`RemplirArbre`).
 - Types de vue : 3D et Plan / Plan de plafond sont affichés ; Coupe, Élévation, Détail, Dessin, Légende sont exportés et listés, mais affichés plus tard (message dans la barre d'état).
 - Plan : z = altitude du niveau + « Décalage interne (m) » (sinon Z du point de topographie) ; coupe = hauteur de coupe / profondeur de vue de la plage de vue Revit.
+
+## Ce que DirectBIM fait autrement que Revit (Idees.cs)
+- **Recherche unique** (Ctrl+K ou bouton Rechercher) : vues, listes, planches, niveaux, commentaires, objets (nom, famille, type, catégorie, niveau, Id Revit).
+- **Lentilles** (genre `lentille`) : catégories visibles/masquées, enregistrées dans le projet et appliquées à n'importe quelle vue. Les catégories masquées par une vue Revit (`Catégories masquées`) sont appliquées à l'ouverture de la vue. Le filtre est appliqué à l'envoi de la scène (`FiltreVisibilite`).
+- **Commentaires épinglés** (genre `commentaire`, synchronisés comme tous les éléments) : une épingle dans la 3D et les plans (`pins`), qui suit son objet.
+- **Historique d'un objet** : relit `events.jsonl` (chaque événement `objet` porte l'état complet et l'heure `T`), barre de temps, « Revenir à cet état » (annulable).
+- **Annuler = mes actions** : une annulation ne touche pas un objet qu'un collègue a modifié depuis (comparaison de l'état courant et de l'état « après »).
+- **Liste vivante** : clic sur une ligne = objet sélectionné et cadré ; modification d'une cellule = paramètre modifié (annulable, diffusé).
+- **Coupe réglable** : curseur dans la barre de vue du plan, enregistré dans « Hauteur de coupe (m) ».
+- **Paramètres favoris** : étoile à côté de chaque paramètre, épinglés en haut par catégorie d'objet (`%APPDATA%\DirectBIM\favoris.json`).
+- **Dossiers par glisser-déposer** dans le navigateur (vues, listes, planches…), menu « Ranger dans un nouveau dossier… ».
