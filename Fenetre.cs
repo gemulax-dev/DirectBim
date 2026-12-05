@@ -93,10 +93,14 @@ namespace DirectBim
             var barreEtat = new Border { Background = new SolidColorBrush(Color.FromRgb(0xEE, 0xEF, 0xF1)), BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(0, 1, 0, 0), Child = _etat, Padding = new Thickness(8, 2, 8, 2) };
             DockPanel.SetDock(barreEtat, Dock.Bottom);
             var racineFenetre = new DockPanel();
+            var barreTitre = ConstruireBarreTitre();
+            DockPanel.SetDock(barreTitre, Dock.Top);
+            racineFenetre.Children.Add(barreTitre);
             var ruban = ConstruireRuban();
             DockPanel.SetDock(ruban, Dock.Top);
             racineFenetre.Children.Add(ruban); racineFenetre.Children.Add(barreEtat); racineFenetre.Children.Add(grille);
-            Content = racineFenetre;
+            _habillage = new Border { Child = racineFenetre, Background = Brushes.White };
+            Content = _habillage;
             MajOnglets();
             Loaded += (s, e) => InitialiserVue();
             PreviewKeyDown += (s, e) =>
