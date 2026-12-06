@@ -80,3 +80,6 @@ Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe 
 
 ## Raccourcis de modélisation (hérités de Revit)
 Espace : quart de tour de la sélection (`TournerSelection`, FenetreEdition.cs) ou de la famille en cours de pose (`famRot` dans page.html). Flèches (plan) : déplacent la sélection ; le pas vaut ≈ 4 px d'écran arrondi à 1/2/5×10ⁿ (`pasPropre`, jamais sous 1 mm), Maj = ×10. Les objets importés (champ `Source`) ne tournent pas.
+
+## Interaction à la Revit (page.html)
+Sélection en bleu, pré-survol bleu clair (`hoverSet`). Clic = sélectionne, Ctrl+clic ajoute, Maj+clic retire, clic dans le vide désélectionne. Plan : glisser dans le vide = fenêtre (gauche→droite : entièrement dans le cadre, droite→gauche : touché, cadre vert pointillé). Glisser un objet = le déplacer (aperçu bleu + trait, pas « auto » selon le zoom). Outil de pose/tracé persistant avec pastille rouge ; Échap ou clic droit termine ; pose d'une famille avec fantôme bleu, Espace tourne le fantôme. Tests sans Windows : `python3 tools/test_interaction.py [reel]` (Chrome headless) ; sur Windows : `window.__sim` appelé par l'autotest (phases 55, 56, 50–53).

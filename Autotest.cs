@@ -10,6 +10,7 @@ namespace DirectBim
     /// <summary>Mode de test automatique (« DirectBIM.exe --test projet.dbim dossier-de-sortie ») : ouvre un projet, ouvre un plan, sélectionne un objet, écrit un rapport et se ferme. Sert à vérifier la vraie fenêtre sur un ordinateur de test.</summary>
     public partial class Fenetre
     {
+        internal Action<string> NoteTest;
         FenetreListe _fl; string _testCible = ""; double cx0, cy0;
 
         public void Autotest(string dbim, string sortie)
@@ -17,6 +18,7 @@ namespace DirectBim
             Directory.CreateDirectory(sortie);
             var rapport = new StringBuilder();
             Action<string> note = t => { rapport.AppendLine(DateTime.Now.ToString("HH:mm:ss") + "  " + t); try { File.WriteAllText(Path.Combine(sortie, "rapport.txt"), rapport.ToString()); } catch { } };
+            NoteTest = note;
             Action<string> marque = n => { note("ETAPE " + n + " | " + _etat.Text.Replace("\n", " ")); try { File.WriteAllText(Path.Combine(sortie, "etape-" + n + ".txt"), n); } catch { } };
             int phase = 0; DateTime debut = DateTime.Now, depuis = DateTime.Now;
             var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -25,7 +27,7 @@ namespace DirectBim
                 try
                 {
                     double sec = (DateTime.Now - depuis).TotalSeconds;
-                    if ((DateTime.Now - debut).TotalSeconds > 900) { note("DELAI DEPASSE"); Fin(t); return; }
+                    if ((DateTime.Now - debut).TotalSeconds > 1500) { note("DELAI DEPASSE"); Fin(t); return; }
                     if (phase == 0 && _pret)
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -213,7 +215,7 @@ namespace DirectBim
                         note("annotations : " + _projet.Items.Count(x => x.Genre == "annotation") + " créées");
                         phase = 43; depuis = DateTime.Now;
                     }
-                    else if (phase == 43 && sec > 6) { marque("15-annotations"); phase = 44; depuis = DateTime.Now; }
+                    else if (phase == 43 && sec > 6) { marque("15-annotations"); phase = 55; depuis = DateTime.Now; }
                     else if (phase == 44 && sec > 2)
                     {
                         try { File.Copy(Path.Combine(sortie, "planche-test.pdf"), Path.Combine(sortie, "planche-importee.pdf"), true); } catch { }
@@ -246,6 +248,25 @@ namespace DirectBim
                     }
                     else if (phase == 47 && sec > 4) { note("nomenclature : " + _fl.Resume); marque("17-nomenclature"); phase = 48; depuis = DateTime.Now; }
                     else if (phase == 48 && sec > 2) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); note("FIN OK"); Fin(t); }
+                    else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }
+                    else if (phase == 56 && sec > 2)
+                    {
+                        Objet fz = _projet.Objets.LastOrDefault(o => FamilleDe(o) != null);
+                        _testCible = fz == null ? "" : fz.Id;
+                        if (fz != null) _web.CoreWebView2.ExecuteScriptAsync("window.__sim('" + fz.Id + "')");
+                        phase = 50; depuis = DateTime.Now;
+                    }
+                    else if (phase == 50 && sec > 4)
+                    {
+                        note("objets : " + _projet.Objets.Count + " ; derniers : " + string.Join(" / ", _projet.Objets.Skip(Math.Max(0, _projet.Objets.Count - 3)).Select(o => o.Nom + " " + o.Type + " (" + Math.Round(o.X, 2) + "," + Math.Round(o.Y, 2) + ")->(" + Math.Round(o.X2, 2) + "," + Math.Round(o.Y2, 2) + ") z" + Math.Round(o.Z, 2))));
+                        marque("18-selection-deplacement");
+                        Objet fz = _projet.Objets.FirstOrDefault(o => o.Id == _testCible);
+                        if (fz != null) ChoisirOutil("fam:" + fz.Bloc);
+                        phase = 51; depuis = DateTime.Now;
+                    }
+                    else if (phase == 51 && sec > 2) { _web.CoreWebView2.ExecuteScriptAsync("window.__simFantome()"); phase = 52; depuis = DateTime.Now; }
+                    else if (phase == 52 && sec > 3) { marque("19-pose-fantome"); Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 53; depuis = DateTime.Now; }
+                    else if (phase == 53 && sec > 1) { phase = 44; depuis = DateTime.Now; }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

@@ -12,11 +12,11 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle) | 48 % |
 | Coupes et élévations | 35 % |
-| Modélisation (murs, dalles, CDC, rotation, déplacement au clavier) | 24 % |
+| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement souris et clavier, sélection à la Revit) | 32 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | IFC | 0 % |
-| **Total** | **≈ 37 %** |
+| **Total** | **≈ 38 %** |
 
 ## Historique
 - 2026-12-05 : cotes et textes dans les plans ; planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.

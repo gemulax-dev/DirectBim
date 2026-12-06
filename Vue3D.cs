@@ -64,12 +64,25 @@ namespace DirectBim
                             {
                                 string id = r.GetProperty("id").GetString() ?? "";
                                 bool ctrl = r.TryGetProperty("ctrl", out JsonElement cp) && cp.ValueKind == JsonValueKind.True;
-                                if (id.Length == 0) { if (!ctrl) Selectionner(null); }
-                                else if (ctrl) BasculerSelection(id);
+                                bool majC = r.TryGetProperty("maj", out JsonElement mj) && mj.ValueKind == JsonValueKind.True;
+                                if (id.Length == 0) { if (!ctrl && !majC) Selectionner(null); }
+                                else if (majC) { if (_selIds.Contains(id)) BasculerSelection(id); }
+                                else if (ctrl) { if (!_selIds.Contains(id)) BasculerSelection(id); }
                                 else Selectionner(Trouver(id));
                                 RemplirArbre();
                                 break;
                             }
+                        case "selection":
+                            {
+                                var ids2 = r.GetProperty("ids").EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrEmpty(x)).ToList();
+                                string mo = r.GetProperty("mode").GetString();
+                                if (mo == "set") _selIds.Clear();
+                                foreach (string i2 in ids2) { if (mo == "remove") _selIds.Remove(i2); else if (!_selIds.Contains(i2)) _selIds.Add(i2); }
+                                ApresSelection(); RemplirArbre();
+                                break;
+                            }
+                        case "outilFin": _etat.Text = "Outil terminé."; break;
+                        case "sim": if (NoteTest != null) NoteTest("sim : " + r.GetProperty("d").GetString()); break;
                         case "deplacer":
                             {
                                 var ids = r.GetProperty("ids").EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrEmpty(x)).ToList();

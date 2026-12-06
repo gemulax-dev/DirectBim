@@ -1,0 +1,47 @@
+# Test de la page sans Windows : sélection, déplacement, fenêtre, fantôme de pose (Chrome headless + three.js local)
+# Prérequis : /tmp/t3/package (three@0.160), google-chrome, playwright. Usage : python3 tools/test_interaction.py
+import re, json, subprocess, time, sys
+from playwright.sync_api import sync_playwright
+src = open('/mnt/user-data/outputs/DirectBIM/Ressources/page.html', encoding='utf-8').read()
+src = re.sub(r'<script type="importmap">.*?</script>', '<script type="importmap">{"imports":{"three":"/package/build/three.module.js","three/addons/":"/package/examples/jsm/"}}</script>', src, flags=re.S)
+src = src.replace('<head>', '<head><script>window.__log=[];window.chrome={webview:{postMessage:o=>window.__log.push(o),addEventListener:(t,f)=>{window.__send=f;}}};</script>', 1)
+open('/tmp/t3/page.html', 'w', encoding='utf-8').write(src)
+subprocess.Popen('cd /tmp/t3 && (curl -s localhost:8765 >/dev/null || setsid nohup python3 -m http.server 8765 >/dev/null 2>&1 </dev/null &)', shell=True); time.sleep(1)
+def o(i, x, y, lx, ly, lz, z=-7.5):
+    return dict(id=i, src=i, c=False, x=x, y=y, z=z, lx=lx, ly=ly, lz=lz, x2=0, y2=0, z2=0, w=0, h=0, col='#B8C0CC', cat='Équipements électriques', cx=x, cy=y, cz=z + lz / 2, ax=x, ay=y, az=z + lz / 2,
+                parts=[dict(x=0, y=0, z=0, lx=lx, ly=ly, lz=lz, col='#B8C0CC')])
+objs = [o('a', 0, 0, 2.4, 0.6, 2), o('b', 6, 3, 0.6, 0.25, 0.8), o('c', -6, -2, 0.6, 0.6, 0.1)]
+REEL = len(sys.argv) > 1 and sys.argv[1] == 'reel'
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    pg = b.new_page(viewport={"width": 1300, "height": 800})
+    ERR = []
+    pg.on("pageerror", lambda e: ERR.append(str(e)[:300]))
+    pg.on("console", lambda m: ERR.append("console:" + m.text[:200]) if m.type == "error" and "404" not in m.text else None)
+    pg.goto("http://localhost:8765/page.html"); pg.wait_for_timeout(2500)
+    send = lambda m: pg.evaluate("o=>window.__send({data:o})", m)
+    if REEL:   # vraie maquette (comme la CI) : /tmp/proj/real.dbim[.geo]
+        import base64
+        d = json.load(open('/tmp/proj/real.dbim', encoding='utf-8'))
+        def brut(q):
+            cdc = q['Type'] == 'cdc'
+            c = ((q['X'] + q['X2']) / 2, (q['Y'] + q['Y2']) / 2, (q['Z'] + q['Z2']) / 2) if cdc else (q['X'], q['Y'], q['Z'] + q['LZ'] / 2)
+            return dict(id=q['Id'], src=q.get('Source') or q['Id'], c=cdc, x=q['X'], y=q['Y'], z=q['Z'], lx=q['LX'], ly=q['LY'], lz=q['LZ'], x2=q['X2'], y2=q['Y2'], z2=q['Z2'], w=q['Largeur'], h=q['Hauteur'], col=q['Couleur'], cat=q['Dossier'].split('/')[-1], cx=c[0], cy=c[1], cz=c[2], ax=c[0], ay=c[1], az=c[2])
+        objs2 = [brut(q) for q in d['Objets']]
+        geo = open('/tmp/proj/real.dbim.geo', 'rb').read(); CH = 1500000; n = (len(geo) + CH - 1) // CH
+        send({"t": "geo-debut", "n": n, "len": len(geo)})
+        for i in range(n): send({"t": "geo", "i": i, "d": base64.b64encode(geo[i * CH:(i + 1) * CH]).decode()})
+        pg.wait_for_timeout(3000)
+        send({"t": "scene", "objets": objs2 + objs, "liens": [], "sel": []}); pg.wait_for_timeout(2500)
+        send({"t": "plan", "z": -7.52, "cut": 3.5, "depth": 4.5, "style": "cachee", "nom": "Plan reel"}); pg.wait_for_timeout(3000)
+        pg.evaluate("window.__sim('')"); pg.wait_for_timeout(1500)
+    else:
+        send({"t": "scene", "objets": objs, "liens": [], "sel": []}); pg.wait_for_timeout(1500)
+        send({"t": "plan", "z": -7.5, "cut": 1.2, "depth": 3, "style": "cachee", "nom": "Plan test"}); pg.wait_for_timeout(2000)
+        pg.evaluate("window.__sim('a')"); pg.wait_for_timeout(500)
+    sims = [m for m in pg.evaluate("window.__log") if m.get('t') == 'sim']
+    for m in sims: print(m['d'])
+    print(pg.evaluate("JSON.stringify({px: pxWorld(), step: snapStep(), zoom: cam.zoom, w: dom.clientWidth})") if False else '')
+    pg.screenshot(path='/tmp/t3/interaction.png')
+    print('ERREURS_PAGE:', ERR if ERR else 'aucune')
+    b.close()

@@ -51,6 +51,7 @@
 <div id="vcb">
   <span id="vname">{3D}</span>
   <span id="lensChip" style="display:none;color:#F00020;font-weight:600"></span>
+  <span id="outilChip" title="Terminer l'outil" style="display:none;color:#F00020;font-weight:600;cursor:pointer"></span>
   <span class="sep"></span>
   <label id="lblCut">Coupe <input type="range" id="rngCut" min="0.1" max="6" step="0.05" value="1.2"> <span id="valCut">1.2 m</span></label>
   <label id="lblScale">Échelle <select id="selScale"><option value="auto">≈ 1:100</option><option value="20">1:20</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option></select></label>
@@ -59,14 +60,14 @@
   <button id="bCoupe" title="Tracer une coupe : deux clics dans le plan">✂ Coupe</button>
   <button id="bDecor">Décor : transparent</button>
   <button id="bGrid">Grille</button>
-  <button id="bSnap">Pas : 5 cm</button>
+  <button id="bSnap">Pas : auto</button>
 </div>
 <div id="info">Moteur 3D en démarrage…</div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const post = o => { try { window.chrome.webview.postMessage(o); } catch (e) { } };
+const post = o => { if (window.__simLog) window.__simLog.push(o); try { window.chrome.webview.postMessage(o); } catch (e) { } };
 const info = t => { document.getElementById('info').textContent = t; };
 const root = document.getElementById('v');
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -124,13 +125,14 @@ function setGrid(ext) {
 
 const gTrace = new THREE.Group(), gDess = new THREE.Group(), gAnn = new THREE.Group();
 const gModel = new THREE.Group(), gDecor = new THREE.Group(), gEdges = new THREE.Group(), gEdgesD = new THREE.Group(), gSel = new THREE.Group(), gLiens = new THREE.Group(), gGizmo = new THREE.Group();
-scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gLiens, gGizmo, gTrace, gDess, gAnn);
+const gHover = new THREE.Group(), gGhost = new THREE.Group();
+scene.add(gModel, gDecor, gEdges, gEdgesD, gSel, gHover, gGhost, gLiens, gGizmo, gTrace, gDess, gAnn);
 const all = [grid, gModel, gDecor, gEdges, gEdgesD, gLiens, gSel, gGizmo];
 function showOnly(list) { for (const g of all) g.visible = false; for (const g of list) g.visible = true; }
 
 let uiGrid = false, decorMode = 0, style = 'arretes', style3d = 'arretes';
-const snaps = [0, 0.01, 0.05, 0.1, 0.5];
-let snapIdx = 2;
+const snaps = [-1, 0, 0.01, 0.05, 0.1, 0.5];   // -1 = auto : le pas suit le zoom
+let snapIdx = 0;
 
 function resize() {
   const w = Math.max(10, root.clientWidth), h = Math.max(10, root.clientHeight);
@@ -498,6 +500,15 @@ function exactParts(p) {
   return best;
 }
 
+function pickable(p) {
+  if (p.decor && decorMode !== 2 && style !== 'cachee') return false;
+  if (mode === 'plan' && !planM.sec) {
+    const zmax = planM.z + planM.cut, zmin = zmax - planM.depth;
+    if (p.box.min.z > zmax || p.box.max.z < zmin) return false;
+  }
+  if (mode === 'plan' && planM.sec && !secVis(p.box)) return false;
+  return true;
+}
 function pick(cx, cy) {
   setRay(cx, cy);
   const cands = [];
@@ -505,9 +516,7 @@ function pick(cx, cy) {
   const zmax = mode === 'plan' && !planM.sec ? planM.z + planM.cut : Infinity;
   const zmin = mode === 'plan' && !planM.sec ? planM.z + planM.cut - planM.depth : -Infinity;
   for (const p of picks) {
-    if (p.decor && decorMode !== 2 && style !== 'cachee') continue;
-    if (p.box.min.z > zmax || p.box.max.z < zmin) continue;
-    if (mode === 'plan' && planM.sec && !secVis(p.box)) continue;
+    if (!pickable(p)) continue;
     if (ray.ray.intersectBox(p.box, tmp)) cands.push({ p, d: tmp.distanceTo(ray.ray.origin) });
   }
   cands.sort((a, b) => a.d - b.d);
@@ -554,27 +563,40 @@ const AXES = { x: V3(1, 0, 0), y: V3(0, 1, 0), z: V3(0, 0, 1) };
 
 function selPicks() { const s = new Set(selIds); return picks.filter(p => s.has(p.id)); }
 
+// surbrillance à la manière de Revit : sélection en bleu, pré-survol en bleu clair
+const hmSel = new THREE.MeshBasicMaterial({ color: 0x2f80ed, transparent: true, opacity: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
+const lmSel = new THREE.LineBasicMaterial({ color: 0x1558c8 });
+const hmHov = new THREE.MeshBasicMaterial({ color: 0x7dbbff, transparent: true, opacity: 0.3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
+const lmHov = new THREE.LineBasicMaterial({ color: 0x2f80ed });
+function hiPick(p, grp, hm, lm) {
+  const add = (geom, arr, M) => {
+    const m = new THREE.Mesh(geom, hm); m.matrixAutoUpdate = false; m.matrix.copy(M); grp.add(m);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    const l = new THREE.LineSegments(g, lm); l.matrixAutoUpdate = false; l.matrix.copy(M); l.userData.own = true; grp.add(l);
+  };
+  if (p.parts) { for (const { ty, M } of p.parts) for (const u of ty.units) add(u.geom, unitEdges(u), M); }
+  else add(boxGeo, boxEdges, p.M);
+}
+let hoverId = '';
+function hoverSet(id) {
+  if (id === hoverId) return;
+  hoverId = id; clearGroup(gHover);
+  if (id && !selIds.includes(id)) { const p = picks.find(q => q.id === id); if (p) hiPick(p, gHover, hmHov, lmHov); }
+  wake(600);
+}
 function refreshSel() {
-  clearGroup(gSel);
+  clearGroup(gSel); clearGroup(gHover); hoverId = '';
   gSel.position.set(0, 0, 0);
   gizmoOn = false;
   if (!selIds.length) return;
   const sp = selPicks();
   if (!sp.length) return;
-  const hm = new THREE.MeshBasicMaterial({ color: 0xffb300, transparent: true, opacity: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false });
-  const lm = new THREE.LineBasicMaterial({ color: 0xff6d00 });
-  const add = (geom, arr, M) => {
-    const m = new THREE.Mesh(geom, hm); m.matrixAutoUpdate = false; m.matrix.copy(M); gSel.add(m);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    const l = new THREE.LineSegments(g, lm); l.matrixAutoUpdate = false; l.matrix.copy(M); l.userData.own = true; gSel.add(l);
-  };
   const bb = new THREE.Box3();
   let n = 0;
   for (const p of sp) {
     bb.union(p.box);
     if (n++ > 300) continue;
-    if (p.parts) { for (const { ty, M } of p.parts) for (const u of ty.units) add(u.geom, unitEdges(u), M); }
-    else add(boxGeo, boxEdges, p.M);
+    hiPick(p, gSel, hmSel, lmSel);
   }
   bb.getCenter(gizmoPos);
   gizmoOn = true;
@@ -601,7 +623,12 @@ function dragValue(axis, c0) {
   return a.clone().multiplyScalar((b * e - d) / den);
 }
 
-const snapV = v => { const s = snaps[snapIdx]; return s > 0 ? Math.round(v / s) * s : v; };
+function pxWorld() {
+  if (mode === 'plan') return (cam.right - cam.left) / cam.zoom / Math.max(300, dom.clientWidth);
+  return 2 * cam.position.distanceTo(ctl.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.max(300, dom.clientHeight);
+}
+const snapStep = () => { const s = snaps[snapIdx]; return s < 0 ? pasPropre(pxWorld() * 6) : s; };
+const snapV = v => { const s = snapStep(); return s > 0 ? Math.round(v / s) * s : v; };
 
 dom.addEventListener('pointerdown', e => {
   if (e.button === 0 && gizmoOn) {
@@ -622,25 +649,90 @@ dom.addEventListener('pointerdown', e => {
       }
     }
   }
+  if (e.button === 2 && outil) { rdown = { x: e.clientX, y: e.clientY }; }
+  if (e.button === 0 && !outil && !toolCoupe && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+    const h = pick(e.clientX, e.clientY);
+    if (h && (selIds.includes(h.id) || mode === 'plan')) {
+      // comme Revit : on saisit l'objet et on le déplace ; sans mouvement, c'est un simple clic
+      if (!selIds.includes(h.id)) { selIds = [h.id]; refreshSel(); post({ t: 'clic', id: h.id, ctrl: false, maj: false }); }
+      pend = { x: e.clientX, y: e.clientY };
+      downInfo = { x: e.clientX, y: e.clientY, b: 0 };
+      e.stopImmediatePropagation(); e.preventDefault();
+      return;
+    }
+    if (!h && mode === 'plan') boxSel = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, on: false };
+  }
   downInfo = { x: e.clientX, y: e.clientY, b: e.button };
 }, true);
+let pend = null, boxSel = null, rdown = null;
+const selBoxEl = document.createElement('div');
+selBoxEl.style.cssText = 'position:fixed;display:none;pointer-events:none;z-index:30;border:1px solid #2f80ed;background:rgba(47,128,237,.12)';
+document.body.appendChild(selBoxEl);
+function selectionFenetre(b) {
+  const r = dom.getBoundingClientRect();
+  const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+  const enclos = b.x1 >= b.x0;   // gauche → droite : entièrement dans le cadre ; droite → gauche : touché par le cadre
+  const ids = [];
+  const c = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (const p of picks) {
+    if (!pickable(p)) continue;
+    let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9, k = 0;
+    for (const X of [p.box.min.x, p.box.max.x]) for (const Y of [p.box.min.y, p.box.max.y]) for (const Z of [p.box.min.z, p.box.max.z]) {
+      const q = c[k++].set(X, Y, Z).project(cam), sx = r.left + (q.x + 1) / 2 * r.width, sy = r.top + (1 - q.y) / 2 * r.height;
+      mnx = Math.min(mnx, sx); mxx = Math.max(mxx, sx); mny = Math.min(mny, sy); mxy = Math.max(mxy, sy);
+    }
+    const dedans = mnx >= x0 && mxx <= x1 && mny >= y0 && mxy <= y1, touche = mxx >= x0 && mnx <= x1 && mxy >= y0 && mny <= y1;
+    if (enclos ? dedans : touche) ids.push(p.id);
+  }
+  return ids;
+}
 
 let downInfo = null, lastMove = 0;
 window.addEventListener('pointermove', e => {
+  if (pend && !drag && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 4) {
+    setRay(pend.x, pend.y);
+    const c0 = gizmoPos.clone(), v0 = dragValue('xy', c0);
+    if (v0) { drag = { axis: 'xy', c0, v0, d: new THREE.Vector3() }; ctl.enabled = false; try { dom.setPointerCapture(e.pointerId); } catch (x) { } }
+    pend = null;
+  }
+  if (boxSel) {
+    boxSel.x1 = e.clientX; boxSel.y1 = e.clientY;
+    if (!boxSel.on && Math.hypot(boxSel.x1 - boxSel.x0, boxSel.y1 - boxSel.y0) > 5) boxSel.on = true;
+    if (boxSel.on) {
+      const ltr = boxSel.x1 >= boxSel.x0;
+      Object.assign(selBoxEl.style, { display: 'block', left: Math.min(boxSel.x0, boxSel.x1) + 'px', top: Math.min(boxSel.y0, boxSel.y1) + 'px', width: Math.abs(boxSel.x1 - boxSel.x0) + 'px', height: Math.abs(boxSel.y1 - boxSel.y0) + 'px', border: ltr ? '1px solid #2f80ed' : '1px dashed #2e9e4f', background: ltr ? 'rgba(47,128,237,.12)' : 'rgba(46,158,79,.12)' });
+    }
+  }
   if (drag) {
     setRay(e.clientX, e.clientY);
     const v = dragValue(drag.axis, drag.c0);
     if (!v) return;
     const d = new THREE.Vector3().subVectors(v, drag.v0);
+    if (window.__simLog) window.__dbg = [e.clientX, e.clientY, v.x, v.y, drag.v0.x, drag.v0.y];
     d.set(snapV(d.x), snapV(d.y), snapV(d.z));
     if (drag.axis === 'xy') d.z = 0;
     drag.d.copy(d);
     gSel.position.copy(d);
     info('Déplacement : ' + d.x.toFixed(3) + ' ; ' + d.y.toFixed(3) + ' ; ' + d.z.toFixed(3) + ' m');
+    clearGroup(gGhost);
+    const a = drag.c0, z = a.z + 0.02;
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(a.x, a.y, z), V3(a.x + d.x, a.y + d.y, z + d.z)]), traceMat);
+    l.renderOrder = 999; gGhost.add(l);
+    wake(500);
   }
 });
 window.addEventListener('pointerup', e => {
+  pend = null;
+  if (boxSel) {
+    const b = boxSel; boxSel = null; selBoxEl.style.display = 'none';
+    if (b.on) {
+      const ids = selectionFenetre(b);
+      post({ t: 'selection', ids, mode: e.ctrlKey || e.metaKey ? 'add' : e.shiftKey ? 'remove' : 'set' });
+      downInfo = null;
+    }
+  }
   if (drag) {
+    clearGroup(gGhost);
     const d = drag.d.clone();
     drag = null;
     ctl.enabled = true;
@@ -672,7 +764,39 @@ function traceClic(e) {
   else if (outil === 'dalle') { post({ t: 'trace', k: 'dalle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Dalle créée. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
 }
+let ghostParts = null;
+function ghostClear() { clearGroup(gGhost); }
+function ghostAt(e) {
+  const p = tracePoint(e); if (!p) return;
+  ghostClear();
+  const z = traceZ() + 0.02, q4 = Math.round(famRot / 90) % 4;
+  if (outil.startsWith('fam:') && ghostParts) {
+    const gm = new THREE.MeshBasicMaterial({ color: 0x2f80ed, transparent: true, opacity: 0.4, depthTest: false, side: THREE.DoubleSide });
+    const lm = new THREE.LineBasicMaterial({ color: 0x1558c8, depthTest: false });
+    for (const q0 of ghostParts) {
+      let x = q0.x, y = q0.y, lx = q0.lx, ly = q0.ly;
+      for (let k = 0; k < q4; k++) { const nx = -y, ny = x; x = nx; y = ny; const t = lx; lx = ly; ly = t; }
+      const M = new THREE.Matrix4().makeScale(Math.max(0.005, lx), Math.max(0.005, ly), Math.max(0.005, q0.lz));
+      M.setPosition(p.x + x, p.y + y, z - 0.02 + q0.z + q0.lz / 2);
+      const m = new THREE.Mesh(boxGeo, gm); m.matrixAutoUpdate = false; m.matrix.copy(M); m.renderOrder = 998; gGhost.add(m);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(boxEdges, 3));
+      const l = new THREE.LineSegments(g, lm); l.matrixAutoUpdate = false; l.matrix.copy(M); l.renderOrder = 999; gGhost.add(l);
+    }
+  } else {
+    const s = pxWorld() * 9;
+    const g = new THREE.BufferGeometry().setFromPoints([V3(p.x - s, p.y, z), V3(p.x + s, p.y, z), V3(p.x, p.y - s, z), V3(p.x, p.y + s, z)]);
+    const l = new THREE.LineSegments(g, traceMat); l.renderOrder = 999; gGhost.add(l);
+  }
+  wake(500);
+}
+function setOutilChip(m) {
+  const c = document.getElementById('outilChip');
+  c.style.display = m.k ? 'inline' : 'none';
+  c.textContent = m.k ? '✎ ' + (m.nom || m.k) + ' — Échap ou clic droit : terminer ✕' : '';
+}
+document.getElementById('outilChip').onclick = () => traceFin(true);
 function traceBouge(e) {
+  if (traceActif()) ghostAt(e);
   if (!traceActif() || !outilA) return;
   const p = tracePoint(e); if (!p) return;
   traceVider();
@@ -685,7 +809,7 @@ function traceBouge(e) {
   info(outil === 'dalle' ? 'Dalle : ' + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
   wake(800);
 }
-function traceFin(tout) { if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); dom.style.cursor = ''; }
+function traceFin(tout) { if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
 window.addEventListener('pointermove', traceBouge);
 let toolCoupe = false, coupeA = null;
 const bCoupe = document.getElementById('bCoupe');
@@ -705,8 +829,9 @@ dom.addEventListener('pointerup', e => {
     if (toolCoupe && mode === 'plan' && !planM.sec) { coupeClic(e); downInfo = null; return; }
     if (traceActif()) { traceClic(e); downInfo = null; return; }
     const h = pick(e.clientX, e.clientY);
-    post({ t: 'clic', id: h ? h.id : '', ctrl: e.ctrlKey || e.metaKey });
+    post({ t: 'clic', id: h ? h.id : '', ctrl: e.ctrlKey || e.metaKey, maj: e.shiftKey });
   }
+  if (rdown && e.button === 2) { if (Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) < 4 && outil) traceFin(!outilA); rdown = null; }
   downInfo = null;
 });
 dom.addEventListener('pointermove', e => {
@@ -714,6 +839,7 @@ dom.addEventListener('pointermove', e => {
   if (now - lastMove < 80 || e.buttons || drag) return;
   lastMove = now;
   const h = pick(e.clientX, e.clientY);
+  hoverSet(!outil && h ? h.id : '');
   let pt = null;
   if (h) pt = h.point;
   else {
@@ -1023,6 +1149,43 @@ function drawPlan2D() {
   wake(800);
 }
 // export pour le PDF vectoriel : primitives + rectangle de monde visible
+// test sans souris réelle : événements synthétiques (sélection, déplacement à la souris, fenêtre, fantôme de pose)
+window.__sim = id => {
+  const log = window.__simLog = [];
+  const res = {}, errs = [];
+  const eh = ev => errs.push(String(ev.message).slice(0, 200)); window.addEventListener('error', eh);
+  if (!id) { let bd = 1e9; for (const q of picks) { if (!pickable(q)) continue; const c = q.box.getCenter(new THREE.Vector3()).project(cam); const d = Math.hypot(c.x, c.y); if (d < bd && q.box.getSize(new THREE.Vector3()).x > 0.3) { bd = d; id = q.id; } } }
+  const p = picks.find(q => q.id === id);
+  if (!p) { window.__simLog = null; post({ t: 'sim', d: 'pas de pick pour ' + id }); return; }
+  const r = dom.getBoundingClientRect();
+  const toC = v => { const q = v.clone().project(cam); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; };
+  const [x, y] = toC(p.box.getCenter(new THREE.Vector3()));
+  const ev = (type, X, Y, b, o) => dom.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, clientX: X, clientY: Y, button: 0, buttons: b, pointerId: 1, pointerType: 'mouse' }, o || {})));
+  selIds = []; refreshSel();
+  ev('pointerdown', x, y, 1); ev('pointerup', x, y, 0);
+  res.clic = log.filter(l => l.t === 'clic').length;
+  selIds = [id]; refreshSel();
+  log.length = 0;
+  const bx = x - 70, by = y + 15;   // sur le corps de l'objet, hors du manipulateur
+  ev('pointerdown', bx, by, 1); ev('pointermove', bx + 40, by, 1); ev('pointermove', bx + 60, by - 20, 1);
+  res.fantomeDeplacement = gGhost.children.length;
+  res.dDrag = drag ? [drag.d.x, drag.d.y] : null; res.pas = snapStep(); res.axe = drag ? drag.axis : null;
+  ev('pointerup', bx + 60, by - 20, 0);
+  const dp = log.find(l => l.t === 'deplacer'); res.deplacer = dp ? [dp.dx, dp.dy] : null;
+  log.length = 0;
+  ev('pointerdown', x - 260, y - 160, 1); ev('pointermove', x + 260, y + 160, 1); ev('pointerup', x + 260, y + 160, 0);
+  const sl = log.find(l => l.t === 'selection'); res.fenetreGD = sl ? sl.ids.length : null;
+  log.length = 0;
+  ev('pointerdown', r.left + 4, r.top + 4, 1); ev('pointerup', r.left + 4, r.top + 4, 0);
+  const vide = log.find(l => l.t === 'clic'); res.clicVide = vide ? '[' + vide.id + ']' : null;
+  window.__simLog = null; window.removeEventListener('error', eh); res.errs = errs;
+  post({ t: 'sim', d: JSON.stringify(res) });
+};
+window.__simFantome = () => {
+  const r = dom.getBoundingClientRect();
+  window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, buttons: 0, pointerId: 1, pointerType: 'mouse' }));
+  post({ t: 'sim', d: 'fantome : ' + gGhost.children.length + ' éléments, rotation ' + famRot });
+};
 window.__vecHide = b => { gDess.visible = !b; wake(500); };
 window.__vecteur = () => {
   if (mode !== 'plan' || planM.sec) return '';
@@ -1300,7 +1463,7 @@ document.getElementById('bDecor').onclick = () => { decorMode = (decorMode + 1) 
 document.getElementById('bSnap').onclick = e => {
   snapIdx = (snapIdx + 1) % snaps.length;
   const s = snaps[snapIdx];
-  e.target.textContent = 'Pas : ' + (s === 0 ? 'libre' : (s < 0.1 ? Math.round(s * 100) + ' cm' : (s * 100) + ' cm'));
+  e.target.textContent = 'Pas : ' + (s < 0 ? 'auto' : s === 0 ? 'libre' : (s < 0.1 ? Math.round(s * 100) + ' cm' : (s * 100) + ' cm'));
 };
 document.getElementById('selStyle').onchange = e => { setStyle(e.target.value); if (mode === '3d') style3d = e.target.value; wake(); };
 setStyle(style);
@@ -1328,7 +1491,12 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'cadrer': fit(); break;
       case 'pins': setPins(m.l || []); break;
       case 'annots': annots = m; drawAnn(); break;
-      case 'outil': outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; if (outil) info((outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).')); break;
+      case 'outil': {
+        famRot = 0; ghostParts = m.parts || null; ghostClear(); outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; setOutilChip(m);
+        if (outil.startsWith('fam:')) info('Pose : ' + (m.nom || '') + ' — clique pour poser (autant de fois que voulu), Espace tourne, Échap ou clic droit termine.');
+        else if (outil) info((outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
+        break;
+      }
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }
       case 'focus': focusOn(new THREE.Vector3(m.x, m.y, m.z)); break;
       case 'plan': enterPlan(m); break;
