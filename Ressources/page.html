@@ -91,6 +91,7 @@ const ctl3 = new OrbitControls(persp, dom);
 ctl3.target.set(0, 0, 1);
 ctl3.zoomToCursor = true;
 ctl3.screenSpacePanning = true;
+ctl3.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // comme Revit : Maj + molette enfoncée = orbite
 ctl3.update();
 let ctlP = null;
 function makeCtlP() {
@@ -98,6 +99,7 @@ function makeCtlP() {
   if (ctlP) ctlP.dispose();
   ctlP = new OrbitControls(ortho, dom);
   ctlP.enableRotate = false;
+  ctlP.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
   ctlP.zoomToCursor = true;
   ctlP.screenSpacePanning = true;
   ctlP.enabled = false;
@@ -334,6 +336,7 @@ function addBoxes(map, key, M, col) {
   e.mats.push(M); e.cols.push(col);
 }
 
+const tempHide = new Set(); let tempIso = null;
 function buildScene(msg) {
   const t0 = performance.now();
   lastScene = msg;
@@ -344,6 +347,7 @@ function buildScene(msg) {
   picks = [];
   let tris = 0, nGeo = 0;
   for (const o of msg.objets) {
+    if (tempHide.has(o.id) || (tempIso && !tempIso.has(o.id))) continue;   // masquage / isolation temporaires (HH, HI, HR)
     const gi = geo ? geo.inst.get(o.src) : null;
     let done = false;
     if (gi) {
@@ -927,6 +931,89 @@ function deplacerLocal(ids, dx, dy, dz) {
   buildScene(Object.assign({}, base, { sel: ids.slice(), objets: base.objets.map(o => !S.has(o.id) ? o : Object.assign({}, o, { x: o.x + dx, y: o.y + dy, z: o.z + dz, x2: o.x2 + dx, y2: o.y2 + dy, z2: o.z2 + dz, cx: o.cx + dx, cy: o.cy + dy, cz: o.cz + dz })) }));
   gSel.position.set(0, 0, 0); clearGroup(gGhost); wake(400);
 }
+
+// ---------- navigation comme Revit : ZR zoom région, ZE/ZF/ZA tout voir, ZO réduire, ZS sur la sélection, ZP zoom précédent ; HH masquer, HI isoler, HR rétablir
+const zoomPrec = [];
+function etatCam() { return mode === 'plan' ? { m: 'plan', p: ortho.position.clone(), t: ctlP.target.clone(), h: orthoH, z: ortho.zoom } : { m: '3d', p: persp.position.clone(), t: ctl3.target.clone() }; }
+function memoCam() { zoomPrec.push(etatCam()); if (zoomPrec.length > 30) zoomPrec.shift(); }
+function zoomPrecedent() {
+  const s = zoomPrec.pop(); if (!s) { info('Pas de zoom précédent.'); return; }
+  if (s.m === 'plan' && mode === 'plan') { orthoH = s.h; ortho.zoom = s.z; updateOrtho(); ortho.position.copy(s.p); ctlP.target.copy(s.t); ctlP.update(); }
+  else if (s.m === '3d' && mode === '3d') { persp.position.copy(s.p); ctl3.target.copy(s.t); ctl3.update(); }
+  wake(500);
+}
+// rectangle d'écran (px) → vue
+function zoomRect(x0, y0, x1, y1) {
+  const r = dom.getBoundingClientRect();
+  const fx = Math.max(0.005, Math.abs(x1 - x0) / r.width), fy = Math.max(0.005, Math.abs(y1 - y0) / r.height);
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, f = Math.max(fx, fy) * 1.04;
+  memoCam();
+  if (mode === 'plan') {
+    const c = new THREE.Vector3(((mx - r.left) / r.width) * 2 - 1, -((my - r.top) / r.height) * 2 + 1, 0).unproject(ortho);
+    orthoH = orthoH / ortho.zoom * f; ortho.zoom = 1; updateOrtho();
+    const z = ortho.position.z; ortho.position.set(c.x, c.y, z); ctlP.target.set(c.x, c.y, ctlP.target.z); ctlP.update();
+  } else {
+    setRay(mx, my);
+    const dist = persp.position.distanceTo(ctl3.target), P = ray.ray.origin.clone().addScaledVector(ray.ray.direction, dist);
+    const dir = new THREE.Vector3().subVectors(persp.position, ctl3.target).normalize();
+    ctl3.target.copy(P); persp.position.copy(P).addScaledVector(dir, Math.max(0.5, dist * f)); ctl3.update();
+  }
+  wake(500);
+}
+function zoomSelection() {
+  const sp = selPicks(); if (!sp.length) { info('Sélectionne un objet pour zoomer dessus.'); return; }
+  const bb = new THREE.Box3(); for (const p of sp) bb.union(p.box);
+  memoCam(); const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  if (mode === 'plan') {
+    const a = Math.max(0.1, root.clientWidth / Math.max(1, root.clientHeight));
+    orthoH = Math.max(sz.y * 1.6, sz.x * 1.6 / a, 1.5); ortho.zoom = 1; updateOrtho();
+    ortho.position.set(c.x, c.y, ortho.position.z); ctlP.target.set(c.x, c.y, ctlP.target.z); ctlP.update();
+  } else {
+    const dir = new THREE.Vector3().subVectors(persp.position, ctl3.target).normalize(), R = Math.max(1, sz.length() / 2);
+    ctl3.target.copy(c); persp.position.copy(c).addScaledVector(dir, R * 2.4); ctl3.update();
+  }
+  wake(500);
+}
+function zoomFacteur(f) {
+  memoCam();
+  if (mode === 'plan') { orthoH *= f; updateOrtho(); } else { const dir = new THREE.Vector3().subVectors(persp.position, ctl3.target); persp.position.copy(ctl3.target).addScaledVector(dir, f); ctl3.update(); }
+  ctlP && ctlP.update(); wake(500);
+}
+let zr = null;   // zoom région en cours : { a: {x,y} | null, b }
+function zrDebut() { zr = { a: null, b: null }; dom.style.cursor = 'zoom-in'; info('Zoom région : trace un cadre (ou clique deux coins).'); }
+function zrFin() { zr = null; selBoxEl.style.display = 'none'; dom.style.cursor = ''; }
+function zrCadre() {
+  if (!zr || !zr.a || !zr.b) return;
+  Object.assign(selBoxEl.style, { display: 'block', left: Math.min(zr.a.x, zr.b.x) + 'px', top: Math.min(zr.a.y, zr.b.y) + 'px', width: Math.abs(zr.b.x - zr.a.x) + 'px', height: Math.abs(zr.b.y - zr.a.y) + 'px', border: '1px dashed #F00020', background: 'rgba(240,0,32,.06)' });
+}
+window.addEventListener('pointerdown', e => {
+  if (!zr || e.button !== 0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (!zr.a) { zr.a = { x: e.clientX, y: e.clientY }; zr.b = zr.a; zr.drag = true; }
+  else { zr.b = { x: e.clientX, y: e.clientY }; const { a, b } = zr; zrFin(); zoomRect(a.x, a.y, b.x, b.y); }
+}, true);
+window.addEventListener('pointermove', e => { if (zr && zr.a) { zr.b = { x: e.clientX, y: e.clientY }; zrCadre(); } });
+window.addEventListener('pointerup', e => {
+  if (!zr || !zr.a || !zr.drag) return;
+  zr.drag = false;
+  if (Math.hypot(zr.b.x - zr.a.x, zr.b.y - zr.a.y) > 6) { const { a, b } = zr; zrFin(); zoomRect(a.x, a.y, b.x, b.y); }   // cadre tracé en glissant
+}, true);
+function rebuildLocal() { const b = hiddenScene || lastScene; if (!b) return; hiddenScene = null; buildScene(Object.assign({}, b, { sel: selIds.slice() })); wake(400); }
+function navSeq(seq) {
+  switch (seq) {
+    case 'zr': zrDebut(); return true;
+    case 'ze': case 'zf': case 'za': memoCam(); fit(); return true;
+    case 'zo': zoomFacteur(2); return true;
+    case 'zs': zoomSelection(); return true;
+    case 'zp': zoomPrecedent(); return true;
+    case 'hh': if (!selIds.length) { info('Sélectionne ce que tu veux masquer.'); return true; } selIds.forEach(i => tempHide.add(i)); selIds = []; post({ t: 'selection', ids: [], mode: 'set' }); rebuildLocal(); info('Masqué temporairement · HR pour rétablir.'); return true;
+    case 'hi': if (!selIds.length) { info('Sélectionne ce que tu veux isoler.'); return true; } tempIso = new Set(selIds); rebuildLocal(); info('Isolé temporairement · HR pour rétablir.'); return true;
+    case 'hr': tempHide.clear(); tempIso = null; rebuildLocal(); info('Affichage rétabli.'); return true;
+  }
+  return false;
+}
+window.__cam = () => ({ mode, orthoH: orthoH / (ortho.zoom || 1), x: mode === 'plan' ? ortho.position.x : persp.position.x, y: mode === 'plan' ? ortho.position.y : persp.position.y, picks: picks.length });
+
 // quart de tour appliqué tout de suite (mêmes règles que C# : autour du centre de la sélection) ; les familles attendent C#
 function tournerLocal() {
   const base = hiddenScene || lastScene; if (!base || !selIds.length) return false;
@@ -973,6 +1060,8 @@ window.addEventListener('keydown', e => {
   else if (k === 'v' && performance.now() - lastM < 1200 && selIds.length && !outil) {
     lastM = 0; outil = 'deplacer'; mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); dom.style.cursor = 'crosshair'; info('Déplacer : clique le point de départ.'); return;
   }
+  if (k === 'escape' && zr) { zrFin(); info('Zoom région annulé.'); return; }
+  if (k.length === 1 && performance.now() - lastK < 1200 && navSeq(lastKey + k)) { lastK = 0; keys.clear(); e.preventDefault(); return; }
   // raccourcis Revit à deux lettres : CO copier, RO tourner, DE supprimer (sur la sélection)
   if (selIds.length && !outil && performance.now() - lastK < 1200) {
     const seq = lastKey + k; lastK = 0;

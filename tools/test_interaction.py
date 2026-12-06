@@ -64,6 +64,22 @@ with sync_playwright() as p:
         pg.mouse.click(790, 400); pg.wait_for_timeout(300)
         print('deplacer :', [m for m in pg.evaluate("window.__log") if m.get('t') == 'deplacer'])
         print('pastille :', pg.evaluate("document.getElementById('outilChip').style.display"))
+    if not REEL:   # navigation Revit : ZR, ZP, ZO, HH/HR
+        c0 = pg.evaluate("window.__cam()")
+        pg.mouse.move(300, 300); pg.keyboard.press('z'); pg.keyboard.press('r')
+        pg.mouse.move(400, 300); pg.mouse.down(); pg.mouse.move(500, 380, steps=4); pg.mouse.up(); pg.wait_for_timeout(300)
+        c1 = pg.evaluate("window.__cam()")
+        pg.keyboard.press('z'); pg.keyboard.press('p'); pg.wait_for_timeout(200)
+        c2 = pg.evaluate("window.__cam()")
+        pg.keyboard.press('z'); pg.keyboard.press('o'); pg.wait_for_timeout(200)
+        c3 = pg.evaluate("window.__cam()")
+        print('zoom région :', 'OK' if c1['orthoH'] < c0['orthoH'] * 0.5 else 'ECHEC', '; précédent :', 'OK' if abs(c2['orthoH'] - c0['orthoH']) < 1e-6 else 'ECHEC', '; réduire :', 'OK' if abs(c3['orthoH'] - 2 * c0['orthoH']) < 1e-6 else 'ECHEC', c0, c1)
+        pg.evaluate("window.__sim('a')") if False else None
+        n0 = pg.evaluate("window.__cam().picks")
+        send({"t": "sel", "ids": ["a"]}); pg.wait_for_timeout(300)
+        pg.keyboard.press('h'); pg.keyboard.press('h'); pg.wait_for_timeout(300); n1 = pg.evaluate("window.__cam().picks")
+        pg.keyboard.press('h'); pg.keyboard.press('r'); pg.wait_for_timeout(300); n2 = pg.evaluate("window.__cam().picks")
+        print('masquer/rétablir :', n0, n1, n2, 'OK' if n1 == n0 - 1 and n2 == n0 else 'ECHEC')
     if not REEL:   # correctif léger : seul l'objet déplacé est renvoyé
         a2 = dict(objs[0]); a2['x'] = 3.0; a2['cx'] = 3.0; a2['ax'] = 3.0
         send({"t": "patch", "objets": [a2], "sel": ["a"]}); pg.wait_for_timeout(600)

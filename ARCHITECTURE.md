@@ -99,3 +99,6 @@ Déplacement : l'original est masqué pendant le mouvement (`masquerSel` reconst
 
 ## Écriture du journal et gestes instantanés
 `Emettre` met l'événement dans une file écrite par un fil d'arrière-plan (un seul `AppendAllText` par lot, vidé à la fermeture) : le disque ne bloque plus l'interface. Déplacer : la page applique le déplacement tout de suite (`deplacerLocal`), C# confirme par un `patch` envoyé immédiatement (`FinModification(legere)`).
+
+## Navigation et masquage à la Revit (page)
+Souris : molette = zoom sur le curseur, molette enfoncée = déplacer, Maj + molette enfoncée = orbite (3D). Raccourcis à deux lettres (`navSeq` dans page.html) : ZR zoom région (cadre glissé ou deux clics), ZE/ZF/ZA tout voir, ZO réduire ×2, ZS zoom sur la sélection, ZP zoom précédent (pile de 30), HH masquer, HI isoler, HR rétablir (masquage temporaire côté page, jamais enregistré). Test : `tools/test_interaction.py`.
