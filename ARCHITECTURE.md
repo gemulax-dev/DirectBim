@@ -93,3 +93,6 @@ Déplacement : l'original est masqué pendant le mouvement (`masquerSel` reconst
 ## Sélection par cadre (comme Revit)
 - Gauche → droite : cadre vert plein, seuls les objets **entièrement** dans le cadre. Droite → gauche : cadre bleu pointillé, tous les objets touchés. Les objets pris passent en bleu pendant le tracé (aperçu en direct), puis la sélection est appliquée tout de suite (C# confirme).
 - Ctrl+A : tout sélectionner. Raccourcis à deux lettres : MV déplacer, CO copier, RO tourner, DE supprimer.
+
+## Rotation des objets importés
+`Objet.Rot` (degrés, autour de la verticale) : Espace tourne aussi la géométrie réelle importée. Placement dans la page : translation(centre actuel) · rotationZ(Rot) · translation(−ancre). Test : `python3 tools/test_interaction.py reel` (ligne « rotation importé »).

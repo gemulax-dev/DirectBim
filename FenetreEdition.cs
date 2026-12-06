@@ -199,8 +199,8 @@ namespace DirectBim
         void TournerSelection()
         {
             var tous = _selIds.Select(Trouver).Where(o => o != null).ToList();
-            var objs = tous.Where(o => string.IsNullOrEmpty(o.Source)).ToList();
-            if (objs.Count == 0) { _etat.Text = tous.Count == 0 ? "Sélectionne un objet pour le tourner." : "Cet objet importé ne se tourne pas ; seuls les objets créés dans DirectBIM tournent."; return; }
+            var objs = tous;
+            if (objs.Count == 0) { _etat.Text = "Sélectionne un objet pour le tourner."; return; }
             double cx = objs.Average(o => o.EstCdc ? (o.X + o.X2) / 2 : o.X), cy = objs.Average(o => o.EstCdc ? (o.Y + o.Y2) / 2 : o.Y);
             Modifier("Tourner", objs, o =>
             {
@@ -213,7 +213,7 @@ namespace DirectBim
                     o.Params["Rotation"] = (((int)Math.Round(cur / 90.0) + 1) % 4 * 90).ToString();
                     AppliquerFamille(o);
                 }
-                else { double t = o.LX; o.LX = o.LY; o.LY = t; }
+                else { double t = o.LX; o.LX = o.LY; o.LY = t; o.Rot = (o.Rot + 90) % 360; }   // Rot : géométrie importée
             }, true);
         }
 

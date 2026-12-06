@@ -348,7 +348,10 @@ function buildScene(msg) {
     let done = false;
     if (gi) {
       const dx = o.cx - o.ax, dy = o.cy - o.ay, dz = o.cz - o.az;
-      const T = (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-6) ? new THREE.Matrix4().makeTranslation(dx, dy, dz) : null;
+      // placement : on ramène l'objet à son ancre, on le tourne autour de la verticale, puis on le pose à sa position actuelle
+      let T = null;
+      if (o.rot) T = new THREE.Matrix4().makeTranslation(o.cx, o.cy, o.cz).multiply(new THREE.Matrix4().makeRotationZ(o.rot * Math.PI / 180)).multiply(new THREE.Matrix4().makeTranslation(-o.ax, -o.ay, -o.az));
+      else if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-6) T = new THREE.Matrix4().makeTranslation(dx, dy, dz);
       const box = new THREE.Box3();
       const parts = [];
       for (const it of gi) {
@@ -1237,6 +1240,7 @@ function drawPlan2D() {
 }
 // export pour le PDF vectoriel : primitives + rectangle de monde visible
 // test sans souris réelle : événements synthétiques (sélection, déplacement à la souris, fenêtre, fantôme de pose)
+window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
 window.__sim = id => {
   const log = window.__simLog = [];
   const res = {}, errs = [];

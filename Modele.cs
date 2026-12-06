@@ -35,6 +35,7 @@ namespace DirectBim
         public double AX { get; set; }
         public double AY { get; set; }
         public double AZ { get; set; }
+        public double Rot { get; set; }   // rotation (degrés, autour de la verticale) de la géométrie importée
 
         public bool EstCdc { get { return Type == "cdc"; } }
     }

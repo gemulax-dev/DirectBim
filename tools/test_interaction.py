@@ -37,6 +37,12 @@ with sync_playwright() as p:
         print('scène :', pg.evaluate("document.getElementById('info').textContent"))
         print('perf :', pg.evaluate("window.__perf ? window.__perf() : 'pas de __perf'"))
         pg.evaluate("window.__sim('')"); pg.wait_for_timeout(1500)
+        # rotation d'un objet importé (Espace) : l'emprise de la géométrie réelle doit tourner d'un quart de tour
+        e0 = pg.evaluate("window.__emprise('')"); pid = e0['id']; av = e0['d']
+        o = dict(next(q for q in objs2 if q['id'] == pid)); o['rot'] = 90
+        send({"t": "patch", "objets": [o], "sel": [pid]}); pg.wait_for_timeout(1500)
+        ap = pg.evaluate("window.__emprise('%s')" % pid)['d']
+        print('rotation importé : avant', av, 'après', ap, 'OK' if abs(av[0]-ap[1]) < 1e-3 and abs(av[1]-ap[0]) < 1e-3 else 'ECHEC')
     else:
         send({"t": "scene", "objets": objs, "liens": [], "sel": []}); pg.wait_for_timeout(1500)
         send({"t": "plan", "z": -7.5, "cut": 1.2, "depth": 3, "style": "cachee", "nom": "Plan test"}); pg.wait_for_timeout(2000)
