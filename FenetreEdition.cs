@@ -320,6 +320,24 @@ namespace DirectBim
             FinModification(true, true);
         }
 
+        /// <summary>Aligner (AL) : rotation éventuelle de l'objet autour de (px, py) pour rendre sa face parallèle à la référence, puis décalage (dx, dy) face contre face.</summary>
+        void AlignerObjet(string id, double angDeg, double px, double py, double dx, double dy)
+        {
+            Objet o = Trouver(id); if (o == null) return;
+            Modifier("Aligner", new[] { o }, x =>
+            {
+                if (Math.Abs(angDeg) > 1e-9)
+                {
+                    double c = Math.Cos(angDeg * Math.PI / 180), s = Math.Sin(angDeg * Math.PI / 180);
+                    Func<double, double, double[]> r = (a, b) => new[] { px + (a - px) * c - (b - py) * s, py + (a - px) * s + (b - py) * c };
+                    var p = r(x.X, x.Y); x.X = p[0]; x.Y = p[1];
+                    if (x.EstCdc) { var q = r(x.X2, x.Y2); x.X2 = q[0]; x.Y2 = q[1]; }
+                    x.Rot = ((x.Rot + angDeg) % 360 + 360) % 360;
+                }
+                Translater(x, dx, dy, 0);
+            }, true);
+        }
+
         /// <summary>Décalage (OF) : copie parallèle d'un objet linéaire (mur, chemin de câbles) à la distance signée d (côté gauche de A → B si positif).</summary>
         void DecalerObjet(string id, double d)
         {

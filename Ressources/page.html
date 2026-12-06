@@ -850,26 +850,104 @@ function traceClic(e) {
 // ---------- Aligner (AL), Décalage (OF) : outils à la Revit
 let al = null, dec = null, miroirDessin = false;
 function objetScene(id) { const b = hiddenScene || lastScene; return b ? b.objets.find(q => q.id === id) : null; }
+// emprise orientée d'un objet (rectangle de surface minimale de sa géométrie réelle) : ses faces, comme dans Revit, même s'il est tourné
+function hull2(P) {
+  P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of P.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+function minRect(pts) {
+  const H = hull2(pts);
+  if (H.length < 3) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ux: 1, uy: 0, hu: (x1 - x0) / 2, hv: (y1 - y0) / 2 }; }
+  let best = null;
+  for (let i = 0; i < H.length; i++) {
+    const A = H[i], B = H[(i + 1) % H.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1e-9) continue;
+    const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const p of H) { const a = p[0] * ux + p[1] * uy, b = -p[0] * uy + p[1] * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+    const area = (a1 - a0) * (b1 - b0);
+    if (!best || area < best.area - 1e-9) best = { area, ux, uy, a0, a1, b0, b1 };
+  }
+  const ca = (best.a0 + best.a1) / 2, cb = (best.b0 + best.b1) / 2;
+  return { cx: ca * best.ux - cb * best.uy, cy: ca * best.uy + cb * best.ux, ux: best.ux, uy: best.uy, hu: (best.a1 - best.a0) / 2, hv: (best.b1 - best.b0) / 2 };
+}
+const orCache = new WeakMap();
+function orienter(pk) {
+  let r = orCache.get(pk); if (r) return r;
+  const pts = [];
+  if (pk.parts) { const c = new THREE.Vector3(); for (const { ty, M } of pk.parts) { const b = ty.bbox; for (const X of [b.min.x, b.max.x]) for (const Y of [b.min.y, b.max.y]) { c.set(X, Y, b.min.z).applyMatrix4(M); pts.push([c.x, c.y]); } } }
+  else {
+    const o = objetScene(pk.id);
+    if (o && o.c) { const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2; pts.push([o.x + nx, o.y + ny], [o.x2 + nx, o.y2 + ny], [o.x2 - nx, o.y2 - ny], [o.x - nx, o.y - ny]); }
+    else { const b = pk.box; pts.push([b.min.x, b.min.y], [b.max.x, b.min.y], [b.max.x, b.max.y], [b.min.x, b.max.y]); }
+  }
+  r = minRect(pts); orCache.set(pk, r); return r;
+}
+function facesDe(r) {
+  const u = [r.ux, r.uy], v = [-r.uy, r.ux], out = [];
+  for (const [n, h, t, ht] of [[u, r.hu, v, r.hv], [[-u[0], -u[1]], r.hu, v, r.hv], [v, r.hv, u, r.hu], [[-v[0], -v[1]], r.hv, u, r.hu]]) {
+    const m = [r.cx + n[0] * h, r.cy + n[1] * h];
+    out.push({ n, d: n[0] * m[0] + n[1] * m[1], m, t, ht });
+  }
+  return out;
+}
+function distFace(f, pt) { const a = Math.max(-f.ht, Math.min(f.ht, (pt.x - f.m[0]) * f.t[0] + (pt.y - f.m[1]) * f.t[1])); return Math.hypot(pt.x - (f.m[0] + f.t[0] * a), pt.y - (f.m[1] + f.t[1] * a)); }
+function faceProche(pk, pt, ref) {
+  let fs = facesDe(orienter(pk));
+  if (ref) { const p = fs.filter(f => Math.abs(f.n[0] * ref.n[0] + f.n[1] * ref.n[1]) > 0.7); if (p.length) fs = p; }   // la face visée est celle qui peut devenir parallèle
+  return fs.map(f => ({ f, d: distFace(f, pt) })).sort((a, b) => a.d - b.d)[0].f;
+}
+// calcul de l'alignement : le cas échéant une rotation autour du milieu de la face (faces non parallèles), puis un décalage face contre face
+function alignCalc(ref, tg, peutTourner) {
+  let a = Math.atan2(tg.n[0] * ref.n[1] - tg.n[1] * ref.n[0], tg.n[0] * ref.n[0] + tg.n[1] * ref.n[1]);
+  if (Math.abs(a) > Math.PI / 2) a -= Math.sign(a) * Math.PI;
+  if (!peutTourner || Math.abs(a) < 0.0005) a = 0;
+  const sh = ref.d - (ref.n[0] * tg.m[0] + ref.n[1] * tg.m[1]);
+  return { ang: a * 180 / Math.PI, px: tg.m[0], py: tg.m[1], dx: ref.n[0] * sh, dy: ref.n[1] * sh };
+}
+function aligneLocal(id, r) {
+  const base = hiddenScene || lastScene; if (!base) return; hiddenScene = null;
+  const c = Math.cos(r.ang * Math.PI / 180), s = Math.sin(r.ang * Math.PI / 180);
+  const rot = (x, y) => [r.px + (x - r.px) * c - (y - r.py) * s, r.py + (x - r.px) * s + (y - r.py) * c];
+  buildScene(Object.assign({}, base, { sel: [id], objets: base.objets.map(o => {
+    if (o.id !== id) return o;
+    const n = Object.assign({}, o); let p = rot(o.x, o.y); n.x = p[0] + r.dx; n.y = p[1] + r.dy;
+    if (o.c) { p = rot(o.x2, o.y2); n.x2 = p[0] + r.dx; n.y2 = p[1] + r.dy; n.cx = (n.x + n.x2) / 2; n.cy = (n.y + n.y2) / 2; }
+    else { n.cx = n.x; n.cy = n.y; }
+    if (Math.abs(r.ang) > 1e-9) n.rot = (((o.rot || 0) + r.ang) % 360 + 360) % 360;
+    return n;
+  }) }));
+  wake(400);
+}
+function lignePlan(f, long) { const z = traceZ() + 0.02, k = long ? 5000 : f.ht + 0.4; return [V3(f.m[0] - f.t[0] * k, f.m[1] - f.t[1] * k, z), V3(f.m[0] + f.t[0] * k, f.m[1] + f.t[1] * k, z)]; }
 function alignerClic(e) {
   const h = pick(e.clientX, e.clientY); if (!h) { info('Aligner : clique un objet.'); return; }
   const pk = picks.find(q => q.id === h.id); if (!pk) return;
-  const pt = h.point;
-  if (!al) {   // référence : le bord de l'emprise le plus proche du clic
-    const c = [['x', pk.box.min.x], ['x', pk.box.max.x], ['y', pk.box.min.y], ['y', pk.box.max.y]].map(([a, v]) => ({ axis: a, val: v, d: Math.abs(pt[a] - v) })).sort((a, b) => a.d - b.d)[0];
-    al = { axis: c.axis, val: c.val };
-    traceVider(); const z = traceZ() + 0.02, R = 5000;
-    const g = new THREE.BufferGeometry().setFromPoints(al.axis === 'x' ? [V3(al.val, -R, z), V3(al.val, R, z)] : [V3(-R, al.val, z), V3(R, al.val, z)]);
-    const l = new THREE.Line(g, traceMat); l.renderOrder = 999; gTrace.add(l); wake(600);
-    info('Aligner : clique l\'objet à aligner sur cette ligne (Échap pour finir).'); return;
+  const pt = { x: h.point.x, y: h.point.y };
+  if (!al) {   // référence : la face la plus proche du clic
+    al = faceProche(pk, pt, null); al.id = h.id;
+    traceVider(); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lignePlan(al, true)), traceMat); l.renderOrder = 999; gTrace.add(l); wake(600);
+    info('Aligner : clique la face de l\'objet à aligner (Échap pour finir).'); return;
   }
-  const multi = e.ctrlKey || e.metaKey;
-  const lo = pk.box.min[al.axis], hi = pk.box.max[al.axis], edge = Math.abs(pt[al.axis] - lo) <= Math.abs(pt[al.axis] - hi) ? lo : hi, d = al.val - edge;
-  if (Math.abs(d) < 1e-6) { info('Déjà aligné.'); return; }
-  const dx = al.axis === 'x' ? d : 0, dy = al.axis === 'y' ? d : 0;
-  deplacerLocal([h.id], dx, dy, 0); post({ t: 'deplacer', ids: [h.id], dx, dy, dz: 0 });
-  if (multi) info('Aligné (' + d.toFixed(3) + ' m). Ctrl : clique un autre objet à aligner sur la même ligne.');
-  else { al = null; traceVider(); info('Aligné (' + d.toFixed(3) + ' m). Clique une nouvelle référence (Ctrl pendant le clic : alignements multiples).'); }
+  if (h.id === al.id) { info('Aligner : choisis un autre objet.'); return; }
+  const tg = faceProche(pk, pt, al), o = objetScene(h.id), peutTourner = !!(pk.parts || (o && o.c));
+  const r = alignCalc(al, tg, peutTourner), multi = e.ctrlKey || e.metaKey;
+  if (Math.abs(r.ang) < 1e-9 && Math.hypot(r.dx, r.dy) < 1e-6) { info('Déjà aligné.'); return; }
+  aligneLocal(h.id, r); post({ t: 'aligner', id: h.id, ang: r.ang, px: r.px, py: r.py, dx: r.dx, dy: r.dy });
+  const txt = 'Aligné' + (Math.abs(r.ang) > 1e-9 ? ' (tourné de ' + r.ang.toFixed(2) + '°)' : '') + ' · ' + Math.hypot(r.dx, r.dy).toFixed(3) + ' m. ';
+  if (multi) info(txt + 'Ctrl : clique un autre objet à aligner sur la même face.');
+  else { al = null; traceVider(); info(txt + 'Clique une nouvelle référence (Ctrl pendant le clic : alignements multiples).'); }
 }
+window.__inclines = () => picks.filter(p => p.parts && p.parts.length).map(p => { const r = orienter(p); let a = Math.atan2(r.uy, r.ux) * 180 / Math.PI; a = ((a % 90) + 90) % 90; if (a > 45) a -= 90; return { id: p.id, a, big: Math.max(r.hu, r.hv) }; }).filter(x => Math.abs(x.a) > 1.5 && x.big > 0.3).slice(0, 3);
+window.__geoIds = () => picks.filter(p => p.parts && p.parts.length && Math.max(orienter(p).hu, orienter(p).hv) > 0.6).slice(0, 3).map(p => p.id);
+window.__alignTest = (idRef, idTg) => {   // test : alignement de deux objets (sans souris)
+  const pr = picks.find(q => q.id === idRef), pt = picks.find(q => q.id === idTg); if (!pr || !pt) return null;
+  const ref = faceProche(pr, { x: pr.box.max.x, y: (pr.box.min.y + pr.box.max.y) / 2 }, null), tg = faceProche(pt, { x: pt.box.min.x, y: (pt.box.min.y + pt.box.max.y) / 2 }, ref);
+  const r = alignCalc(ref, tg, true);
+  return { ref: { n: ref.n, d: ref.d }, tg: { n: tg.n, m: tg.m }, r };
+};
 function decDist(p) { const dx = dec.bx - dec.ax, dy = dec.by - dec.ay, L = Math.hypot(dx, dy) || 1; return Math.round(((p.x - dec.ax) * (-dy) + (p.y - dec.ay) * dx) / L * 1000) / 1000; }
 function decalerClic(e, p) {
   if (!dec) {
@@ -935,15 +1013,13 @@ function traceBouge(e) {
     return;
   }
   if (traceActif()) ghostAt(e);
-  if (outil === 'aligner') {   // aperçu : le bord qui sera pris, surligné avant le clic
-    const h = pick(e.clientX, e.clientY); traceVider(); const z = traceZ() + 0.02, R = 5000;
-    const ligne = (axis, v) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(axis === 'x' ? [V3(v, -R, z), V3(v, R, z)] : [V3(-R, v, z), V3(R, v, z)]), traceMat); l.renderOrder = 999; gTrace.add(l); };
-    if (al) ligne(al.axis, al.val);
+  if (outil === 'aligner') {   // aperçu : la face qui sera prise, surlignée avant le clic
+    const h = pick(e.clientX, e.clientY); traceVider();
+    if (al) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lignePlan(al, true)), traceMat); l.renderOrder = 999; gTrace.add(l); }
     const pk = h && picks.find(q => q.id === h.id);
-    if (pk) {
-      const c = (al ? [al.axis] : ['x', 'y']).flatMap(a => [[a, pk.box.min[a]], [a, pk.box.max[a]]]).map(([a, v]) => ({ a, v, d: Math.abs(h.point[a] - v) })).sort((p, q) => p.d - q.d)[0];
-      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.a === 'x' ? [V3(c.v, pk.box.min.y - 0.5, z), V3(c.v, pk.box.max.y + 0.5, z)] : [V3(pk.box.min.x - 0.5, c.v, z), V3(pk.box.max.x + 0.5, c.v, z)]), new THREE.LineBasicMaterial({ color: 0x2f80ed, depthTest: false }));
-      l.renderOrder = 1000; gTrace.add(l);
+    if (pk && !(al && h.id === al.id)) {
+      const f = faceProche(pk, { x: h.point.x, y: h.point.y }, al);
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lignePlan(f, false)), new THREE.LineBasicMaterial({ color: 0x2f80ed, depthTest: false })); l.renderOrder = 1000; gTrace.add(l);
     }
     wake(300); return;
   }

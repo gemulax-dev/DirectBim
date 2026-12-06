@@ -114,3 +114,6 @@ Souris : molette = zoom sur le curseur, molette enfoncée = déplacer, Maj + mol
 
 ## Entrées-sorties hors du fil de l'interface
 Journal (`Emettre`), écriture de la présence (`EcrirePresence`) et lecture des présences (`LirePresences`) s'exécutent en arrière-plan ; l'interface ne fait qu'appliquer le dernier résultat lu. Seule la lecture du journal des autres (`LireEvenements`, 300 ms, test de taille d'abord) reste sur le fil de l'interface.
+
+## Aligner sur les faces réelles
+AL travaille sur les faces de l'emprise orientée de l'objet (rectangle de surface minimale de sa géométrie réelle : `minRect`, `orienter`, `facesDe` dans page.html), donc aussi pour un objet incliné. Référence = face la plus proche du clic ; objet à aligner = sa face la plus proche qui peut devenir parallèle. Si les faces ne sont pas parallèles, l'objet tourne autour du milieu de sa face (`Objet.Rot`) puis se décale face contre face (`AlignerObjet` côté C#, message `aligner`). Une référence par alignement, Ctrl = alignements multiples. Test : `tools/test_interaction.py reel` (ligne « aligner (faces réelles) »).

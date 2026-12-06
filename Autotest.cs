@@ -291,6 +291,9 @@ namespace DirectBim
                             Defaire(); long m5 = sw2.ElapsedMilliseconds;
                             var dec = _projet.Objets.FirstOrDefault(o => o.Id != lg.Id && o.Nom == "Ligne" && Math.Abs(o.X - 20) < 1e-6 && o.Y > 22.4);
                             note("temps création (ms) : mur " + m1 + " ; ligne " + m2 + " ; décalage " + m3 + " ; miroir " + m4 + " ; annuler " + m5 + " ; objets " + _projet.Objets.Count + " ; ligne décalée à y=" + (dec == null ? "absente" : Math.Round(dec.Y, 2).ToString()));
+                            Objet lg2 = _projet.Objets.First(o => o.Id == lg.Id); double ax0 = lg2.X2, ay0 = lg2.Y2;
+                            AlignerObjet(lg2.Id, 90, lg2.X, lg2.Y, 0, 1);
+                            note("aligner : ligne tournée de 90° autour de son origine puis décalée : fin " + Math.Round(ax0, 2) + "," + Math.Round(ay0, 2) + " -> " + Math.Round(lg2.X2, 2) + "," + Math.Round(lg2.Y2, 2) + " ; Rot " + lg2.Rot);
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
                         }

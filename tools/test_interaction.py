@@ -46,6 +46,25 @@ with sync_playwright() as p:
         pg.mouse.move(400, 300); pg.evaluate('window.__log.length=0'); pg.keyboard.press('Space'); print('msgs', pg.evaluate('JSON.stringify(window.__log.map(m=>m.t))')); pg.wait_for_timeout(500)
         loc = pg.evaluate("window.__emprise('%s')" % pid)['d']
         print('dbg', pg.evaluate("window.__emprise('%s')" % pid), 'rotation locale (Espace) :', loc, 'OK' if abs(loc[0]-av[0]) < 1e-3 else 'ECHEC')
+        gi = pg.evaluate("window.__geoIds()")
+        pat = []
+        for k, gid in enumerate(gi):
+            q = dict(next(z for z in objs2 if z['id'] == gid)); q['rot'] = [7, -4, 0][k]; pat.append(q)
+        send({"t": "patch", "objets": pat, "sel": []}); pg.wait_for_timeout(1500)
+        inc = pg.evaluate("window.__inclines()"); print('objets inclinés :', inc)
+        import math
+        ids = [x['id'] for x in inc]; ok = bool(ids)
+        for i in range(len(ids)):
+            for j in range(len(ids)):
+                if i == j: continue
+                res = pg.evaluate("window.__alignTest('%s','%s')" % (ids[i], ids[j]))
+                if not res: continue
+                r = res['r']; rn = res['ref']['n']; tn = res['tg']['n']; a = math.radians(r['ang'])
+                n2 = [tn[0]*math.cos(a)-tn[1]*math.sin(a), tn[0]*math.sin(a)+tn[1]*math.cos(a)]
+                par = abs(n2[0]*rn[1]-n2[1]*rn[0]); m = res['tg']['m']
+                dist = rn[0]*(m[0]+r['dx']) + rn[1]*(m[1]+r['dy']) - res['ref']['d']
+                print('aligner face : angle %.2f°, parallélisme %.5f, distance après %.5f' % (r['ang'], par, dist)); ok = ok and par < 1e-6 and abs(dist) < 1e-6
+        print('aligner (faces réelles) :', 'OK' if ok else 'ECHEC')
         print('rotation importé : avant', av, 'après', ap, 'OK' if abs(av[0]-ap[1]) < 1e-3 and abs(av[1]-ap[0]) < 1e-3 else 'ECHEC')
     else:
         send({"t": "scene", "objets": objs, "liens": [], "sel": []}); pg.wait_for_timeout(1500)
@@ -78,7 +97,7 @@ with sync_playwright() as p:
         mi = derniers('miroir'); print('miroir :', mi, 'OK' if mi and abs(mi[0]['ax'] - 3) < 0.2 and abs(mi[0]['bx'] - 3) < 0.2 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         pg.keyboard.press('a'); pg.keyboard.press('l'); ba = pg.evaluate("window.__emprise('a')")['b']; bb2 = pg.evaluate("window.__emprise('b')")['b']; clic(ba[2] - 0.1, (ba[1] + ba[3]) / 2); clic(bb2[0] + 0.05, (bb2[1] + bb2[3]) / 2)
-        de = [m for m in derniers('deplacer')]; print('aligner :', de, 'OK' if de and abs(de[-1]['dx'] - (ba[2] - bb2[0])) < 0.01 else 'ECHEC')
+        de = [m for m in derniers('aligner')]; print('aligner :', de, 'OK' if de and abs(de[-1]['dx'] - (ba[2] - bb2[0])) < 0.01 and abs(de[-1]['ang']) < 1e-6 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         pg.keyboard.press('o'); pg.keyboard.press('f'); clic(0, 4); clic(0, 5.5)
         dc = derniers('decaler'); print('décalage :', dc, 'OK' if dc and dc[0]['id'] == 'w' and abs(dc[0]['d'] - 1.5) < 0.3 else 'ECHEC')

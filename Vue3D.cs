@@ -96,6 +96,9 @@ namespace DirectBim
                         case "miroir":
                             MiroirSelection(r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble());
                             break;
+                        case "aligner":
+                            AlignerObjet(r.GetProperty("id").GetString(), r.GetProperty("ang").GetDouble(), r.GetProperty("px").GetDouble(), r.GetProperty("py").GetDouble(), r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble());
+                            break;
                         case "decaler":
                             DecalerObjet(r.GetProperty("id").GetString(), r.GetProperty("d").GetDouble());
                             break;
