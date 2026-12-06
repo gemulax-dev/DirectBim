@@ -283,24 +283,44 @@ namespace DirectBim
                 if (!bouge && (DateTime.UtcNow - _dernierBattement).TotalSeconds < 2) return;
                 _dernierPoint = _monPoint; _dernierBattement = DateTime.UtcNow;
                 var pr = new Presence { Id = _moi.Id, Qui = _moi.Pseudo, Icone = _moi.Icone, Couleur = _moi.Couleur, X = _monPoint.X, Y = _monPoint.Y, Z = _monPoint.Z, T = DateTime.UtcNow.Ticks };
-                string final = Path.Combine(_dossierPresence, _moi.Id + ".json"), tmp = Path.Combine(_dossierPresence, _moi.Id + ".tmp");
-                File.WriteAllText(tmp, JsonSerializer.Serialize(pr));
-                File.Move(tmp, final, true);
+                string final = Path.Combine(_dossierPresence, _moi.Id + ".json"), tmp = Path.Combine(_dossierPresence, _moi.Id + ".tmp"), json = JsonSerializer.Serialize(pr);
+                if (_ecrPres) return; _ecrPres = true;
+                // le disque n'est jamais attendu par l'interface
+                Task.Run(() => { try { File.WriteAllText(tmp, json); File.Move(tmp, final, true); } catch { } finally { _ecrPres = false; } });
             }
             catch { }
         }
+        bool _ecrPres, _lecPres;
+        volatile List<Presence> _presLues;
 
         void LirePresences()
         {
             try
             {
                 var actifs = new List<string>();
-                if (Directory.Exists(_dossierPresence))
-                    foreach (string f in Directory.GetFiles(_dossierPresence, "*.json"))
+                if (!_lecPres)
+                {
+                    _lecPres = true;   // lecture des fichiers de présence hors du fil de l'interface
+                    Task.Run(() =>
                     {
-                        Presence pr;
-                        try { pr = JsonSerializer.Deserialize<Presence>(File.ReadAllText(f), Json); } catch { continue; }
-                        if (pr == null || pr.Id == _moi.Id) continue;
+                        var l = new List<Presence>();
+                        try
+                        {
+                            if (Directory.Exists(_dossierPresence))
+                                foreach (string f in Directory.GetFiles(_dossierPresence, "*.json"))
+                                {
+                                    try { var p = JsonSerializer.Deserialize<Presence>(File.ReadAllText(f), Json); if (p != null) l.Add(p); } catch { }
+                                }
+                        }
+                        catch { }
+                        _presLues = l; _lecPres = false;
+                    });
+                }
+                var lues = _presLues;
+                if (lues != null)
+                    foreach (Presence pr in lues)
+                    {
+                        if (pr.Id == _moi.Id) continue;
                         Tuple<long, DateTime> vu;
                         if (!_vus.TryGetValue(pr.Id, out vu) || vu.Item1 != pr.T) _vus[pr.Id] = Tuple.Create(pr.T, DateTime.UtcNow);
                         if ((DateTime.UtcNow - _vus[pr.Id].Item2).TotalSeconds > 8) continue;   // plus de nouvelles : parti
