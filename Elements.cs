@@ -167,6 +167,41 @@ namespace DirectBim
             return new List<Def>();
         }
 
+        /// <summary>Projet de départ logique pour un BE : niveaux nommés (RDC, R+1…, Toiture) à la bonne altitude, un plan par niveau, une vue 3D, une nomenclature des équipements et une planche A3 avec le plan du RDC.</summary>
+        public static Projet NeufLogique(string nom, int etages, double hauteur)
+        {
+            var p = Neuf();
+            p.Nom = string.IsNullOrWhiteSpace(nom) ? "Nouveau projet" : nom;
+            etages = Math.Max(1, Math.Min(30, etages)); hauteur = hauteur < 2 ? 3 : hauteur;
+            p.Items.RemoveAll(x => x.Genre == "niveau" || x.Genre == "vue");
+            Func<double, string> n = v => Math.Round(v, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            var noms = new List<string>();
+            for (int i = 0; i < etages; i++) noms.Add(i == 0 ? "RDC" : "R+" + i);
+            noms.Add("Toiture");
+            Item planRdc = null;
+            for (int i = 0; i < noms.Count; i++)
+            {
+                var nv = new Item { Genre = "niveau", Nom = noms[i] };
+                nv.Params["Altitude (m)"] = n(i * hauteur); nv.Params["Décalage interne (m)"] = "0";
+                p.Items.Add(nv);
+                var pl = new Item { Genre = "vue", Nom = "Plan - " + noms[i] };
+                pl.Params["Type de vue"] = "Plan"; pl.Params["Niveau"] = noms[i]; pl.Params["Hauteur de coupe (m)"] = n(Math.Min(1.2, hauteur * 0.4)); pl.Params["Profondeur de vue (m)"] = n(hauteur); pl.Params["Style d'affichage"] = "Lignes cachées"; pl.Params["Échelle de la vue"] = "1:100";
+                p.Items.Add(pl);
+                if (i == 0) planRdc = pl;
+            }
+            var v3 = new Item { Genre = "vue", Nom = "Vue 3D" };
+            v3.Params["Type de vue"] = "3D"; v3.Params["Style d'affichage"] = "Lignes cachées";
+            p.Items.Add(v3);
+            var ln = new Item { Genre = "liste", Nom = "Nomenclature des équipements" };
+            ln.Params["Source"] = "Tous"; ln.Params["Catégorie Revit"] = "Équipements électriques"; ln.Params["Colonnes"] = "Famille,Catégorie,L,H,P"; ln.Params["Regrouper par"] = "Famille";
+            p.Items.Add(ln);
+            var pn = new Item { Genre = "planche", Nom = "Plan " + noms[0] + " - A3" };
+            pn.Params["Format"] = "A3";
+            pn.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] = planRdc.Id + "|210|148|380|250";
+            p.Items.Add(pn);
+            return p;
+        }
+
         public static Projet Neuf()
         {
             var p = new Projet();

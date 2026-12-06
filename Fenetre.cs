@@ -147,7 +147,26 @@ namespace DirectBim
         static string NormDossier(string v) { return string.Join("/", (v ?? "").Replace('\\', '/').Split('/').Select(x => x.Trim()).Where(x => x.Length > 0)); }
 
         // ---------- projet
-        void Nouveau() { _projet = Schemas.Neuf(); _selItem = null; _fichier = _moi.EnLigne ? Path.Combine(_espace, "projet.dbim") : ""; _sel = null; _dossierSel = ""; _sale = true; Afficher(); }
+        /// <summary>Nouveau projet : on demande le nom, le nombre d'étages et la hauteur d'étage, puis DirectBIM crée la structure logique (niveaux, plans, vue 3D, nomenclature, planche).</summary>
+        void Nouveau()
+        {
+            var f = new Window { Title = "Nouveau projet", Width = 340, Height = 230, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            var nom = new TextBox { Text = "Nouveau projet", Margin = new Thickness(12, 4, 12, 4) };
+            var et = new TextBox { Text = "2", Margin = new Thickness(12, 4, 12, 4) };
+            var ha = new TextBox { Text = "3", Margin = new Thickness(12, 4, 12, 4) };
+            var ok = new Button { Content = "Créer", Width = 80, Margin = new Thickness(12, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsDefault = true };
+            ok.Click += (s, e) => f.DialogResult = true;
+            var p = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            p.Children.Add(new TextBlock { Text = "Nom du projet", Margin = new Thickness(12, 0, 12, 0) }); p.Children.Add(nom);
+            p.Children.Add(new TextBlock { Text = "Nombre d'étages (RDC compris)", Margin = new Thickness(12, 0, 12, 0) }); p.Children.Add(et);
+            p.Children.Add(new TextBlock { Text = "Hauteur d'étage (m)", Margin = new Thickness(12, 0, 12, 0) }); p.Children.Add(ha); p.Children.Add(ok);
+            f.Content = p;
+            if (f.ShowDialog() != true) return;
+            int n; if (!int.TryParse(et.Text.Trim(), out n)) n = 2;
+            NouveauProjet(Schemas.NeufLogique(nom.Text.Trim(), n, P(ha.Text.Trim().Replace(',', '.'))));
+        }
+
+        void NouveauProjet(Projet neuf) { _projet = neuf; _selItem = null; _fichier = _moi.EnLigne ? Path.Combine(_espace, "projet.dbim") : ""; _sel = null; _dossierSel = ""; _sale = true; Afficher(); }
 
         void Ouvrir()
         {

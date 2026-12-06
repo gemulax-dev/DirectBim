@@ -113,7 +113,7 @@ namespace DirectBim
             if (etat == null)
             {
                 if (i >= 0) _projet.Objets.RemoveAt(i);
-                _sale = true;
+                _sale = true; _objetsRetires.Add(p.Id);
                 Emettre(new Evenement { Action = "supprimer", Id = p.Id });
             }
             else
@@ -125,14 +125,29 @@ namespace DirectBim
         }
 
         /// <summary>legere : seule la géométrie a changé (déplacer, tourner) : pas de reconstruction de l'arbre ni de la scène entière, un simple correctif des objets touchés.</summary>
-        void FinModification(bool legere = false)
+        void FinModification(bool legere = false, bool structure = false)
         {
             _selIds.RemoveAll(id => Trouver(id) == null);
             _sale = true;
             if (!legere) { _sceneSale = true; RemplirArbre(); }
-            else EnvoyerCorrectif();   // tout de suite, sans attendre le minuteur
+            else
+            {
+                if (structure) ArbreDiffere();   // l'arbre n'a pas à bloquer le geste : il se met à jour une fois la main levée
+                EnvoyerCorrectif();              // tout de suite, sans attendre le minuteur
+            }
             ApresSelection();
             MajBoutonsHistorique();
+        }
+
+        System.Windows.Threading.DispatcherTimer _arbreMinuteur;
+        void ArbreDiffere()
+        {
+            if (_arbreMinuteur == null)
+            {
+                _arbreMinuteur = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+                _arbreMinuteur.Tick += (s, e) => { _arbreMinuteur.Stop(); RemplirArbre(); };
+            }
+            _arbreMinuteur.Stop(); _arbreMinuteur.Start();
         }
 
         static bool Meme(Objet a, Objet b)
@@ -154,7 +169,7 @@ namespace DirectBim
                 Imposer(m.Pas[k], true);
             }
             if (ignores < m.Pas.Count) _refaire.Add(m);
-            FinModification();
+            FinModification(true, true);
             _etat.Text = ignores == 0 ? "Annulé : " + m.Nom : ignores == m.Pas.Count ? "Annulation ignorée : « " + m.Nom + " » a été modifié depuis par quelqu'un d'autre." : "Annulé : " + m.Nom + " (" + ignores + " objet(s) modifié(s) depuis par quelqu'un d'autre : laissés tels quels).";
         }
 
@@ -170,7 +185,7 @@ namespace DirectBim
                 Imposer(p, false);
             }
             if (ignores < m.Pas.Count) _annuler.Add(m);
-            FinModification();
+            FinModification(true, true);
             _etat.Text = ignores == 0 ? "Rétabli : " + m.Nom : "Rétabli : " + m.Nom + " (" + ignores + " objet(s) modifié(s) depuis : laissés tels quels).";
         }
 
@@ -226,12 +241,12 @@ namespace DirectBim
                 Objet o = Trouver(id);
                 if (o == null) continue;
                 pas.Add(new Pas { Id = id, Avant = Cloner(o), Apres = null });
-                _projet.Objets.Remove(o);
+                _projet.Objets.Remove(o); _objetsRetires.Add(id);
                 Emettre(new Evenement { Action = "supprimer", Id = id });
             }
             _selIds.Clear();
             Historiser("Supprimer", pas);
-            FinModification();
+            FinModification(true, true);
         }
 
         void Copier()
@@ -262,7 +277,7 @@ namespace DirectBim
             _decalageColler++;
             _selIds.Clear(); _selIds.AddRange(nouveaux);
             Historiser("Coller", pas);
-            FinModification();
+            FinModification(true, true);
         }
 
         void Dupliquer() { Copier(); Coller(); }
@@ -302,7 +317,7 @@ namespace DirectBim
             }
             _selIds.Clear(); _selIds.AddRange(nouveaux);
             Historiser("Miroir", pas);
-            FinModification();
+            FinModification(true, true);
         }
 
         /// <summary>Décalage (OF) : copie parallèle d'un objet linéaire (mur, chemin de câbles) à la distance signée d (côté gauche de A → B si positif).</summary>
@@ -321,7 +336,7 @@ namespace DirectBim
             _selIds.Clear(); _selIds.Add(c.Id);
             Diffuser(c);
             Historiser("Décaler", new List<Pas> { new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) } });
-            FinModification();
+            FinModification(true, true);
         }
 
         /// <summary>Raccourcis clavier (venant de la fenêtre ou du moteur 3D). Retourne vrai si la touche a été utilisée.</summary>
@@ -351,7 +366,7 @@ namespace DirectBim
             _selIds.Clear(); _selIds.Add(o.Id);
             Diffuser(o);
             Historiser("Créer", new List<Pas> { new Pas { Id = o.Id, Avant = null, Apres = Cloner(o) } });
-            FinModification();
+            FinModification(true, true);
         }
     }
 }

@@ -281,6 +281,20 @@ namespace DirectBim
                             string js = System.Text.Json.JsonSerializer.Serialize(_projet.Objets.Select(Brut).ToList()); t6 = sw.ElapsedMilliseconds;
                             note("temps (ms) : sélection " + t1 + " ; déplacer (léger) " + t2 + " ; arbre " + t3 + " ; scène entière " + t4 + " ; correctif " + t5 + " ; JSON " + t6 + " (" + js.Length / 1024 + " ko)");
                         }
+                        try
+                        {
+                            var sw2 = System.Diagnostics.Stopwatch.StartNew();
+                            Tracer("mur", 20, 20, 24, 20, ZTravail()); long m1 = sw2.ElapsedMilliseconds; sw2.Restart();
+                            Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
+                            Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
+                            MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();
+                            Defaire(); long m5 = sw2.ElapsedMilliseconds;
+                            var dec = _projet.Objets.FirstOrDefault(o => o.Id != lg.Id && o.Nom == "Ligne" && Math.Abs(o.X - 20) < 1e-6 && o.Y > 22.4);
+                            note("temps création (ms) : mur " + m1 + " ; ligne " + m2 + " ; décalage " + m3 + " ; miroir " + m4 + " ; annuler " + m5 + " ; objets " + _projet.Objets.Count + " ; ligne décalée à y=" + (dec == null ? "absente" : Math.Round(dec.Y, 2).ToString()));
+                            var pl = Schemas.NeufLogique("Test", 3, 3.2);
+                            note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
+                        }
+                        catch (Exception ex) { note("ERREUR création : " + ex.Message); }
                         phase = 44; depuis = DateTime.Now;
                     }
                 }

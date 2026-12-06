@@ -133,7 +133,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         void EnvoyerAnnots()
@@ -170,6 +170,27 @@ namespace DirectBim
                 double x0 = Math.Min(ax, bx), x1 = Math.Max(ax, bx), y0 = Math.Min(ay, by), y1 = Math.Max(ay, by), ep = 0.2;
                 o.Type = "equipement"; o.Nom = "Dalle"; o.X = (x0 + x1) / 2; o.Y = (y0 + y1) / 2; o.Z = z - ep; o.LX = x1 - x0; o.LY = y1 - y0; o.LZ = ep; o.Couleur = "#9AA3AD";
                 o.Params["Catégorie"] = "Sols"; o.Params["Famille"] = "Dalle"; o.Params["Épaisseur (m)"] = "0.2";
+            }
+            else if (k == "ligne" || k == "rect")
+            {
+                var traits = k == "ligne" ? new[] { new[] { ax, ay, bx, by } }
+                    : new[] { new[] { ax, ay, bx, ay }, new[] { bx, ay, bx, by }, new[] { bx, by, ax, by }, new[] { ax, by, ax, ay } };
+                var pas = new List<Pas>();
+                foreach (var t in traits)
+                {
+                    if (Math.Abs(t[0] - t[2]) + Math.Abs(t[1] - t[3]) < 1e-4) continue;
+                    var l = new Objet { Dossier = _dossierSel, Type = "cdc", Nom = "Ligne", X = t[0], Y = t[1], Z = z, X2 = t[2], Y2 = t[3], Z2 = z, Largeur = 0.03, Hauteur = 0.03, Couleur = "#0B0B0D" };
+                    l.Params["Catégorie"] = "Lignes"; l.Params["Famille"] = "Ligne de détail";
+                    if (niveau.Length > 0) l.Params["Niveau"] = niveau;
+                    AssurerAncre(l);
+                    _projet.Objets.Add(l); Diffuser(l);
+                    pas.Add(new Pas { Id = l.Id, Avant = null, Apres = Cloner(l) });
+                }
+                if (pas.Count == 0) return;
+                _selIds.Clear(); _selIds.AddRange(pas.Select(p => p.Id));
+                Historiser(k == "ligne" ? "Ligne" : "Rectangle", pas);
+                FinModification(true, true);
+                return;
             }
             else if (k == "mur")
             {

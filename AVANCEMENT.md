@@ -7,18 +7,19 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Visualisation 3D et navigation (zoom région, zoom précédent, masquer/isoler temporaire) | 76 % |
 | Import d'une maquette Revit | 60 % |
 | Équipe en direct (Liveswarm), en local seulement | 50 % |
-| Interface et vocabulaire personnalisables | 50 % |
+| Interface et vocabulaire personnalisables (nouveau projet logique) | 52 % |
 | Nomenclatures (regroupement, quantités) | 48 % |
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle) | 48 % |
 | Coupes et élévations | 35 % |
-| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, Tab, sélection à la Revit) | 38 % |
+| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes et rectangles, Tab, sélection à la Revit) | 42 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | IFC | 0 % |
-| **Total** | **≈ 41 %** |
+| **Total** | **≈ 42 %** |
 
 ## Historique
+- 2026-12-06 (soir) : création/suppression/annulation sans attente, lignes et rectangles, MM sur un mur, DM, aligner comme Revit, nouveau projet logique.
 - 2026-12-06 (suite) : miroir (MM), aligner (AL), décalage (OF), Tab pour changer l'objet pointé.
 - 2026-12-06 : vitesse (correctif léger, journal en arrière-plan), sélection par cadre, rotation des objets importés, navigation Revit (ZR, ZE, ZO, ZS, ZP, HH, HI, HR, molette enfoncée).
 - 2026-12-05 : cotes et textes dans les plans ; planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.

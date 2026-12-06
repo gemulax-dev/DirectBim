@@ -823,6 +823,10 @@ function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
   if (outil === 'miroir') {
+    if (!outilA && !miroirDessin) {   // comme Revit (MM) : l'axe est un mur ou une ligne existants
+      const h = pick(e.clientX, e.clientY), o = h && objetScene(h.id);
+      if (o && o.c && !selIds.includes(o.id)) { post({ t: 'miroir', ax: o.x, ay: o.y, bx: o.x2, by: o.y2 }); traceFin(true); return; }
+    }
     if (!outilA) { outilA = p; info('Miroir : clique le second point de l\'axe.'); return; }
     if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
     post({ t: 'miroir', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y }); traceFin(true); return;
@@ -837,14 +841,14 @@ function traceClic(e) {
   }
   if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z, rot: famRot }); return; }
   if (outil === 'texte') { post({ t: 'trace', k: 'texte', ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
-  if (!outilA) { outilA = p; info(outil === 'dalle' ? 'Dalle : clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
+  if (!outilA) { outilA = p; info((outil === 'dalle' || outil === 'rect') ? 'Clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
   if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
-  else if (outil === 'dalle') { post({ t: 'trace', k: 'dalle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Dalle créée. Clique un nouveau coin ou Échap pour finir.'); }
+  else if (outil === 'dalle' || outil === 'rect') { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
 }
 // ---------- Aligner (AL), Décalage (OF) : outils à la Revit
-let al = null, dec = null;
+let al = null, dec = null, miroirDessin = false;
 function objetScene(id) { const b = hiddenScene || lastScene; return b ? b.objets.find(q => q.id === id) : null; }
 function alignerClic(e) {
   const h = pick(e.clientX, e.clientY); if (!h) { info('Aligner : clique un objet.'); return; }
@@ -858,11 +862,13 @@ function alignerClic(e) {
     const l = new THREE.Line(g, traceMat); l.renderOrder = 999; gTrace.add(l); wake(600);
     info('Aligner : clique l\'objet à aligner sur cette ligne (Échap pour finir).'); return;
   }
+  const multi = e.ctrlKey || e.metaKey;
   const lo = pk.box.min[al.axis], hi = pk.box.max[al.axis], edge = Math.abs(pt[al.axis] - lo) <= Math.abs(pt[al.axis] - hi) ? lo : hi, d = al.val - edge;
   if (Math.abs(d) < 1e-6) { info('Déjà aligné.'); return; }
   const dx = al.axis === 'x' ? d : 0, dy = al.axis === 'y' ? d : 0;
   deplacerLocal([h.id], dx, dy, 0); post({ t: 'deplacer', ids: [h.id], dx, dy, dz: 0 });
-  info('Aligné (' + d.toFixed(3) + ' m). Clique un autre objet ou Échap.');
+  if (multi) info('Aligné (' + d.toFixed(3) + ' m). Ctrl : clique un autre objet à aligner sur la même ligne.');
+  else { al = null; traceVider(); info('Aligné (' + d.toFixed(3) + ' m). Clique une nouvelle référence (Ctrl pendant le clic : alignements multiples).'); }
 }
 function decDist(p) { const dx = dec.bx - dec.ax, dy = dec.by - dec.ay, L = Math.hypot(dx, dy) || 1; return Math.round(((p.x - dec.ax) * (-dy) + (p.y - dec.ay) * dx) / L * 1000) / 1000; }
 function decalerClic(e, p) {
@@ -874,12 +880,14 @@ function decalerClic(e, p) {
   const d = decDist(p); if (Math.abs(d) < 0.01) return;
   post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
 }
-function lancerOutil(k) {
+function lancerOutil(k, dessin) {
+  if (k === 'ligne' || k === 'rect') { outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: k === 'ligne' ? 'Ligne' : 'Rectangle' }); info((k === 'ligne' ? 'Ligne' : 'Rectangle') + ' : clique le premier point.'); return; }
+  miroirDessin = !!dessin;
   const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
   if (k === 'miroir' && !selIds.length) { info('Sélectionne d\'abord des objets, puis Miroir.'); return; }
   outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
-  info({ miroir: 'Miroir : clique le premier point de l\'axe de symétrie.', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.' }[k]);
+  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.' }[k]);
 }
 let ghostParts = null;
 function ghostClear() { clearGroup(gGhost); }
@@ -927,6 +935,18 @@ function traceBouge(e) {
     return;
   }
   if (traceActif()) ghostAt(e);
+  if (outil === 'aligner') {   // aperçu : le bord qui sera pris, surligné avant le clic
+    const h = pick(e.clientX, e.clientY); traceVider(); const z = traceZ() + 0.02, R = 5000;
+    const ligne = (axis, v) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(axis === 'x' ? [V3(v, -R, z), V3(v, R, z)] : [V3(-R, v, z), V3(R, v, z)]), traceMat); l.renderOrder = 999; gTrace.add(l); };
+    if (al) ligne(al.axis, al.val);
+    const pk = h && picks.find(q => q.id === h.id);
+    if (pk) {
+      const c = (al ? [al.axis] : ['x', 'y']).flatMap(a => [[a, pk.box.min[a]], [a, pk.box.max[a]]]).map(([a, v]) => ({ a, v, d: Math.abs(h.point[a] - v) })).sort((p, q) => p.d - q.d)[0];
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.a === 'x' ? [V3(c.v, pk.box.min.y - 0.5, z), V3(c.v, pk.box.max.y + 0.5, z)] : [V3(pk.box.min.x - 0.5, c.v, z), V3(pk.box.max.x + 0.5, c.v, z)]), new THREE.LineBasicMaterial({ color: 0x2f80ed, depthTest: false }));
+      l.renderOrder = 1000; gTrace.add(l);
+    }
+    wake(300); return;
+  }
   if (outil === 'decaler' && dec) {
     const p = tracePoint(e); if (!p) return;
     const d = decDist(p), L = Math.hypot(dec.bx - dec.ax, dec.by - dec.ay) || 1, nx = -(dec.by - dec.ay) / L * d, ny = (dec.bx - dec.ax) / L * d, z = traceZ() + 0.02;
@@ -937,12 +957,12 @@ function traceBouge(e) {
   const p = tracePoint(e); if (!p) return;
   traceVider();
   const z = traceZ() + 0.02;
-  const pts = outil === 'dalle'
+  const pts = (outil === 'dalle' || outil === 'rect')
     ? [V3(outilA.x, outilA.y, z), V3(p.x, outilA.y, z), V3(p.x, p.y, z), V3(outilA.x, p.y, z), V3(outilA.x, outilA.y, z)]
     : [V3(outilA.x, outilA.y, z), V3(p.x, p.y, z)];
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), traceMat);
   l.renderOrder = 999; gTrace.add(l);
-  info(outil === 'dalle' ? 'Dalle : ' + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
+  info((outil === 'dalle' || outil === 'rect') ? (outil === 'rect' ? 'Rectangle : ' : 'Dalle : ') + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
   wake(800);
 }
 function traceFin(tout) { al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
@@ -1074,6 +1094,9 @@ function rebuildLocal() { const b = hiddenScene || lastScene; if (!b) return; hi
 function navSeq(seq) {
   switch (seq) {
     case 'mm': lancerOutil('miroir'); return true;
+    case 'dm': lancerOutil('miroir', true); return true;
+    case 'li': lancerOutil('ligne'); return true;
+    case 'rc': lancerOutil('rect'); return true;
     case 'al': lancerOutil('aligner'); return true;
     case 'of': lancerOutil('decaler'); return true;
     case 'zr': zrDebut(); return true;
@@ -1347,6 +1370,7 @@ function prims2d() {
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
   const zc = planM.z + planM.cut, zlo = zc - Math.max(0.1, planM.depth), den = P.den;
   for (const o of lastScene.objets) {
+    if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zc + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.25 }); continue; }   // ligne de détail
     if (o.cat !== 'Murs' && o.cat !== 'Sols') continue;
     if (geo && geo.inst.get(o.src)) continue;
     let pts, z0, z1;
@@ -1785,8 +1809,10 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'patch': {
         const base = hiddenScene || lastScene; hiddenScene = null;
         if (!base) break;
-        const mp = new Map(m.objets.map(o => [o.id, o]));
-        buildScene(Object.assign({}, base, { objets: base.objets.map(o => mp.get(o.id) || o), sel: m.sel }));
+        const mp = new Map(m.objets.map(o => [o.id, o])), out = new Set(m.retirer || []), vus = new Set();
+        const objets = base.objets.filter(o => !out.has(o.id)).map(o => { vus.add(o.id); return mp.get(o.id) || o; });
+        for (const o of m.objets) if (!vus.has(o.id)) objets.push(o);   // objets créés
+        buildScene(Object.assign({}, base, { objets, sel: m.sel }));
         gSel.position.set(0, 0, 0); clearGroup(gGhost);
         break;
       }
@@ -1803,7 +1829,7 @@ window.chrome.webview.addEventListener('message', async ev => {
           if (!selIds.length) { info('Sélectionne d\'abord un ou plusieurs objets, puis Déplacer.'); outil = ''; setOutilChip({}); dom.style.cursor = ''; }
           else { mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); info('Déplacer : clique le point de départ.'); }
         } else if (outil.startsWith('fam:')) info('Pose : ' + (m.nom || '') + ' — clique pour poser (autant de fois que voulu), Espace tourne, Échap ou clic droit termine.');
-        else if (outil) info((outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
+        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
         break;
       }
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }
