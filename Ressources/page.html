@@ -720,7 +720,15 @@ window.addEventListener('pointermove', e => {
     if (!boxSel.on && Math.hypot(boxSel.x1 - boxSel.x0, boxSel.y1 - boxSel.y0) > 5) boxSel.on = true;
     if (boxSel.on) {
       const ltr = boxSel.x1 >= boxSel.x0;
-      Object.assign(selBoxEl.style, { display: 'block', left: Math.min(boxSel.x0, boxSel.x1) + 'px', top: Math.min(boxSel.y0, boxSel.y1) + 'px', width: Math.abs(boxSel.x1 - boxSel.x0) + 'px', height: Math.abs(boxSel.y1 - boxSel.y0) + 'px', border: ltr ? '1px solid #2f80ed' : '1px dashed #2e9e4f', background: ltr ? 'rgba(47,128,237,.12)' : 'rgba(46,158,79,.12)' });
+      Object.assign(selBoxEl.style, { display: 'block', left: Math.min(boxSel.x0, boxSel.x1) + 'px', top: Math.min(boxSel.y0, boxSel.y1) + 'px', width: Math.abs(boxSel.x1 - boxSel.x0) + 'px', height: Math.abs(boxSel.y1 - boxSel.y0) + 'px', border: ltr ? '1px solid #2e9e4f' : '1px dashed #2f80ed', background: ltr ? 'rgba(46,158,79,.12)' : 'rgba(47,128,237,.12)' });
+      // aperçu en direct : les objets qui seront pris passent en bleu pendant le tracé du cadre
+      const now = performance.now();
+      if (now - (boxSel.t || 0) > 60) {
+        boxSel.t = now; clearGroup(gHover); hoverId = '';
+        const pre = selectionFenetre(boxSel); let n = 0;
+        for (const id of pre) { if (n++ > 300) break; const p = picks.find(q => q.id === id); if (p) hiPick(p, gHover, hmSel, lmSel); }
+        wake(300);
+      }
     }
   }
   if (drag) {
@@ -747,8 +755,11 @@ window.addEventListener('pointerup', e => {
   if (boxSel) {
     const b = boxSel; boxSel = null; selBoxEl.style.display = 'none';
     if (b.on) {
-      const ids = selectionFenetre(b);
-      post({ t: 'selection', ids, mode: e.ctrlKey || e.metaKey ? 'add' : e.shiftKey ? 'remove' : 'set' });
+      const ids = selectionFenetre(b), mode = e.ctrlKey || e.metaKey ? 'add' : e.shiftKey ? 'remove' : 'set';
+      clearGroup(gHover); hoverId = '';
+      selIds = mode === 'set' ? ids : mode === 'add' ? Array.from(new Set(selIds.concat(ids))) : selIds.filter(i => !ids.includes(i));
+      refreshSel(); wake(400);
+      post({ t: 'selection', ids, mode });
       downInfo = null;
     }
   }
@@ -906,7 +917,7 @@ dom.addEventListener('pointermove', e => {
 dom.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- clavier : vol dans la maquette et raccourcis
-let famRot = 0, lastM = 0, arrowAcc = { x: 0, y: 0 }, arrowTimer = 0;
+let lastKey = '', lastK = 0, famRot = 0, lastM = 0, arrowAcc = { x: 0, y: 0 }, arrowTimer = 0;
 // pas « propre » : 1, 2 ou 5 × 10^n, au moins 1 mm
 function pasPropre(v) {
   v = Math.max(0.001, v);
@@ -920,6 +931,10 @@ window.addEventListener('keydown', e => {
   shift = e.shiftKey;
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
+    if (k === 'a' && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) {   // Ctrl+A : tout sélectionner (ce qui est visible)
+      e.preventDefault(); const ids = picks.filter(pickable).map(p => p.id);
+      selIds = ids; refreshSel(); wake(400); post({ t: 'selection', ids, mode: 'set' }); return;
+    }
     if (['z', 'y', 'c', 'v', 'd', 'k', 'm'].includes(k)) { e.preventDefault(); post({ t: 'touche', k, ctrl: true, maj: e.shiftKey }); }
     return;
   }
@@ -930,6 +945,14 @@ window.addEventListener('keydown', e => {
   else if (k === 'v' && performance.now() - lastM < 1200 && selIds.length && !outil) {
     lastM = 0; outil = 'deplacer'; mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); dom.style.cursor = 'crosshair'; info('Déplacer : clique le point de départ.'); return;
   }
+  // raccourcis Revit à deux lettres : CO copier, RO tourner, DE supprimer (sur la sélection)
+  if (selIds.length && !outil && performance.now() - lastK < 1200) {
+    const seq = lastKey + k; lastK = 0;
+    if (seq === 'co') { post({ t: 'touche', k: 'd', ctrl: true, maj: false }); return; }
+    if (seq === 'ro') { post({ t: 'touche', k: 'espace', ctrl: false, maj: false }); return; }
+    if (seq === 'de') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
+  }
+  if (k.length === 1) { lastKey = k; lastK = performance.now(); }
   // Espace : tourne l'objet sélectionné d'un quart de tour (ou l'objet de famille en cours de pose)
   if (e.key === ' ') {
     e.preventDefault();

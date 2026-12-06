@@ -89,3 +89,7 @@ Déplacement : l'original est masqué pendant le mouvement (`masquerSel` reconst
 - Déplacer / tourner passent par `Modifier(..., legere:true)` : pas de `RemplirArbre` ni de scène entière ; les ids touchés vont dans `_objetsSales` et `EnvoyerCorrectif()` envoie un message `patch` (objets remplacés dans la page, sans reconstruire le reste).
 - Page : clic = sélection immédiate (confirmée ensuite par C#), flèches = fantôme immédiat puis un seul ordre `deplacer` 160 ms après la dernière touche, `garde()` restaure les objets d'origine au bout de 4 s si C# ne répond pas.
 - Mesures Windows (maquette réelle, ~3300 objets, Autotest phase 57) : arbre 5,4 s, scène entière 2,6 s, sélection 0,13 s, déplacement léger 0,3 s.
+
+## Sélection par cadre (comme Revit)
+- Gauche → droite : cadre vert plein, seuls les objets **entièrement** dans le cadre. Droite → gauche : cadre bleu pointillé, tous les objets touchés. Les objets pris passent en bleu pendant le tracé (aperçu en direct), puis la sélection est appliquée tout de suite (C# confirme).
+- Ctrl+A : tout sélectionner. Raccourcis à deux lettres : MV déplacer, CO copier, RO tourner, DE supprimer.
