@@ -267,6 +267,63 @@ namespace DirectBim
 
         void Dupliquer() { Copier(); Coller(); }
 
+        /// <summary>Miroir (MM) : copie symétrique de la sélection par rapport à l'axe A → B, comme Revit avec « Copier » coché.</summary>
+        void MiroirSelection(double ax, double ay, double bx, double by)
+        {
+            double len = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            var sources = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (len < 1e-6 || sources.Count == 0) { _etat.Text = "Miroir : sélectionne des objets, puis trace l'axe."; return; }
+            double ux = (bx - ax) / len, uy = (by - ay) / len, theta = Math.Atan2(uy, ux) * 180 / Math.PI;
+            Func<double, double, double[]> sym = (x, y) =>
+            {
+                double vx = x - ax, vy = y - ay, d = vx * ux + vy * uy;
+                return new[] { Math.Round(ax + 2 * d * ux - vx, 4), Math.Round(ay + 2 * d * uy - vy, 4) };
+            };
+            var pas = new List<Pas>(); var nouveaux = new List<string>();
+            foreach (Objet src in sources)
+            {
+                AssurerAncre(src);
+                Objet c = Cloner(src); c.Id = NouvelId();
+                if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+                var p = sym(c.X, c.Y); c.X = p[0]; c.Y = p[1];
+                if (c.EstCdc) { var q = sym(c.X2, c.Y2); c.X2 = q[0]; c.Y2 = q[1]; }
+                else if (Math.Abs(Math.Sin(2 * theta * Math.PI / 180)) > 0.7) { double t = c.LX; c.LX = c.LY; c.LY = t; }
+                if (FamilleDe(c) != null)
+                {
+                    string rs; double cur = 0; if (c.Params.TryGetValue("Rotation", out rs)) cur = P(rs);
+                    double nr = ((2 * theta - cur) % 360 + 360) % 360;
+                    c.Params["Rotation"] = (((int)Math.Round(nr / 90.0) % 4) * 90).ToString();
+                    AppliquerFamille(c);
+                }
+                else { c.Rot = ((2 * theta - c.Rot) % 360 + 360) % 360; c.Flip = !c.Flip; }
+                _projet.Objets.Add(c);
+                pas.Add(new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) });
+                Diffuser(c); nouveaux.Add(c.Id);
+            }
+            _selIds.Clear(); _selIds.AddRange(nouveaux);
+            Historiser("Miroir", pas);
+            FinModification();
+        }
+
+        /// <summary>Décalage (OF) : copie parallèle d'un objet linéaire (mur, chemin de câbles) à la distance signée d (côté gauche de A → B si positif).</summary>
+        void DecalerObjet(string id, double d)
+        {
+            Objet src = Trouver(id);
+            if (src == null || !src.EstCdc) { _etat.Text = "Décalage : clique un mur ou un chemin de câbles."; return; }
+            double dx = src.X2 - src.X, dy = src.Y2 - src.Y, len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1e-6 || Math.Abs(d) < 1e-4) return;
+            AssurerAncre(src);
+            Objet c = Cloner(src); c.Id = NouvelId();
+            if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+            double nx = -dy / len * d, ny = dx / len * d;
+            Translater(c, nx, ny, 0);
+            _projet.Objets.Add(c);
+            _selIds.Clear(); _selIds.Add(c.Id);
+            Diffuser(c);
+            Historiser("Décaler", new List<Pas> { new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) } });
+            FinModification();
+        }
+
         /// <summary>Raccourcis clavier (venant de la fenêtre ou du moteur 3D). Retourne vrai si la touche a été utilisée.</summary>
         bool Raccourci(string touche, bool ctrl, bool maj)
         {

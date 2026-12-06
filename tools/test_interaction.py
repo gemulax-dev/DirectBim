@@ -10,7 +10,8 @@ subprocess.Popen('cd /tmp/t3 && (curl -s localhost:8765 >/dev/null || setsid noh
 def o(i, x, y, lx, ly, lz, z=-7.5):
     return dict(id=i, src=i, c=False, x=x, y=y, z=z, lx=lx, ly=ly, lz=lz, x2=0, y2=0, z2=0, w=0, h=0, col='#B8C0CC', cat='Équipements électriques', cx=x, cy=y, cz=z + lz / 2, ax=x, ay=y, az=z + lz / 2,
                 parts=[dict(x=0, y=0, z=0, lx=lx, ly=ly, lz=lz, col='#B8C0CC')])
-objs = [o('a', 0, 0, 2.4, 0.6, 2), o('b', 6, 3, 0.6, 0.25, 0.8), o('c', -6, -2, 0.6, 0.6, 0.1)]
+mur = dict(id='w', src='w', c=True, x=-4, y=4, z=-6.1, x2=4, y2=4, z2=-6.1, lx=0, ly=0, lz=0, w=0.2, h=2.8, col='#C9CED6', cat='Murs', cx=0, cy=4, cz=-6.1, ax=0, ay=4, az=-6.1)
+objs = [o('a', 0, 0, 2.4, 0.6, 2), o('b', 6, 3, 0.6, 0.25, 0.8), o('c', -6, -2, 0.6, 0.6, 0.1), mur, o('e', -6, -2, 0.3, 0.3, 0.5)]
 REEL = len(sys.argv) > 1 and sys.argv[1] == 'reel'
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
@@ -64,6 +65,27 @@ with sync_playwright() as p:
         pg.mouse.click(790, 400); pg.wait_for_timeout(300)
         print('deplacer :', [m for m in pg.evaluate("window.__log") if m.get('t') == 'deplacer'])
         print('pastille :', pg.evaluate("document.getElementById('outilChip').style.display"))
+    if not REEL:   # outils Revit : miroir, aligner, décalage, Tab
+        def clic(x, y):
+            px, py = pg.evaluate("window.__ecran(%f,%f)" % (x, y)); pg.mouse.click(px, py); pg.wait_for_timeout(250)
+        def vers(x, y):
+            px, py = pg.evaluate("window.__ecran(%f,%f)" % (x, y)); pg.mouse.move(px, py); pg.wait_for_timeout(250)
+        def derniers(t): return [m for m in pg.evaluate("window.__log") if m.get('t') == t]
+        pg.keyboard.press('z'); pg.keyboard.press('e'); pg.wait_for_timeout(300); print('vue', pg.evaluate('window.__cam()'))
+        pg.evaluate("window.__log.length=0")
+        send({"t": "sel", "ids": ["a"]}); pg.wait_for_timeout(200)
+        pg.keyboard.press('m'); pg.keyboard.press('m'); clic(3, -3); clic(3, 3)
+        mi = derniers('miroir'); print('miroir :', mi, 'OK' if mi and abs(mi[0]['ax'] - 3) < 0.2 and abs(mi[0]['bx'] - 3) < 0.2 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        pg.keyboard.press('a'); pg.keyboard.press('l'); ba = pg.evaluate("window.__emprise('a')")['b']; bb2 = pg.evaluate("window.__emprise('b')")['b']; clic(ba[2] - 0.1, (ba[1] + ba[3]) / 2); clic(bb2[0] + 0.05, (bb2[1] + bb2[3]) / 2)
+        de = [m for m in derniers('deplacer')]; print('aligner :', de, 'OK' if de and abs(de[-1]['dx'] - (ba[2] - bb2[0])) < 0.01 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        pg.keyboard.press('o'); pg.keyboard.press('f'); clic(0, 4); clic(0, 5.5)
+        dc = derniers('decaler'); print('décalage :', dc, 'OK' if dc and dc[0]['id'] == 'w' and abs(dc[0]['d'] - 1.5) < 0.3 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        vers(-6, -2); i1 = pg.evaluate("document.getElementById('info').textContent"); pg.keyboard.press('Tab'); pg.wait_for_timeout(200)
+        i2 = pg.evaluate("document.getElementById('info').textContent"); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(300)
+        cl = derniers('clic'); print('tab :', i2, cl[-1:] , 'OK' if 'Tab' in i2 and cl else 'ECHEC')
     if not REEL:   # navigation Revit : ZR, ZP, ZO, HH/HR
         c0 = pg.evaluate("window.__cam()")
         pg.mouse.move(300, 300); pg.keyboard.press('z'); pg.keyboard.press('r')

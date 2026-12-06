@@ -54,7 +54,7 @@ namespace DirectBim
             var accueil = onglet("Accueil", new[]
             {
                 groupe("Fichier", new UIElement[] { gros("📄", "Nouveau", Nouveau), gros("📂", "Ouvrir", Ouvrir), gros("💾", "Enregistrer", Enregistrer) }),
-                groupe("Modifier", new UIElement[] { _btnAnnuler, _btnRefaire, gros("📋", "Copier", Copier), gros("📌", "Coller", Coller), gros("⧉", "Dupliquer", Dupliquer), gros("✥", "Déplacer", () => ChoisirOutil("deplacer")), gros("↻", "Tourner", TournerSelection), gros("🗑", "Supprimer", () => Supprimer(_sel)) }),
+                groupe("Modifier", new UIElement[] { _btnAnnuler, _btnRefaire, gros("📋", "Copier", Copier), gros("📌", "Coller", Coller), gros("⧉", "Dupliquer", Dupliquer), gros("✥", "Déplacer", () => ChoisirOutil("deplacer")), gros("↻", "Tourner", TournerSelection), gros("⇋", "Miroir", () => ChoisirOutil("miroir")), gros("⇥", "Aligner", () => ChoisirOutil("aligner")), gros("∥", "Décalage", () => ChoisirOutil("decaler")), gros("🗑", "Supprimer", () => Supprimer(_sel)) }),
                 groupe("Équipe", new UIElement[] { gros("🔎", "Rechercher", () => OuvrirRecherche()), gros("💬", "Commenter", () => NouveauCommentaire()), gros("🕘", "Historique", OuvrirHistorique) }),
                 groupe("Créer", new UIElement[] { gros("▮", "Mur", () => ChoisirOutil("mur")), gros("▭", "Dalle", () => ChoisirOutil("dalle")), gros("🧩", "Famille", MenuFamilles), gros("▪", "Équipement", () => Ajouter("equipement")), gros("▬", "CDC", () => Ajouter("cdc")), gros("〰", "Tracer CDC", () => ChoisirOutil("cdc")), gros("📁", "Dossier", AjouterDossier) }),
                 groupe("Vue", new UIElement[] { gros("⌂", "Cadrer", Cadrer) })

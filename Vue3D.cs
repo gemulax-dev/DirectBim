@@ -93,6 +93,12 @@ namespace DirectBim
                         case "trace":
                             Tracer(r.GetProperty("k").GetString(), r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble(), null, r.TryGetProperty("rot", out JsonElement rj) ? rj.GetInt32() : 0);
                             break;
+                        case "miroir":
+                            MiroirSelection(r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble());
+                            break;
+                        case "decaler":
+                            DecalerObjet(r.GetProperty("id").GetString(), r.GetProperty("d").GetDouble());
+                            break;
                         case "tracerCoupe":
                             TracerCoupe(r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble());
                             break;
@@ -149,7 +155,7 @@ namespace DirectBim
             {
                 id = o.Id, src = string.IsNullOrEmpty(o.Source) ? o.Id : o.Source, c = o.EstCdc,
                 x = o.X, y = o.Y, z = o.Z, lx = o.LX, ly = o.LY, lz = o.LZ, x2 = o.X2, y2 = o.Y2, z2 = o.Z2, w = o.Largeur, h = o.Hauteur,
-                col = o.Couleur, cat = Cat(o), cx = c.X, cy = c.Y, cz = c.Z, rot = o.Rot, parts = PartiesPourScene(o),
+                col = o.Couleur, cat = Cat(o), cx = c.X, cy = c.Y, cz = c.Z, rot = o.Rot, flip = o.Flip, parts = PartiesPourScene(o),
                 ax = o.AncreOk ? o.AX : c.X, ay = o.AncreOk ? o.AY : c.Y, az = o.AncreOk ? o.AZ : c.Z
             };
         }

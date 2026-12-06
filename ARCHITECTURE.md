@@ -102,3 +102,7 @@ Déplacement : l'original est masqué pendant le mouvement (`masquerSel` reconst
 
 ## Navigation et masquage à la Revit (page)
 Souris : molette = zoom sur le curseur, molette enfoncée = déplacer, Maj + molette enfoncée = orbite (3D). Raccourcis à deux lettres (`navSeq` dans page.html) : ZR zoom région (cadre glissé ou deux clics), ZE/ZF/ZA tout voir, ZO réduire ×2, ZS zoom sur la sélection, ZP zoom précédent (pile de 30), HH masquer, HI isoler, HR rétablir (masquage temporaire côté page, jamais enregistré). Test : `tools/test_interaction.py`.
+
+## Outils de modification à la Revit (plan)
+- MM Miroir : sélection + axe tracé en deux clics → copie symétrique (`MiroirSelection`, `Objet.Flip`/`Rot` pour la géométrie importée, `Rotation` pour les familles). AL Aligner : clic sur la référence (bord le plus proche), puis sur chaque objet à aligner (déplacement, annulable). OF Décalage : clic sur un mur/CDC puis à la distance voulue → copie parallèle (`DecalerObjet`). Boutons dans Accueil > Modifier.
+- Tab : parmi les objets superposés sous le curseur, passe au suivant (Maj+Tab : précédent) ; le clic prend l'objet surligné (`pickAll`, `tabPick`).

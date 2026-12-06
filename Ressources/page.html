@@ -354,7 +354,7 @@ function buildScene(msg) {
       const dx = o.cx - o.ax, dy = o.cy - o.ay, dz = o.cz - o.az;
       // placement : on ramène l'objet à son ancre, on le tourne autour de la verticale, puis on le pose à sa position actuelle
       let T = null;
-      if (o.rot) T = new THREE.Matrix4().makeTranslation(o.cx, o.cy, o.cz).multiply(new THREE.Matrix4().makeRotationZ(o.rot * Math.PI / 180)).multiply(new THREE.Matrix4().makeTranslation(-o.ax, -o.ay, -o.az));
+      if (o.rot || o.flip) { T = new THREE.Matrix4().makeTranslation(o.cx, o.cy, o.cz).multiply(new THREE.Matrix4().makeRotationZ((o.rot || 0) * Math.PI / 180)); if (o.flip) T.multiply(new THREE.Matrix4().makeScale(1, -1, 1)); T.multiply(new THREE.Matrix4().makeTranslation(-o.ax, -o.ay, -o.az)); }
       else if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-6) T = new THREE.Matrix4().makeTranslation(dx, dy, dz);
       const box = new THREE.Box3();
       const parts = [];
@@ -516,7 +516,28 @@ function pickable(p) {
   if (mode === 'plan' && planM.sec && !secVis(p.box)) return false;
   return true;
 }
+let tabPick = '', tabPos = { x: 0, y: 0 }, tabIdx = -1, lastMouse = { x: 0, y: 0 };
+// Tab (comme Revit) : parmi les objets superposés sous le curseur, passe au suivant ; le clic prend celui qui est surligné
+function pickAll(cx, cy) {
+  setRay(cx, cy); const out = [], tmp = new THREE.Vector3();
+  for (const p of picks) {
+    if (!pickable(p) || !ray.ray.intersectBox(p.box, tmp)) continue;
+    if (p.parts && !exactParts(p)) continue;
+    out.push({ id: p.id, d: tmp.distanceTo(ray.ray.origin) });
+  }
+  out.sort((a, b) => a.d - b.d); return out.slice(0, 40).map(o => o.id);
+}
+function tabSuivant(retour) {
+  const l = pickAll(lastMouse.x, lastMouse.y);
+  if (l.length < 2) { info('Tab : un seul objet sous le curseur.'); return; }
+  const i0 = l.indexOf(tabPick); tabIdx = retour ? (i0 <= 0 ? l.length - 1 : i0 - 1) : (i0 < 0 ? 1 : (i0 + 1) % l.length);
+  tabPick = l[tabIdx]; tabPos = { x: lastMouse.x, y: lastMouse.y };
+  const o = objetScene(tabPick); hoverSet(tabPick); info('Tab : ' + ((o && o.cat) || tabPick) + '  (' + (tabIdx + 1) + '/' + l.length + ') · clique pour sélectionner');
+}
+window.addEventListener('pointermove', e => { lastMouse = { x: e.clientX, y: e.clientY }; if (tabPick && Math.hypot(e.clientX - tabPos.x, e.clientY - tabPos.y) > 5) tabPick = ''; });
+window.addEventListener('pointerup', () => { tabPick = ''; });
 function pick(cx, cy) {
+  if (tabPick && Math.hypot(cx - tabPos.x, cy - tabPos.y) < 5) { const tp = picks.find(q => q.id === tabPick); if (tp) return { id: tp.id, dist: 0, point: tp.box.getCenter(new THREE.Vector3()) }; }
   setRay(cx, cy);
   const cands = [];
   const tmp = new THREE.Vector3();
@@ -791,7 +812,7 @@ function tracePoint(e) {
   if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -traceZ()), v)) return null;
   return { x: snapV(v.x), y: snapV(v.y) };
 }
-function traceActif() { if (outil === 'cote' || outil === 'texte') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -801,6 +822,13 @@ function moveDelta(e, p) {
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
+  if (outil === 'miroir') {
+    if (!outilA) { outilA = p; info('Miroir : clique le second point de l\'axe.'); return; }
+    if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
+    post({ t: 'miroir', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y }); traceFin(true); return;
+  }
+  if (outil === 'aligner') { alignerClic(e); return; }
+  if (outil === 'decaler') { decalerClic(e, p); return; }
   if (outil === 'deplacer') {
     if (!mv.A) { mv.A = p; masquerSel(); info('Déplacer : clique le point d\'arrivée (Maj : contraint à un axe, Échap : annuler).'); return; }
     const d = moveDelta(e, p);
@@ -814,6 +842,44 @@ function traceClic(e) {
   if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
   else if (outil === 'dalle') { post({ t: 'trace', k: 'dalle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Dalle créée. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
+}
+// ---------- Aligner (AL), Décalage (OF) : outils à la Revit
+let al = null, dec = null;
+function objetScene(id) { const b = hiddenScene || lastScene; return b ? b.objets.find(q => q.id === id) : null; }
+function alignerClic(e) {
+  const h = pick(e.clientX, e.clientY); if (!h) { info('Aligner : clique un objet.'); return; }
+  const pk = picks.find(q => q.id === h.id); if (!pk) return;
+  const pt = h.point;
+  if (!al) {   // référence : le bord de l'emprise le plus proche du clic
+    const c = [['x', pk.box.min.x], ['x', pk.box.max.x], ['y', pk.box.min.y], ['y', pk.box.max.y]].map(([a, v]) => ({ axis: a, val: v, d: Math.abs(pt[a] - v) })).sort((a, b) => a.d - b.d)[0];
+    al = { axis: c.axis, val: c.val };
+    traceVider(); const z = traceZ() + 0.02, R = 5000;
+    const g = new THREE.BufferGeometry().setFromPoints(al.axis === 'x' ? [V3(al.val, -R, z), V3(al.val, R, z)] : [V3(-R, al.val, z), V3(R, al.val, z)]);
+    const l = new THREE.Line(g, traceMat); l.renderOrder = 999; gTrace.add(l); wake(600);
+    info('Aligner : clique l\'objet à aligner sur cette ligne (Échap pour finir).'); return;
+  }
+  const lo = pk.box.min[al.axis], hi = pk.box.max[al.axis], edge = Math.abs(pt[al.axis] - lo) <= Math.abs(pt[al.axis] - hi) ? lo : hi, d = al.val - edge;
+  if (Math.abs(d) < 1e-6) { info('Déjà aligné.'); return; }
+  const dx = al.axis === 'x' ? d : 0, dy = al.axis === 'y' ? d : 0;
+  deplacerLocal([h.id], dx, dy, 0); post({ t: 'deplacer', ids: [h.id], dx, dy, dz: 0 });
+  info('Aligné (' + d.toFixed(3) + ' m). Clique un autre objet ou Échap.');
+}
+function decDist(p) { const dx = dec.bx - dec.ax, dy = dec.by - dec.ay, L = Math.hypot(dx, dy) || 1; return Math.round(((p.x - dec.ax) * (-dy) + (p.y - dec.ay) * dx) / L * 1000) / 1000; }
+function decalerClic(e, p) {
+  if (!dec) {
+    const h = pick(e.clientX, e.clientY), o = h && objetScene(h.id);
+    if (!o || !o.c) { info('Décalage : clique un mur ou un chemin de câbles.'); return; }
+    dec = { id: o.id, ax: o.x, ay: o.y, bx: o.x2, by: o.y2 }; info('Décalage : clique du côté voulu, à la distance voulue.'); return;
+  }
+  const d = decDist(p); if (Math.abs(d) < 0.01) return;
+  post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
+}
+function lancerOutil(k) {
+  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage' };
+  if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
+  if (k === 'miroir' && !selIds.length) { info('Sélectionne d\'abord des objets, puis Miroir.'); return; }
+  outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
+  info({ miroir: 'Miroir : clique le premier point de l\'axe de symétrie.', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.' }[k]);
 }
 let ghostParts = null;
 function ghostClear() { clearGroup(gGhost); }
@@ -861,6 +927,12 @@ function traceBouge(e) {
     return;
   }
   if (traceActif()) ghostAt(e);
+  if (outil === 'decaler' && dec) {
+    const p = tracePoint(e); if (!p) return;
+    const d = decDist(p), L = Math.hypot(dec.bx - dec.ax, dec.by - dec.ay) || 1, nx = -(dec.by - dec.ay) / L * d, ny = (dec.bx - dec.ax) / L * d, z = traceZ() + 0.02;
+    traceVider(); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(dec.ax + nx, dec.ay + ny, z), V3(dec.bx + nx, dec.by + ny, z)]), traceMat); l.renderOrder = 999; gTrace.add(l);
+    info('Décalage : ' + d.toFixed(3) + ' m'); wake(500); return;
+  }
   if (!traceActif() || !outilA) return;
   const p = tracePoint(e); if (!p) return;
   traceVider();
@@ -873,7 +945,7 @@ function traceBouge(e) {
   info(outil === 'dalle' ? 'Dalle : ' + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
   wake(800);
 }
-function traceFin(tout) { if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
+function traceFin(tout) { al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
 window.addEventListener('pointermove', traceBouge);
 let toolCoupe = false, coupeA = null;
 const bCoupe = document.getElementById('bCoupe');
@@ -1001,6 +1073,9 @@ window.addEventListener('pointerup', e => {
 function rebuildLocal() { const b = hiddenScene || lastScene; if (!b) return; hiddenScene = null; buildScene(Object.assign({}, b, { sel: selIds.slice() })); wake(400); }
 function navSeq(seq) {
   switch (seq) {
+    case 'mm': lancerOutil('miroir'); return true;
+    case 'al': lancerOutil('aligner'); return true;
+    case 'of': lancerOutil('decaler'); return true;
     case 'zr': zrDebut(); return true;
     case 'ze': case 'zf': case 'za': memoCam(); fit(); return true;
     case 'zo': zoomFacteur(2); return true;
@@ -1012,6 +1087,7 @@ function navSeq(seq) {
   }
   return false;
 }
+window.__ecran = (x, y, z) => { const r = dom.getBoundingClientRect(), v = new THREE.Vector3(x, y, z === undefined ? planM.z : z).project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
 window.__cam = () => ({ mode, orthoH: orthoH / (ortho.zoom || 1), x: mode === 'plan' ? ortho.position.x : persp.position.x, y: mode === 'plan' ? ortho.position.y : persp.position.y, picks: picks.length });
 
 // quart de tour appliqué tout de suite (mêmes règles que C# : autour du centre de la sélection) ; les familles attendent C#
@@ -1055,6 +1131,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
   if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === 'Tab') { e.preventDefault(); tabSuivant(e.shiftKey); return; }
   // raccourci Revit « MV » : Déplacer
   if (k === 'm') { lastM = performance.now(); }
   else if (k === 'v' && performance.now() - lastM < 1200 && selIds.length && !outil) {
@@ -1354,7 +1431,7 @@ function drawPlan2D() {
 }
 // export pour le PDF vectoriel : primitives + rectangle de monde visible
 // test sans souris réelle : événements synthétiques (sélection, déplacement à la souris, fenêtre, fantôme de pose)
-window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, sel: selIds.length, outil: String(outil), d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
+window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, b: [p.box.min.x, p.box.min.y, p.box.max.x, p.box.max.y], sel: selIds.length, outil: String(outil), d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
 window.__sim = id => {
   const log = window.__simLog = [];
   const res = {}, errs = [];
@@ -1720,7 +1797,9 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'annots': annots = m; drawAnn(); break;
       case 'outil': {
         famRot = 0; ghostParts = m.parts || null; ghostClear(); outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; setOutilChip(m);
-        if (outil === 'deplacer') {
+        if (outil === 'miroir' || outil === 'aligner' || outil === 'decaler') {
+          const k = outil; outil = ''; setOutilChip({}); dom.style.cursor = ''; lancerOutil(k);
+        } else if (outil === 'deplacer') {
           if (!selIds.length) { info('Sélectionne d\'abord un ou plusieurs objets, puis Déplacer.'); outil = ''; setOutilChip({}); dom.style.cursor = ''; }
           else { mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); info('Déplacer : clique le point de départ.'); }
         } else if (outil.startsWith('fam:')) info('Pose : ' + (m.nom || '') + ' — clique pour poser (autant de fois que voulu), Espace tourne, Échap ou clic droit termine.');

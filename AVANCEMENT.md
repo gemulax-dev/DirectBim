@@ -12,12 +12,13 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle) | 48 % |
 | Coupes et élévations | 35 % |
-| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement souris et clavier, sélection à la Revit) | 32 % |
+| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, Tab, sélection à la Revit) | 38 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | IFC | 0 % |
-| **Total** | **≈ 40 %** |
+| **Total** | **≈ 41 %** |
 
 ## Historique
+- 2026-12-06 (suite) : miroir (MM), aligner (AL), décalage (OF), Tab pour changer l'objet pointé.
 - 2026-12-06 : vitesse (correctif léger, journal en arrière-plan), sélection par cadre, rotation des objets importés, navigation Revit (ZR, ZE, ZO, ZS, ZP, HH, HI, HR, molette enfoncée).
 - 2026-12-05 : cotes et textes dans les plans ; planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.
