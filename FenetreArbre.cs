@@ -490,6 +490,7 @@ namespace DirectBim
         List<LigneListe> _lignes = new List<LigneListe>();
         bool _maj;
 
+        public string Resume { get { return _compte.Text + " | " + string.Join(" ; ", _lignes.Take(6).Select(l => string.Join(" / ", l.V))); } }
         public void SelectionnerLigne(int i) { if (i >= 0 && i < _lignes.Count) { _vue.SelectedIndex = i; _vue.ScrollIntoView(_lignes[i]); } }
 
         public FenetreListe(Projet projet, Item liste)
@@ -612,17 +613,33 @@ namespace DirectBim
                 tri = t0 == null ? "Nom" : t0.Split('|')[0];
             }
             objets = objets.OrderBy(o => Val(o, tri), StringComparer.CurrentCultureIgnoreCase);
-            _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
+            string regroupe = _liste.Valeur("Regrouper par", "");
+            bool groupe = regroupe.Length > 0;
+            if (groupe)
+            {
+                // nomenclature : une ligne par valeur de la colonne choisie, avec la quantité
+                _colonnes = _colonnes.Where(c => c != "Quantité").ToList();
+                if (!_colonnes.Contains(regroupe)) _colonnes.Insert(0, regroupe);
+                var cols = _colonnes.ToList();
+                _lignes = objets.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(g => new LigneListe
+                    {
+                        O = g.First(),
+                        V = cols.Select(c => { var vs = g.Select(o => Val(o, c)).Distinct().ToList(); return c == regroupe ? g.Key : vs.Count == 1 ? vs[0] : "*"; }).Concat(new[] { g.Count().ToString() }).ToArray()
+                    }).ToList();
+                _colonnes.Add("Quantité");
+            }
+            else _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
 
             _vue.Columns.Clear();
             for (int i = 0; i < _colonnes.Count; i++)
             {
                 string c = _colonnes[i];
-                bool modifiable = c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c));
+                bool modifiable = !groupe && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
                 _vue.Columns.Add(new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable });
             }
             _vue.ItemsSource = _lignes;
-            _compte.Text = _lignes.Count + " ligne(s)";
+            _compte.Text = groupe ? _lignes.Count + " groupe(s), " + _lignes.Sum(l => int.Parse(l.V[l.V.Length - 1])) + " objet(s)" : _lignes.Count + " ligne(s)";
             _maj = false;
         }
 

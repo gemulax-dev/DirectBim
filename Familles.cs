@@ -101,6 +101,11 @@ namespace DirectBim
                     Couleur = c.Length > 6 && c[6].Trim().Length > 0 ? c[6].Trim() : "#B8C0CC"
                 });
             }
+            // rotation par quarts de tour (Params["Rotation"] en degrés : 0, 90, 180, 270)
+            string rs; int q = 0;
+            if (o != null && o.Params.TryGetValue("Rotation", out rs)) q = (((int)Math.Round(P(rs) / 90.0)) % 4 + 4) % 4;
+            for (int k = 0; k < q; k++)
+                foreach (var p in res) { double nx = -p.Y, ny = p.X; p.X = nx; p.Y = ny; double t = p.LX; p.LX = p.LY; p.LY = t; }
             return res;
         }
 
@@ -159,11 +164,11 @@ namespace DirectBim
             m.IsOpen = true;
         }
 
-        void PlacerFamille(string id, double x, double y, double z)
+        void PlacerFamille(string id, double x, double y, double z, int rot = 0)
         {
             Item f = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Id == id); if (f == null) return;
             var o = new Objet { Type = "equipement", Nom = f.Nom, Bloc = f.Id, X = x, Y = y, Z = z, Dossier = _dossierSel, Couleur = "#B8C0CC" };
-            o.Params["Catégorie"] = f.Valeur("Catégorie"); o.Params["Famille"] = f.Nom;
+            o.Params["Catégorie"] = f.Valeur("Catégorie"); o.Params["Famille"] = f.Nom; o.Params["Rotation"] = rot.ToString();
             foreach (var kv in ParamsFamille(f, null)) o.Params[kv.Key] = kv.Value.ToString("0.###", Inv);
             string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : (_selItem != null && _selItem.Genre == "niveau" ? _selItem.Nom : "");
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;

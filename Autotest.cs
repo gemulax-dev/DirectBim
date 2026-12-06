@@ -160,7 +160,7 @@ namespace DirectBim
                         if (pl != null) { OuvrirPlanche(pl); note("planche ouverte : " + pl.Nom + " | " + pl.Valeur("Vues placées (id|x|y|largeur|hauteur en mm)")); } else note("aucune planche avec des vues");
                         phase = 22; depuis = DateTime.Now;
                     }
-                    else if (phase == 22 && sec > 40) { marque("11-planche"); note("PDF : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 23; depuis = DateTime.Now; }
+                    else if (phase == 22 && (sec > 40 || (sec > 12 && File.Exists(Path.Combine(sortie, "planche-test.pdf"))))) { marque("11-planche"); note("PDF : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 23; depuis = DateTime.Now; }
                     else if (phase == 23 && sec > 3)
                     {
                         foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();
@@ -208,7 +208,7 @@ namespace DirectBim
                     else if (phase == 41 && sec > 5) { marque("14-plan-2d"); phase = 42; depuis = DateTime.Now; }
                     else if (phase == 42 && sec > 2)
                     {
-                        CreerFamillesAuto(); foreach (Item fm in _projet.Items.Where(x => x.Genre == "famille").ToList()) PlacerFamille(fm.Id, cx0 + 2 + 1.2 * _projet.Items.Where(x => x.Genre == "famille").ToList().IndexOf(fm), cy0 + 1, -7.5);
+                        CreerFamillesAuto(); foreach (Item fm in _projet.Items.Where(x => x.Genre == "famille").ToList()) PlacerFamille(fm.Id, cx0 + 2 + 1.2 * _projet.Items.Where(x => x.Genre == "famille").ToList().IndexOf(fm), cy0 + 1, -7.5, _projet.Items.Where(x => x.Genre == "famille").ToList().IndexOf(fm) % 2 * 90);
                         Tracer("cote", cx0, cy0, cx0 + 8, cy0, 0); Tracer("cote", cx0 + 8, cy0, cx0 + 8, cy0 + 6, 0); Tracer("texte", cx0 + 1, cy0 + 3, 0, 0, 0, "Local technique");
                         note("annotations : " + _projet.Items.Count(x => x.Genre == "annotation") + " créées");
                         phase = 43; depuis = DateTime.Now;
@@ -225,8 +225,18 @@ namespace DirectBim
                         FenetrePlanche.DossierTest = sortie; OuvrirPlanche(pn); note("planche vecteur ouverte");
                         phase = 45; depuis = DateTime.Now;
                     }
-                    else if (phase == 45 && sec > 25) { marque("16-planche-vecteur"); note("PDF vecteur : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 46; depuis = DateTime.Now; }
-                    else if (phase == 46 && sec > 3) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); FenetrePlanche.DossierTest = null; note("FIN OK"); Fin(t); }
+                    else if (phase == 45 && (sec > 40 || (sec > 8 && File.Exists(Path.Combine(sortie, "planche-test.pdf")) && File.GetLastWriteTime(Path.Combine(sortie, "planche-test.pdf")) > depuis))) { marque("16-planche-vecteur"); note("PDF vecteur : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 46; depuis = DateTime.Now; }
+                    else if (phase == 46 && sec > 3)
+                    {
+                        foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();
+                        FenetrePlanche.DossierTest = null;
+                        var ln = new Item { Genre = "liste", Nom = "Nomenclature contrôle" };
+                        ln.Params["Source"] = "Tous"; ln.Params["Catégorie Revit"] = "Équipements électriques"; ln.Params["Colonnes"] = "Famille,Catégorie,L,H,P"; ln.Params["Regrouper par"] = "Famille";
+                        _projet.Items.Add(ln); _fl = new FenetreListe(_projet, ln) { Owner = this }; _fl.Show(); _fl.Activate(); note("nomenclature ouverte");
+                        phase = 47; depuis = DateTime.Now;
+                    }
+                    else if (phase == 47 && sec > 4) { note("nomenclature : " + _fl.Resume); marque("17-nomenclature"); phase = 48; depuis = DateTime.Now; }
+                    else if (phase == 48 && sec > 2) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); note("FIN OK"); Fin(t); }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

@@ -90,6 +90,7 @@ namespace DirectBim
                         new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
                         new Def("Contenu", "Filtre (clé=valeur)", ""),
                         new Def("Contenu", "Trier par", "Nom"),
+                        new Def("Contenu", "Regrouper par", ""),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "planche":

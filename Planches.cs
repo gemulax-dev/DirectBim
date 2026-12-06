@@ -369,12 +369,12 @@ namespace DirectBim
                 double sx = w / (x1 - x0), sy = h / (y1 - y0);
                 Func<System.Text.Json.JsonElement, double[]> pt = e => new[] { x + (e[0].GetDouble() - x0) * sx, y + (e[1].GetDouble() - y0) * sy };
                 pdf.ClipDebut(x, y, w, h);
-                foreach (var order in new[] { "bas", "sol", "mur" })
+                foreach (var order in new[] { "bas", "fam", "sol", "mur" })
                     foreach (var q in R.GetProperty("polys").EnumerateArray())
                     {
                         if (q.GetProperty("k").GetString() != order) continue;
                         var pts = q.GetProperty("pts").EnumerateArray().Select(pt).ToList();
-                        pdf.Polygone(pts, order == "mur" ? 0.09 : order == "sol" ? 1 : 0.91);
+                        pdf.Polygone(pts, order == "mur" ? 0.09 : order == "sol" ? 1 : order == "fam" ? 0.97 : 0.91);
                     }
                 foreach (var l in R.GetProperty("lines").EnumerateArray())
                 {
