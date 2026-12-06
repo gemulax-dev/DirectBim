@@ -77,7 +77,7 @@ namespace DirectBim
                                 break;
                             }
                         case "trace":
-                            Tracer(r.GetProperty("k").GetString(), r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble());
+                            Tracer(r.GetProperty("k").GetString(), r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble(), null, r.TryGetProperty("rot", out JsonElement rj) ? rj.GetInt32() : 0);
                             break;
                         case "tracerCoupe":
                             TracerCoupe(r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble());

@@ -194,6 +194,28 @@ namespace DirectBim
             Modifier("Déplacer", ids.Select(Trouver).Where(o => o != null), o => Translater(o, dx, dy, dz));
         }
 
+        /// <summary>Espace : quart de tour (sens trigonométrique) autour du centre de la sélection. Objets créés dans DirectBIM seulement.</summary>
+        void TournerSelection()
+        {
+            var tous = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            var objs = tous.Where(o => string.IsNullOrEmpty(o.Source)).ToList();
+            if (objs.Count == 0) { _etat.Text = tous.Count == 0 ? "Sélectionne un objet pour le tourner." : "Cet objet importé ne se tourne pas ; seuls les objets créés dans DirectBIM tournent."; return; }
+            double cx = objs.Average(o => o.EstCdc ? (o.X + o.X2) / 2 : o.X), cy = objs.Average(o => o.EstCdc ? (o.Y + o.Y2) / 2 : o.Y);
+            Modifier("Tourner", objs, o =>
+            {
+                Func<double, double, double[]> r = (x, y) => new[] { Math.Round(cx - (y - cy), 4), Math.Round(cy + (x - cx), 4) };
+                var p = r(o.X, o.Y); o.X = p[0]; o.Y = p[1];
+                if (o.EstCdc) { var q = r(o.X2, o.Y2); o.X2 = q[0]; o.Y2 = q[1]; return; }
+                if (FamilleDe(o) != null)
+                {
+                    string rs; double cur = 0; if (o.Params.TryGetValue("Rotation", out rs)) cur = P(rs);
+                    o.Params["Rotation"] = (((int)Math.Round(cur / 90.0) + 1) % 4 * 90).ToString();
+                    AppliquerFamille(o);
+                }
+                else { double t = o.LX; o.LX = o.LY; o.LY = t; }
+            });
+        }
+
         void SupprimerSelection()
         {
             var pas = new List<Pas>();
@@ -248,6 +270,7 @@ namespace DirectBim
         {
             string k = (touche ?? "").ToLowerInvariant();
             if (k == "delete") { Supprimer(_sel); return true; }
+            if (k == "espace") { TournerSelection(); return true; }
             if (!ctrl) return false;
             switch (k)
             {

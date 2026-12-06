@@ -77,3 +77,6 @@ Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe 
 
 ## Moteur de dessin 2D (page.html)
 `prims2d()` produit une seule liste de primitives (polygones murs/sols/dessous, traits à plume en mm papier, hachures en traits, textes) pour le plan. `drawPlan2D()` les dessine à l'écran (largeur = plume × dénominateur d'échelle) ; `window.__vecteur()` les exporte en JSON avec le rectangle de monde visible, et `FenetrePlanche.DessinerVecteur` (Planches.cs) les écrit en vectoriel dans le PDF par-dessus l'image. Limite : la géométrie importée reste en image.
+
+## Raccourcis de modélisation (hérités de Revit)
+Espace : quart de tour de la sélection (`TournerSelection`, FenetreEdition.cs) ou de la famille en cours de pose (`famRot` dans page.html). Flèches (plan) : déplacent la sélection ; le pas vaut ≈ 4 px d'écran arrondi à 1/2/5×10ⁿ (`pasPropre`, jamais sous 1 mm), Maj = ×10. Les objets importés (champ `Source`) ne tournent pas.

@@ -230,6 +230,15 @@ namespace DirectBim
                     {
                         foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();
                         FenetrePlanche.DossierTest = null;
+                        Objet fm = _projet.Objets.LastOrDefault(o => FamilleDe(o) != null);
+                        if (fm != null)
+                        {
+                            _selIds.Clear(); _selIds.Add(fm.Id);
+                            double lx0 = fm.LX, ly0 = fm.LY, xx0 = fm.X;
+                            Raccourci("espace", false, false);
+                            DeplacerSelection(new[] { fm.Id }, 0.05, 0, 0);
+                            note("espace + flèche : " + lx0 + "x" + ly0 + " -> " + fm.LX + "x" + fm.LY + ", déplacé de " + Math.Round(fm.X - xx0, 3) + " m, rotation " + fm.Params["Rotation"]);
+                        }
                         var ln = new Item { Genre = "liste", Nom = "Nomenclature contrôle" };
                         ln.Params["Source"] = "Tous"; ln.Params["Catégorie Revit"] = "Équipements électriques"; ln.Params["Colonnes"] = "Famille,Catégorie,L,H,P"; ln.Params["Regrouper par"] = "Famille";
                         _projet.Items.Add(ln); _fl = new FenetreListe(_projet, ln) { Owner = this }; _fl.Show(); _fl.Activate(); note("nomenclature ouverte");

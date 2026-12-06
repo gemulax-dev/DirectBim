@@ -664,7 +664,7 @@ function traceActif() { if (outil === 'cote' || outil === 'texte') return mode =
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
-  if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
+  if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z, rot: famRot }); return; }
   if (outil === 'texte') { post({ t: 'trace', k: 'texte', ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
   if (!outilA) { outilA = p; info(outil === 'dalle' ? 'Dalle : clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
@@ -726,6 +726,13 @@ dom.addEventListener('pointermove', e => {
 dom.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- clavier : vol dans la maquette et raccourcis
+let famRot = 0;
+// pas « propre » : 1, 2 ou 5 × 10^n, au moins 1 mm
+function pasPropre(v) {
+  v = Math.max(0.001, v);
+  const e = Math.pow(10, Math.floor(Math.log10(v))), m = v / e;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e;
+}
 const keys = new Set();
 let shift = false;
 const has = (...k) => k.some(x => keys.has(x));
@@ -737,6 +744,24 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Delete') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  // Espace : tourne l'objet sélectionné d'un quart de tour (ou l'objet de famille en cours de pose)
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (outil && outil.startsWith('fam:')) { famRot = (famRot + 90) % 360; info('Rotation à la pose : ' + famRot + '°'); }
+    else if (selIds.length) post({ t: 'touche', k: 'espace', ctrl: false, maj: false });
+    return;
+  }
+  // Flèches : déplacent la sélection dans le plan ; Maj = grand pas ; le pas suit le zoom (≈ 4 px, ×10 avec Maj)
+  if (mode === 'plan' && planM && !planM.sec && selIds.length && !outil && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    e.preventDefault();
+    const px = (cam.right - cam.left) / cam.zoom / Math.max(300, renderer.domElement.clientWidth);
+    const pas = pasPropre(px * 4) * (e.shiftKey ? 10 : 1);
+    const dx = k === 'arrowright' ? pas : k === 'arrowleft' ? -pas : 0, dy = k === 'arrowup' ? pas : k === 'arrowdown' ? -pas : 0;
+    post({ t: 'deplacer', ids: selIds.slice(), dx, dy, dz: 0 });
+    info('Déplacement : ' + (pas >= 1 ? pas.toFixed(2) + ' m' : (pas * 100 >= 1 ? (pas * 100).toFixed(pas * 100 >= 10 ? 0 : 1) + ' cm' : (pas * 1000).toFixed(0) + ' mm')));
+    return;
+  }
   if (e.key === 'Escape' && outil) { traceFin(!outilA); return; }
   if (e.key === 'Escape') { if (toolCoupe) { toolCoupe = false; coupeA = null; bCoupe.classList.remove('on'); info('Outil coupe annulé.'); return; } post({ t: 'clic', id: '', ctrl: false }); return; }
   if (['z', 'w', 's', 'q', 'd', 'a', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
