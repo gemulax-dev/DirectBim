@@ -13,6 +13,7 @@ planches + export PDF, coupes (tracées dans DirectBIM), modélisation, nomencla
 
 ## Règles de travail
 - **Autonomie** : sur DirectBIM, Claude travaille seul ; l'utilisateur observe. Corriger soi-même les incohérences, compiler, lancer l'autotest, faire les commits et pousser sans demander. Ne demander l'avis de l'utilisateur que pour un vrai choix de direction du logiciel ou une action irréversible (ex. réécrire l'historique, `push --force` sur `main`, supprimer des données de l'utilisateur).
+- **Comportement de Revit** : ne jamais le deviner. Pour toute commande « comme Revit » (Aligner, Miroir, Décaler…), s'appuyer d'abord sur l'aide officielle Autodesk (WebSearch) puis sur les enregistrements réels (`outils/revit-enregistreur`, essais listés dans `BESOINS.md`). Sans référence, le dire explicitement dans la réponse au lieu de présenter une supposition comme un fait.
 - Avant chaque tâche : se demander « est-ce que ça rapproche DirectBIM de remplacer Revit ? » Sinon, s'arrêter.
 - Se recadrer seul : ne jamais attendre que l'utilisateur ait à reprendre.
 - Détecter soi-même les erreurs : compiler (SDK dotnet, -p:EnableWindowsTargeting=true) et tester via la CI Windows (branche ci, résultats sur ci-resultats) avant toute livraison ; regarder les captures. Ne pas demander à l'utilisateur de tester ce qui peut être testé ici.

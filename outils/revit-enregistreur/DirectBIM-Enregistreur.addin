@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Enregistreur DirectBIM</Name>
+    <Assembly>C:\CHEMIN\VERS\DirectBimEnregistreur.dll</Assembly>
+    <AddInId>6f1d2b7e-3c4a-4d58-9a21-5b0e7c9d1a42</AddInId>
+    <FullClassName>DirectBim.Enregistreur.Application</FullClassName>
+    <VendorId>DBIM</VendorId>
+  </AddIn>
+</RevitAddIns>

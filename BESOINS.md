@@ -19,3 +19,6 @@ Captures d'une planche avec cartouche, d'une coupe, d'un plan complet annoté.
 
 ## Vocabulaire
 Tous les mots affichés par DirectBIM sont dans `Lexique.cs` : les renommer, c'est modifier ce seul fichier.
+
+## Comportement exact des commandes de Revit (essais enregistrés)
+DirectBIM ne doit jamais deviner ce que fait une commande de Revit. Les essais se font avec `outils/revit-enregistreur` (voir son LISEZMOI) : faces parallèles / non parallèles / extrémité de mur pour Aligner, puis Miroir, Décaler, Déplacer, Tourner, Copier. Chaque essai reçu devient un test de conformité.

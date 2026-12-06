@@ -117,3 +117,6 @@ Journal (`Emettre`), écriture de la présence (`EcrirePresence`) et lecture des
 
 ## Aligner sur les faces réelles
 AL travaille sur les faces de l'emprise orientée de l'objet (rectangle de surface minimale de sa géométrie réelle : `minRect`, `orienter`, `facesDe` dans page.html), donc aussi pour un objet incliné. Référence = face la plus proche du clic ; objet à aligner = sa face la plus proche qui peut devenir parallèle. Si les faces ne sont pas parallèles, l'objet tourne autour du milieu de sa face (`Objet.Rot`) puis se décale face contre face (`AlignerObjet` côté C#, message `aligner`). Une référence par alignement, Ctrl = alignements multiples. Test : `tools/test_interaction.py reel` (ligne « aligner (faces réelles) »).
+
+## Référence du comportement de Revit
+`outils/revit-enregistreur/` : add-in Revit (non compilé ici, pas de RevitAPI.dll) qui enregistre l'état avant/après de chaque modification (JSONL) + `analyser.py`. Il sert à fixer le comportement réel des commandes (Aligner, Miroir…) ; les essais deviennent des tests de conformité. Le csproj principal ne compile que les `*.cs` de la racine : ce dossier n'est pas compilé avec DirectBIM.
