@@ -595,6 +595,8 @@ function restaurerScene() {
   buildScene(Object.assign({}, full, { sel: keep }));
   gSel.position.set(0, 0, 0); clearGroup(gGhost);
 }
+// si C# ne répond pas (échec), on remet les objets d'origine après 4 s
+function garde() { const hs = hiddenScene; if (hs) setTimeout(() => { if (hiddenScene === hs) restaurerScene(); }, 4000); }
 let hoverId = '';
 function hoverSet(id) {
   if (id === hoverId) return;
@@ -755,7 +757,7 @@ window.addEventListener('pointerup', e => {
     const d = drag.d.clone();
     drag = null;
     ctl.enabled = true;
-    if (d.length() > 1e-6) { post({ t: 'deplacer', ids: selIds.slice(), dx: d.x, dy: d.y, dz: d.z }); hiddenScene = null; }
+    if (d.length() > 1e-6) { post({ t: 'deplacer', ids: selIds.slice(), dx: d.x, dy: d.y, dz: d.z }); garde(); }
     else { gSel.position.set(0, 0, 0); restaurerScene(); }
     downInfo = null;
   }
@@ -784,7 +786,7 @@ function traceClic(e) {
   if (outil === 'deplacer') {
     if (!mv.A) { mv.A = p; masquerSel(); info('Déplacer : clique le point d\'arrivée (Maj : contraint à un axe, Échap : annuler).'); return; }
     const d = moveDelta(e, p);
-    if (Math.hypot(d.dx, d.dy) > 1e-6) { post({ t: 'deplacer', ids: selIds.slice(), dx: d.dx, dy: d.dy, dz: 0 }); hiddenScene = null; }
+    if (Math.hypot(d.dx, d.dy) > 1e-6) { post({ t: 'deplacer', ids: selIds.slice(), dx: d.dx, dy: d.dy, dz: 0 }); garde(); }
     traceFin(true); return;
   }
   if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z, rot: famRot }); return; }
@@ -873,7 +875,14 @@ dom.addEventListener('pointerup', e => {
     if (toolCoupe && mode === 'plan' && !planM.sec) { coupeClic(e); downInfo = null; return; }
     if (traceActif()) { traceClic(e); downInfo = null; return; }
     const h = pick(e.clientX, e.clientY);
-    post({ t: 'clic', id: h ? h.id : '', ctrl: e.ctrlKey || e.metaKey, maj: e.shiftKey });
+    const hid = h ? h.id : '', add = e.ctrlKey || e.metaKey;
+    // retour immédiat (C# confirme ensuite) : la sélection ne doit jamais attendre l'application
+    if (!hid) { if (!add && !e.shiftKey) selIds = []; }
+    else if (e.shiftKey) selIds = selIds.filter(i => i !== hid);
+    else if (add) { if (!selIds.includes(hid)) selIds = selIds.concat([hid]); }
+    else selIds = [hid];
+    refreshSel(); wake(400);
+    post({ t: 'clic', id: hid, ctrl: add, maj: e.shiftKey });
   }
   if (rdown && e.button === 2) { if (Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) < 4 && outil) traceFin(!outilA); rdown = null; }
   downInfo = null;
@@ -897,7 +906,7 @@ dom.addEventListener('pointermove', e => {
 dom.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- clavier : vol dans la maquette et raccourcis
-let famRot = 0, lastM = 0;
+let famRot = 0, lastM = 0, arrowAcc = { x: 0, y: 0 }, arrowTimer = 0;
 // pas « propre » : 1, 2 ou 5 × 10^n, au moins 1 mm
 function pasPropre(v) {
   v = Math.max(0.001, v);
@@ -934,8 +943,12 @@ window.addEventListener('keydown', e => {
     const px = (cam.right - cam.left) / cam.zoom / Math.max(300, renderer.domElement.clientWidth);
     const pas = pasPropre(px * 4) * (e.shiftKey ? 10 : 1);
     const dx = k === 'arrowright' ? pas : k === 'arrowleft' ? -pas : 0, dy = k === 'arrowup' ? pas : k === 'arrowdown' ? -pas : 0;
-    post({ t: 'deplacer', ids: selIds.slice(), dx, dy, dz: 0 });
-    info('Déplacement : ' + (pas >= 1 ? pas.toFixed(2) + ' m' : (pas * 100 >= 1 ? (pas * 100).toFixed(pas * 100 >= 10 ? 0 : 1) + ' cm' : (pas * 1000).toFixed(0) + ' mm')));
+    // retour immédiat : le fantôme bouge tout de suite, l'ordre part une fois la rafale de touches finie
+    if (!hiddenScene) masquerSel();
+    arrowAcc.x += dx; arrowAcc.y += dy; gSel.position.set(arrowAcc.x, arrowAcc.y, 0); wake(600);
+    clearTimeout(arrowTimer);
+    arrowTimer = setTimeout(() => { const a = arrowAcc; arrowAcc = { x: 0, y: 0 }; post({ t: 'deplacer', ids: selIds.slice(), dx: a.x, dy: a.y, dz: 0 }); garde(); }, 160);
+    info('Déplacement : ' + arrowAcc.x.toFixed(3) + ' ; ' + arrowAcc.y.toFixed(3) + ' m');
     return;
   }
   if (e.key === 'Escape' && drag) { drag = null; pend = null; ctl.enabled = true; restaurerScene(); info('Déplacement annulé.'); return; }
@@ -1231,6 +1244,20 @@ window.__sim = id => {
   const vide = log.find(l => l.t === 'clic'); res.clicVide = vide ? '[' + vide.id + ']' : null;
   window.__simLog = null; window.removeEventListener('error', eh); res.errs = errs;
   post({ t: 'sim', d: JSON.stringify(res) });
+};
+// mesures de temps (ms) des opérations qui peuvent ralentir l'interaction
+window.__perf = () => {
+  const r = {}; const t = f => { const a = performance.now(); f(); return Math.round(performance.now() - a); };
+  const r0 = dom.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  r.pick = t(() => { for (let i = 0; i < 10; i++) pick(cx + i * 7, cy); }) / 10;
+  const id = (picks.find(p => pickable(p)) || {}).id;
+  if (id) { selIds = [id]; refreshSel(); }
+  r.refreshSel = t(() => refreshSel());
+  r.masquer = t(() => masquerSel());
+  r.restaurer = t(() => restaurerScene());
+  r.rebuild = t(() => buildScene(lastScene));
+  r.plan2d = t(() => drawPlan2D());
+  return JSON.stringify(r);
 };
 window.__simFantome = () => {
   const r = dom.getBoundingClientRect();
@@ -1536,7 +1563,15 @@ window.chrome.webview.addEventListener('message', async ev => {
   wake(4000);
   try {
     switch (m.t) {
-      case 'scene': buildScene(m); break;
+      case 'scene': hiddenScene = null; buildScene(m); break;
+      case 'patch': {
+        const base = hiddenScene || lastScene; hiddenScene = null;
+        if (!base) break;
+        const mp = new Map(m.objets.map(o => [o.id, o]));
+        buildScene(Object.assign({}, base, { objets: base.objets.map(o => mp.get(o.id) || o), sel: m.sel }));
+        gSel.position.set(0, 0, 0); clearGroup(gGhost);
+        break;
+      }
       case 'sel': selIds = m.ids || []; refreshSel(); break;
       case 'camera': setCamera(m); break;
       case 'cadrer': fit(); break;

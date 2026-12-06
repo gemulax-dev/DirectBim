@@ -117,7 +117,7 @@ namespace DirectBim
             }
 
             var scene = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
-            scene.Tick += (s, e) => { if (_sceneSale) EnvoyerScene(); };
+            scene.Tick += (s, e) => { if (_sceneSale) EnvoyerScene(); else if (_objetsSales.Count > 0) EnvoyerCorrectif(); };
             scene.Start();
             var anim = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
             anim.Tick += (s, e) => AnimerCurseurs();
@@ -208,7 +208,7 @@ namespace DirectBim
         /// <summary>Envoie aux autres l'état complet d'un objet (création, déplacement, modification).</summary>
         void Diffuser(Objet o)
         {
-            _sale = true;
+            _sale = true; _objetsSales.Add(o.Id);
             Point3D c = Centre(o);
             Emettre(new Evenement { Action = "objet", Id = o.Id, X = c.X, Y = c.Y, Z = c.Z, Valeur = JsonSerializer.Serialize(o) });
         }

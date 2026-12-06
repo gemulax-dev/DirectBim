@@ -34,6 +34,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000)
         send({"t": "scene", "objets": objs2 + objs, "liens": [], "sel": []}); pg.wait_for_timeout(2500)
         send({"t": "plan", "z": -7.52, "cut": 3.5, "depth": 4.5, "style": "cachee", "nom": "Plan reel"}); pg.wait_for_timeout(3000)
+        print('scène :', pg.evaluate("document.getElementById('info').textContent"))
+        print('perf :', pg.evaluate("window.__perf ? window.__perf() : 'pas de __perf'"))
         pg.evaluate("window.__sim('')"); pg.wait_for_timeout(1500)
     else:
         send({"t": "scene", "objets": objs, "liens": [], "sel": []}); pg.wait_for_timeout(1500)
@@ -53,6 +55,10 @@ with sync_playwright() as p:
         pg.mouse.click(790, 400); pg.wait_for_timeout(300)
         print('deplacer :', [m for m in pg.evaluate("window.__log") if m.get('t') == 'deplacer'])
         print('pastille :', pg.evaluate("document.getElementById('outilChip').style.display"))
+    if not REEL:   # correctif léger : seul l'objet déplacé est renvoyé
+        a2 = dict(objs[0]); a2['x'] = 3.0; a2['cx'] = 3.0; a2['ax'] = 3.0
+        send({"t": "patch", "objets": [a2], "sel": ["a"]}); pg.wait_for_timeout(600)
+        print('correctif :', pg.evaluate("document.getElementById('info').textContent"))
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

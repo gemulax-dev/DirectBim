@@ -124,11 +124,12 @@ namespace DirectBim
             }
         }
 
-        void FinModification()
+        /// <summary>legere : seule la géométrie a changé (déplacer, tourner) : pas de reconstruction de l'arbre ni de la scène entière, un simple correctif des objets touchés.</summary>
+        void FinModification(bool legere = false)
         {
             _selIds.RemoveAll(id => Trouver(id) == null);
-            _sceneSale = true; _sale = true;
-            RemplirArbre();
+            _sale = true;
+            if (!legere) { _sceneSale = true; RemplirArbre(); }
             ApresSelection();
             MajBoutonsHistorique();
         }
@@ -174,7 +175,7 @@ namespace DirectBim
 
         // ---------- actions sur la sélection
         /// <summary>Modifie des objets de façon annulable. 'changer' reçoit chaque objet à modifier.</summary>
-        void Modifier(string nom, IEnumerable<Objet> objets, Action<Objet> changer)
+        void Modifier(string nom, IEnumerable<Objet> objets, Action<Objet> changer, bool legere = false)
         {
             var pas = new List<Pas>();
             foreach (Objet o in objets.ToList())
@@ -186,12 +187,12 @@ namespace DirectBim
                 Diffuser(o);
             }
             Historiser(nom, pas);
-            FinModification();
+            FinModification(legere);
         }
 
         void DeplacerSelection(IEnumerable<string> ids, double dx, double dy, double dz)
         {
-            Modifier("Déplacer", ids.Select(Trouver).Where(o => o != null), o => Translater(o, dx, dy, dz));
+            Modifier("Déplacer", ids.Select(Trouver).Where(o => o != null), o => Translater(o, dx, dy, dz), true);
         }
 
         /// <summary>Espace : quart de tour (sens trigonométrique) autour du centre de la sélection. Objets créés dans DirectBIM seulement.</summary>
@@ -213,7 +214,7 @@ namespace DirectBim
                     AppliquerFamille(o);
                 }
                 else { double t = o.LX; o.LX = o.LY; o.LY = t; }
-            });
+            }, true);
         }
 
         void SupprimerSelection()

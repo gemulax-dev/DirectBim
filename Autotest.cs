@@ -266,7 +266,23 @@ namespace DirectBim
                     }
                     else if (phase == 51 && sec > 2) { _web.CoreWebView2.ExecuteScriptAsync("window.__simFantome()"); phase = 52; depuis = DateTime.Now; }
                     else if (phase == 52 && sec > 3) { marque("19-pose-fantome"); Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 53; depuis = DateTime.Now; }
-                    else if (phase == 53 && sec > 1) { phase = 44; depuis = DateTime.Now; }
+                    else if (phase == 53 && sec > 1) { phase = 57; depuis = DateTime.Now; }
+                    else if (phase == 57 && sec > 1)
+                    {
+                        Objet f2 = _projet.Objets.FirstOrDefault(o => o.Id == _testCible);
+                        if (f2 != null)
+                        {
+                            var sw = System.Diagnostics.Stopwatch.StartNew(); long t1, t2, t3, t4, t5, t6;
+                            _selIds.Clear(); _selIds.Add(f2.Id); ApresSelection(); t1 = sw.ElapsedMilliseconds; sw.Restart();
+                            DeplacerSelection(new[] { f2.Id }, 0.01, 0, 0); t2 = sw.ElapsedMilliseconds; sw.Restart();
+                            RemplirArbre(); t3 = sw.ElapsedMilliseconds; sw.Restart();
+                            EnvoyerScene(); t4 = sw.ElapsedMilliseconds; sw.Restart();
+                            EnvoyerCorrectif(); t5 = sw.ElapsedMilliseconds; sw.Restart();
+                            string js = System.Text.Json.JsonSerializer.Serialize(_projet.Objets.Select(Brut).ToList()); t6 = sw.ElapsedMilliseconds;
+                            note("temps (ms) : sélection " + t1 + " ; déplacer (léger) " + t2 + " ; arbre " + t3 + " ; scène entière " + t4 + " ; correctif " + t5 + " ; JSON " + t6 + " (" + js.Length / 1024 + " ko)");
+                        }
+                        phase = 44; depuis = DateTime.Now;
+                    }
                 }
                 catch (Exception ex) { note("EXCEPTION : " + ex); Fin(t); }
             };

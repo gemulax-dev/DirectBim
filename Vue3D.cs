@@ -18,6 +18,7 @@ namespace DirectBim
         readonly WebView2 _web = new WebView2();
         readonly List<string> _attente = new List<string>();
         bool _pret, _sceneSale;
+        readonly HashSet<string> _objetsSales = new HashSet<string>();
         double _fov = 60;
         string _geoCle = "", _dernierCurs = "";
         readonly Dictionary<string, Tuple<long, Projet>> _cacheLiens = new Dictionary<string, Tuple<long, Projet>>();
@@ -154,9 +155,20 @@ namespace DirectBim
         }
 
         /// <summary>Envoie la scène complète (objets, liens, sélection). Appelé avec un petit délai après chaque changement.</summary>
+        /// <summary>Envoie seulement les objets modifiés (déplacement, rotation) : la page remplace ces objets et se redessine.</summary>
+        void EnvoyerCorrectif()
+        {
+            var ids = _objetsSales.ToList(); _objetsSales.Clear();
+            if (!_pret || ids.Count == 0) return;
+            Func<Objet, bool> visible = FiltreVisibilite();
+            var objs = ids.Select(Trouver).Where(o => o != null).ToList();
+            if (objs.Any(o => Parasite(o) || !visible(o))) { _sceneSale = true; return; }
+            Envoyer(JsonSerializer.Serialize(new { t = "patch", objets = objs.Select(Brut).ToList(), sel = _selIds.ToList() }));
+        }
+
         void EnvoyerScene()
         {
-            _sceneSale = false;
+            _sceneSale = false; _objetsSales.Clear();
             if (!_pret) return;
             var liens = new List<object>();
             foreach (Item l in _projet.Items.Where(x => x.Genre == "lien" && x.Valeur("Visible", "Oui") == "Oui"))
