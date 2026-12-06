@@ -927,6 +927,24 @@ function deplacerLocal(ids, dx, dy, dz) {
   buildScene(Object.assign({}, base, { sel: ids.slice(), objets: base.objets.map(o => !S.has(o.id) ? o : Object.assign({}, o, { x: o.x + dx, y: o.y + dy, z: o.z + dz, x2: o.x2 + dx, y2: o.y2 + dy, z2: o.z2 + dz, cx: o.cx + dx, cy: o.cy + dy, cz: o.cz + dz })) }));
   gSel.position.set(0, 0, 0); clearGroup(gGhost); wake(400);
 }
+// quart de tour appliqué tout de suite (mêmes règles que C# : autour du centre de la sélection) ; les familles attendent C#
+function tournerLocal() {
+  const base = hiddenScene || lastScene; if (!base || !selIds.length) return false;
+  const S = new Set(selIds), os = base.objets.filter(o => S.has(o.id));
+  if (!os.length || os.some(o => o.parts && o.parts.length)) return false;
+  const mx = o => o.c ? (o.x + o.x2) / 2 : o.x, my = o => o.c ? (o.y + o.y2) / 2 : o.y;
+  const cx = os.reduce((a, o) => a + mx(o), 0) / os.length, cy = os.reduce((a, o) => a + my(o), 0) / os.length;
+  const r = (x, y) => [cx - (y - cy), cy + (x - cx)];
+  hiddenScene = null;
+  buildScene(Object.assign({}, base, { sel: selIds.slice(), objets: base.objets.map(o => {
+    if (!S.has(o.id)) return o;
+    const n = Object.assign({}, o), p = r(o.x, o.y); n.x = p[0]; n.y = p[1];
+    if (o.c) { const q = r(o.x2, o.y2); n.x2 = q[0]; n.y2 = q[1]; n.cx = (n.x + n.x2) / 2; n.cy = (n.y + n.y2) / 2; n.rot = ((o.rot || 0) + 90) % 360; }
+    else { n.lx = o.ly; n.ly = o.lx; n.rot = ((o.rot || 0) + 90) % 360; n.cx = n.x; n.cy = n.y; }
+    return n;
+  }) }));
+  wake(400); return true;
+}
 let lastKey = '', lastK = 0, famRot = 0, lastM = 0, arrowAcc = { x: 0, y: 0 }, arrowTimer = 0;
 // pas « propre » : 1, 2 ou 5 × 10^n, au moins 1 mm
 function pasPropre(v) {
@@ -959,7 +977,7 @@ window.addEventListener('keydown', e => {
   if (selIds.length && !outil && performance.now() - lastK < 1200) {
     const seq = lastKey + k; lastK = 0;
     if (seq === 'co') { post({ t: 'touche', k: 'd', ctrl: true, maj: false }); return; }
-    if (seq === 'ro') { post({ t: 'touche', k: 'espace', ctrl: false, maj: false }); return; }
+    if (seq === 'ro') { tournerLocal(); post({ t: 'touche', k: 'espace', ctrl: false, maj: false }); return; }
     if (seq === 'de') { post({ t: 'touche', k: 'delete', ctrl: false, maj: false }); return; }
   }
   if (k.length === 1) { lastKey = k; lastK = performance.now(); }
@@ -967,7 +985,7 @@ window.addEventListener('keydown', e => {
   if (e.key === ' ') {
     e.preventDefault();
     if (outil && outil.startsWith('fam:')) { famRot = (famRot + 90) % 360; info('Rotation à la pose : ' + famRot + '°'); }
-    else if (selIds.length) post({ t: 'touche', k: 'espace', ctrl: false, maj: false });
+    else if (selIds.length) { tournerLocal(); post({ t: 'touche', k: 'espace', ctrl: false, maj: false }); }
     return;
   }
   // Flèches : déplacent la sélection dans le plan ; Maj = grand pas ; le pas suit le zoom (≈ 4 px, ×10 avec Maj)
@@ -1247,7 +1265,7 @@ function drawPlan2D() {
 }
 // export pour le PDF vectoriel : primitives + rectangle de monde visible
 // test sans souris réelle : événements synthétiques (sélection, déplacement à la souris, fenêtre, fantôme de pose)
-window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
+window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, sel: selIds.length, outil: String(outil), d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
 window.__sim = id => {
   const log = window.__simLog = [];
   const res = {}, errs = [];

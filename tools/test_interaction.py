@@ -42,6 +42,9 @@ with sync_playwright() as p:
         o = dict(next(q for q in objs2 if q['id'] == pid)); o['rot'] = 90
         send({"t": "patch", "objets": [o], "sel": [pid]}); pg.wait_for_timeout(1500)
         ap = pg.evaluate("window.__emprise('%s')" % pid)['d']
+        pg.mouse.move(400, 300); pg.evaluate('window.__log.length=0'); pg.keyboard.press('Space'); print('msgs', pg.evaluate('JSON.stringify(window.__log.map(m=>m.t))')); pg.wait_for_timeout(500)
+        loc = pg.evaluate("window.__emprise('%s')" % pid)['d']
+        print('dbg', pg.evaluate("window.__emprise('%s')" % pid), 'rotation locale (Espace) :', loc, 'OK' if abs(loc[0]-av[0]) < 1e-3 else 'ECHEC')
         print('rotation importé : avant', av, 'après', ap, 'OK' if abs(av[0]-ap[1]) < 1e-3 and abs(av[1]-ap[0]) < 1e-3 else 'ECHEC')
     else:
         send({"t": "scene", "objets": objs, "liens": [], "sel": []}); pg.wait_for_timeout(1500)

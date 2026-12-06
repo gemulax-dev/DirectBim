@@ -207,7 +207,7 @@ namespace DirectBim
             {
                 Func<double, double, double[]> r = (x, y) => new[] { Math.Round(cx - (y - cy), 4), Math.Round(cy + (x - cx), 4) };
                 var p = r(o.X, o.Y); o.X = p[0]; o.Y = p[1];
-                if (o.EstCdc) { var q = r(o.X2, o.Y2); o.X2 = q[0]; o.Y2 = q[1]; return; }
+                if (o.EstCdc) { var q = r(o.X2, o.Y2); o.X2 = q[0]; o.Y2 = q[1]; o.Rot = (o.Rot + 90) % 360; return; }
                 if (FamilleDe(o) != null)
                 {
                     string rs; double cur = 0; if (o.Params.TryGetValue("Rotation", out rs)) cur = P(rs);
