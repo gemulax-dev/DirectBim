@@ -130,6 +130,7 @@ namespace DirectBim
             _selIds.RemoveAll(id => Trouver(id) == null);
             _sale = true;
             if (!legere) { _sceneSale = true; RemplirArbre(); }
+            else EnvoyerCorrectif();   // tout de suite, sans attendre le minuteur
             ApresSelection();
             MajBoutonsHistorique();
         }

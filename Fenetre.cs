@@ -131,7 +131,7 @@ namespace DirectBim
             var sauvegarde = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             sauvegarde.Tick += (s, e) => { if (_sale && _moi.EnLigne && _fichier.Length > 0) { try { _projet.Enregistrer(_fichier); _sale = false; } catch { } } };
             sauvegarde.Start();
-            Closed += (s, e) => { try { File.Delete(Path.Combine(_dossierPresence, _moi.Id + ".json")); } catch { } };
+            Closed += (s, e) => { ViderEvenementsMaintenant(); try { File.Delete(Path.Combine(_dossierPresence, _moi.Id + ".json")); } catch { } };
             ChargerExtensions();
             DebutEvenements();
             BoucleEvenements();
@@ -311,12 +311,37 @@ namespace DirectBim
             catch { }
         }
 
+        readonly Queue<Tuple<string, string>> _fileEvt = new Queue<Tuple<string, string>>();
+        bool _ecritureEnCours;
+
+        void VideFileEvenements()
+        {
+            while (true)
+            {
+                var lot = new List<Tuple<string, string>>();
+                lock (_fileEvt) { if (_fileEvt.Count == 0) { _ecritureEnCours = false; return; } while (_fileEvt.Count > 0) lot.Add(_fileEvt.Dequeue()); }
+                foreach (var g in lot.GroupBy(x => x.Item1))
+                    try { File.AppendAllText(g.Key, string.Concat(g.Select(x => x.Item2)), new UTF8Encoding(false)); } catch { }
+            }
+        }
+
+        /// <summary>À la fermeture : écrit ce qui reste en attente.</summary>
+        void ViderEvenementsMaintenant()
+        {
+            List<Tuple<string, string>> lot;
+            lock (_fileEvt) { lot = _fileEvt.ToList(); _fileEvt.Clear(); }
+            foreach (var g in lot.GroupBy(x => x.Item1))
+                try { File.AppendAllText(g.Key, string.Concat(g.Select(x => x.Item2)), new UTF8Encoding(false)); } catch { }
+        }
+
         void Emettre(Evenement ev)
         {
             try
             {
                 ev.Source = _moi.Id; ev.Qui = _moi.Pseudo; ev.Icone = _moi.Icone; ev.Couleur = _moi.Couleur; ev.T = DateTime.UtcNow.Ticks;
-                File.AppendAllText(_fichierEvt, JsonSerializer.Serialize(ev) + "\n", new UTF8Encoding(false));
+                // écriture hors du fil de l'interface (le disque et l'antivirus ne doivent jamais ralentir un geste)
+                lock (_fileEvt) { _fileEvt.Enqueue(Tuple.Create(_fichierEvt, JsonSerializer.Serialize(ev) + "\n")); if (_ecritureEnCours) return; _ecritureEnCours = true; }
+                System.Threading.Tasks.Task.Run(() => VideFileEvenements());
             }
             catch { }
         }

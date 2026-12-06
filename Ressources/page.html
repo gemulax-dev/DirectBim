@@ -771,7 +771,7 @@ window.addEventListener('pointerup', e => {
     const d = drag.d.clone();
     drag = null;
     ctl.enabled = true;
-    if (d.length() > 1e-6) { post({ t: 'deplacer', ids: selIds.slice(), dx: d.x, dy: d.y, dz: d.z }); garde(); }
+    if (d.length() > 1e-6) { deplacerLocal(selIds, d.x, d.y, d.z); post({ t: 'deplacer', ids: selIds.slice(), dx: d.x, dy: d.y, dz: d.z }); }
     else { gSel.position.set(0, 0, 0); restaurerScene(); }
     downInfo = null;
   }
@@ -800,7 +800,7 @@ function traceClic(e) {
   if (outil === 'deplacer') {
     if (!mv.A) { mv.A = p; masquerSel(); info('Déplacer : clique le point d\'arrivée (Maj : contraint à un axe, Échap : annuler).'); return; }
     const d = moveDelta(e, p);
-    if (Math.hypot(d.dx, d.dy) > 1e-6) { post({ t: 'deplacer', ids: selIds.slice(), dx: d.dx, dy: d.dy, dz: 0 }); garde(); }
+    if (Math.hypot(d.dx, d.dy) > 1e-6) { deplacerLocal(selIds, d.dx, d.dy, 0); post({ t: 'deplacer', ids: selIds.slice(), dx: d.dx, dy: d.dy, dz: 0 }); }
     traceFin(true); return;
   }
   if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z, rot: famRot }); return; }
@@ -920,6 +920,13 @@ dom.addEventListener('pointermove', e => {
 dom.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- clavier : vol dans la maquette et raccourcis
+// déplacement appliqué tout de suite dans la page (C# confirme avec le même résultat, sans que l'objet disparaisse entre-temps)
+function deplacerLocal(ids, dx, dy, dz) {
+  const base = hiddenScene || lastScene; if (!base) return;
+  const S = new Set(ids); hiddenScene = null;
+  buildScene(Object.assign({}, base, { sel: ids.slice(), objets: base.objets.map(o => !S.has(o.id) ? o : Object.assign({}, o, { x: o.x + dx, y: o.y + dy, z: o.z + dz, x2: o.x2 + dx, y2: o.y2 + dy, z2: o.z2 + dz, cx: o.cx + dx, cy: o.cy + dy, cz: o.cz + dz })) }));
+  gSel.position.set(0, 0, 0); clearGroup(gGhost); wake(400);
+}
 let lastKey = '', lastK = 0, famRot = 0, lastM = 0, arrowAcc = { x: 0, y: 0 }, arrowTimer = 0;
 // pas « propre » : 1, 2 ou 5 × 10^n, au moins 1 mm
 function pasPropre(v) {
@@ -973,7 +980,7 @@ window.addEventListener('keydown', e => {
     if (!hiddenScene) masquerSel();
     arrowAcc.x += dx; arrowAcc.y += dy; gSel.position.set(arrowAcc.x, arrowAcc.y, 0); wake(600);
     clearTimeout(arrowTimer);
-    arrowTimer = setTimeout(() => { const a = arrowAcc; arrowAcc = { x: 0, y: 0 }; post({ t: 'deplacer', ids: selIds.slice(), dx: a.x, dy: a.y, dz: 0 }); garde(); }, 160);
+    arrowTimer = setTimeout(() => { const a = arrowAcc; arrowAcc = { x: 0, y: 0 }; deplacerLocal(selIds, a.x, a.y, 0); post({ t: 'deplacer', ids: selIds.slice(), dx: a.x, dy: a.y, dz: 0 }); }, 160);
     info('Déplacement : ' + arrowAcc.x.toFixed(3) + ' ; ' + arrowAcc.y.toFixed(3) + ' m');
     return;
   }

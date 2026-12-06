@@ -96,3 +96,6 @@ Déplacement : l'original est masqué pendant le mouvement (`masquerSel` reconst
 
 ## Rotation des objets importés
 `Objet.Rot` (degrés, autour de la verticale) : Espace tourne aussi la géométrie réelle importée. Placement dans la page : translation(centre actuel) · rotationZ(Rot) · translation(−ancre). Test : `python3 tools/test_interaction.py reel` (ligne « rotation importé »).
+
+## Écriture du journal et gestes instantanés
+`Emettre` met l'événement dans une file écrite par un fil d'arrière-plan (un seul `AppendAllText` par lot, vidé à la fermeture) : le disque ne bloque plus l'interface. Déplacer : la page applique le déplacement tout de suite (`deplacerLocal`), C# confirme par un `patch` envoyé immédiatement (`FinModification(legere)`).
