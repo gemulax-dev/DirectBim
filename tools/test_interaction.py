@@ -42,6 +42,17 @@ with sync_playwright() as p:
     sims = [m for m in pg.evaluate("window.__log") if m.get('t') == 'sim']
     for m in sims: print(m['d'])
     print(pg.evaluate("JSON.stringify({px: pxWorld(), step: snapStep(), zoom: cam.zoom, w: dom.clientWidth})") if False else '')
+    if not REEL:   # outil Déplacer (comme MV de Revit) avec la vraie souris : 2 clics, l'original disparaît pendant le mouvement
+        pg.evaluate("window.__log.length = 0")
+        send({"t": "scene", "objets": objs, "liens": [], "sel": ["a"]}); pg.wait_for_timeout(800)
+        send({"t": "outil", "k": "deplacer", "z": -7.5}); pg.wait_for_timeout(300)
+        pg.mouse.click(650, 440); pg.wait_for_timeout(200)
+        pg.mouse.move(700, 420); pg.mouse.move(790, 400); pg.wait_for_timeout(500)
+        pg.screenshot(path='/tmp/t3/deplacer_en_cours.png')
+        print('pendant :', pg.evaluate("document.getElementById('info').textContent"))
+        pg.mouse.click(790, 400); pg.wait_for_timeout(300)
+        print('deplacer :', [m for m in pg.evaluate("window.__log") if m.get('t') == 'deplacer'])
+        print('pastille :', pg.evaluate("document.getElementById('outilChip').style.display"))
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

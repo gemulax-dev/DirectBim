@@ -16,7 +16,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | IFC | 0 % |
-| **Total** | **≈ 38 %** |
+| **Total** | **≈ 39 %** |
 
 ## Historique
 - 2026-12-05 : cotes et textes dans les plans ; planches + PDF, coupes natives, murs/dalles, plan 2D (poché, hachures), recherche, lentilles, commentaires, historique.

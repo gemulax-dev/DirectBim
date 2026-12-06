@@ -27,6 +27,7 @@ namespace DirectBim
                 contenu.Children.Add(new TextBlock { Text = icone, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, FontFamily = new FontFamily("Segoe UI Emoji, Segoe UI") });
                 contenu.Children.Add(new TextBlock { Text = texte, FontSize = 10.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center });
                 var b = new Button { Content = contenu, Margin = new Thickness(1), Padding = new Thickness(2, 3, 2, 3), Background = Brushes.Transparent, BorderThickness = new Thickness(0), ToolTip = texte };
+                b.Focusable = false;   // l'espace/entrée du clavier vont à la vue, pas au dernier bouton cliqué
                 b.Click += (s, e) => action();
                 return b;
             };
@@ -53,7 +54,7 @@ namespace DirectBim
             var accueil = onglet("Accueil", new[]
             {
                 groupe("Fichier", new UIElement[] { gros("📄", "Nouveau", Nouveau), gros("📂", "Ouvrir", Ouvrir), gros("💾", "Enregistrer", Enregistrer) }),
-                groupe("Modifier", new UIElement[] { _btnAnnuler, _btnRefaire, gros("📋", "Copier", Copier), gros("📌", "Coller", Coller), gros("⧉", "Dupliquer", Dupliquer), gros("🗑", "Supprimer", () => Supprimer(_sel)) }),
+                groupe("Modifier", new UIElement[] { _btnAnnuler, _btnRefaire, gros("📋", "Copier", Copier), gros("📌", "Coller", Coller), gros("⧉", "Dupliquer", Dupliquer), gros("✥", "Déplacer", () => ChoisirOutil("deplacer")), gros("↻", "Tourner", TournerSelection), gros("🗑", "Supprimer", () => Supprimer(_sel)) }),
                 groupe("Équipe", new UIElement[] { gros("🔎", "Rechercher", () => OuvrirRecherche()), gros("💬", "Commenter", () => NouveauCommentaire()), gros("🕘", "Historique", OuvrirHistorique) }),
                 groupe("Créer", new UIElement[] { gros("▮", "Mur", () => ChoisirOutil("mur")), gros("▭", "Dalle", () => ChoisirOutil("dalle")), gros("🧩", "Famille", MenuFamilles), gros("▪", "Équipement", () => Ajouter("equipement")), gros("▬", "CDC", () => Ajouter("cdc")), gros("〰", "Tracer CDC", () => ChoisirOutil("cdc")), gros("📁", "Dossier", AjouterDossier) }),
                 groupe("Vue", new UIElement[] { gros("⌂", "Cadrer", Cadrer) })

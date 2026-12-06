@@ -120,6 +120,7 @@ namespace DirectBim
 
         void ChoisirOutil(string k)
         {
+            try { _web.Focus(); } catch { }
             if (k.StartsWith("fam:"))
             {
                 Item fam = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Id == k.Substring(4));
@@ -132,7 +133,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         void EnvoyerAnnots()
