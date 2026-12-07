@@ -89,3 +89,5 @@ Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas véri
 **IFC** : Fichier → Exporter IFC.
 
 **Chemins de câbles** : « Section CDC » (ruban, Créer) fixe la largeur x hauteur (mm) et l'altitude du centre pour les prochains tracés (Tracer CDC). Les valeurs restent modifiables ensuite dans les propriétés ; la famille « Chemin de câbles à échelle » et les paramètres Largeur/Hauteur/Altitude servent aux nomenclatures. **Filtrer** (ruban, Modifier) ne garde dans la sélection qu'une catégorie.
+
+**Exporter planches** (ruban, Fichier) écrit un PDF par planche du projet dans le dossier choisi.

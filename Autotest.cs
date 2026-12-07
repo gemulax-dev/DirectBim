@@ -13,6 +13,7 @@ namespace DirectBim
         internal Action<string> NoteTest;
         FenetreListe _fl; string _testCible = ""; double cx0, cy0;
 
+        System.Threading.Tasks.Task<int> _tExp;
         public void Autotest(string dbim, string sortie, int saut = 0)
         {
             Directory.CreateDirectory(sortie);
@@ -248,7 +249,13 @@ namespace DirectBim
                         phase = 47; depuis = DateTime.Now;
                     }
                     else if (phase == 47 && sec > 4) { note("nomenclature : " + _fl.Resume); marque("17-nomenclature"); phase = 48; depuis = DateTime.Now; }
-                    else if (phase == 48 && sec > 2) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); note("FIN OK"); Fin(t); }
+                    else if (phase == 48 && sec > 2) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); FenetrePlanche.DossierTest = null; var dp = Path.Combine(sortie, "planches"); _tExp = ExporterToutesPlanches(dp); phase = 58; depuis = DateTime.Now; }
+                    else if (phase == 58 && (_tExp.IsCompleted || sec > 120))
+                    {
+                        var dp = Path.Combine(sortie, "planches"); var fs = Directory.Exists(dp) ? Directory.GetFiles(dp, "*.pdf") : new string[0];
+                        note("export de toutes les planches : " + (_tExp.IsCompleted ? _tExp.Result : -1) + " fichier(s) (planches du projet : " + _projet.Items.Count(i => i.Genre == "planche") + "), tailles " + string.Join("/", fs.Select(f => new FileInfo(f).Length)));
+                        note("FIN OK"); Fin(t);
+                    }
                     else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }
                     else if (phase == 56 && sec > 2)
                     {

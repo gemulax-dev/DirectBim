@@ -274,6 +274,36 @@ namespace DirectBim
             return t.ToArray();
         }
 
+        /// <summary>Exporte toutes les planches du projet en PDF dans un dossier (un fichier par planche, nommé d'après la planche) ; rend le nombre de fichiers écrits.</summary>
+        internal async Task<int> ExporterToutesPlanches(string dossier)
+        {
+            int n = 0; Directory.CreateDirectory(dossier);
+            var vus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Item p in _projet.Items.Where(i => i.Genre == "planche").ToList())
+            {
+                try
+                {
+                    string nom = string.Concat(p.Nom.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim();
+                    if (nom.Length == 0) nom = "planche"; string base_ = nom; int k = 2; while (!vus.Add(nom)) nom = base_ + " (" + (k++) + ")";
+                    string chemin = System.IO.Path.Combine(dossier, nom + ".pdf");
+                    if (File.Exists(chemin)) File.Delete(chemin);
+                    var w = new FenetrePlanche(this, p); await w.Actualiser(); w.ExporterPour(chemin); w.Close();
+                    if (File.Exists(chemin)) n++;
+                }
+                catch (Exception ex) { _etat.Text = "Export de « " + p.Nom + " » impossible : " + ex.Message; }
+            }
+            return n;
+        }
+
+        async void ExporterPlanches()
+        {
+            if (!_projet.Items.Any(i => i.Genre == "planche")) { _etat.Text = "Aucune planche à exporter."; return; }
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'export des planches (PDF)" }; if (d.ShowDialog() != true) return;
+            _etat.Text = "Export des planches en cours…";
+            int n = await ExporterToutesPlanches(d.FolderName);
+            _etat.Text = n + " planche(s) exportée(s) dans " + d.FolderName;
+        }
+
         // Section et altitude des prochains chemins de câbles (équivalent de la barre d'options de Revit : largeur, hauteur, altitude).
         double _cdcL = 0.3, _cdcH = 0.06, _cdcAlt = 2.5;
 
