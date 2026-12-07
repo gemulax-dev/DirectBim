@@ -46,6 +46,7 @@ namespace DirectBim
             if (c == "Murs") return "IFCWALL";
             if (c == "Sols") return "IFCSLAB";
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
+            if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
             if (c == "Conduits") return "IFCDUCTSEGMENT";
             if (c == "Appareils d'éclairage") return "IFCLIGHTFIXTURE";
             if (c == "Équipements électriques") return "IFCELECTRICDISTRIBUTIONBOARD";
@@ -119,8 +120,18 @@ namespace DirectBim
                     if (propsS.Count > 0) { int psS = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", propsS.Select(ref_)) + "))"); rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(psS) + ")"); }
                     continue;
                 }
-                double ox, oy, oz, lx, ly, lz, ang;
-                if (o.EstCdc)
+                double ox, oy, oz, lx, ly, lz, ang; bool axe3d = false; double[] dAxe = null, dRef = null;
+                string catO; o.Params.TryGetValue("Catégorie", out catO);
+                if (o.EstCdc && catO == "Chemins de câbles")
+                {
+                    // chemin de câbles : profil largeur x hauteur extrudé le long de l'axe réel (horizontal, incliné ou vertical)
+                    double ddx = o.X2 - o.X, ddy = o.Y2 - o.Y, ddz = o.Z2 - o.Z, len3 = Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz), len2 = Math.Sqrt(ddx * ddx + ddy * ddy);
+                    if (len3 < 1e-6) continue;
+                    axe3d = true; dAxe = new[] { ddx / len3, ddy / len3, ddz / len3 };
+                    dRef = len2 < 1e-6 ? new[] { 0.0, 1.0, 0.0 } : new[] { -ddy / len2, ddx / len2, 0.0 };
+                    ox = o.X; oy = o.Y; oz = o.Z; lx = o.Largeur; ly = o.Hauteur; lz = len3; ang = 0;
+                }
+                else if (o.EstCdc)
                 {
                     double ddx = o.X2 - o.X, ddy = o.Y2 - o.Y, ddz = o.Z2 - o.Z, len = Math.Sqrt(ddx * ddx + ddy * ddy);
                     if (len < 1e-6) continue;
@@ -134,11 +145,14 @@ namespace DirectBim
                 int sol = e("IFCEXTRUDEDAREASOLID(" + ref_(prof) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(lz) + ")");
                 int rep = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(sol) + "))");
                 int pds = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(rep) + "))");
-                int ptp = e("IFCCARTESIANPOINT((" + R(ox) + "," + R(oy) + "," + R(oz) + "))"), dref = e("IFCDIRECTION((" + R(Math.Cos(ang)) + "," + R(Math.Sin(ang)) + ",0.))");
-                int axp = e("IFCAXIS2PLACEMENT3D(" + ref_(ptp) + "," + ref_(dz) + "," + ref_(dref) + ")");
+                int ptp = e("IFCCARTESIANPOINT((" + R(ox) + "," + R(oy) + "," + R(oz) + "))"), dref = axe3d ? e("IFCDIRECTION((" + R(dRef[0]) + "," + R(dRef[1]) + "," + R(dRef[2]) + "))") : e("IFCDIRECTION((" + R(Math.Cos(ang)) + "," + R(Math.Sin(ang)) + ",0.))");
+                int dzP = axe3d ? e("IFCDIRECTION((" + R(dAxe[0]) + "," + R(dAxe[1]) + "," + R(dAxe[2]) + "))") : dz;
+                int axp = e("IFCAXIS2PLACEMENT3D(" + ref_(ptp) + "," + ref_(dzP) + "," + ref_(dref) + ")");
                 int plo = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(axp) + ")");
                 string cl = Classe(o);
                 string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
+                if (cl == "IFCCABLECARRIERSEGMENT") pred = o.Params.ContainsKey("Famille") && o.Params["Famille"].Contains("échelle") ? ",.CABLELADDERSEGMENT." : ",.NOTDEFINED.";
+                if (cl == "IFCCABLECARRIERFITTING") { string fm = o.Params.ContainsKey("Famille") ? o.Params["Famille"] : ""; pred = fm.StartsWith("Coude") ? ",.BEND." : fm == "Té" ? ",.TEE." : fm == "Croix" ? ",.CROSS." : fm == "Transition" ? ",.TRANSITION." : ",.NOTDEFINED."; }
                 string fin = cl == "IFCDOOR" ? "," + R(lz) + "," + R(lx) + ",.DOOR.,.NOTDEFINED.,$" : cl == "IFCWINDOW" ? "," + R(lz) + "," + R(lx) + ",.WINDOW.,.NOTDEFINED.,$" : pred;
                 int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + fin + ")");
                 contenu[niv].Add(el); compte++; elemDe[o.Id] = el;

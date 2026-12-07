@@ -331,6 +331,16 @@ namespace DirectBim
               note("séparateur de pièces : " + (_projet.Objets.Count - n0s) + " objet (attendu 1), catégorie " + sp.Params["Catégorie"] + ", famille " + sp.Params["Famille"] + ", ligne " + sp.EstCdc + " (True)"); Defaire(); note("séparateur annulé : " + (_projet.Objets.Count == n0s ? "OK" : "ECHEC")); }
                             { double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcL = 0.4; _cdcH = 0.06; _cdcAlt = 3.1; Tracer("cdc", 60, 60, 66, 60, ZTravail()); var cq = _projet.Objets.Last(); _cdcL = l0; _cdcH = h0; _cdcAlt = a0;
               note("CDC avec section : " + cq.Largeur + " x " + cq.Hauteur + " (0.4 x 0.06), z=" + Math.Round(cq.Z - ZTravail(), 2) + " (3.1), famille " + cq.Params["Famille"] + ", longueur " + Math.Round(new System.Windows.Media.Media3D.Vector3D(cq.X2 - cq.X, cq.Y2 - cq.Y, cq.Z2 - cq.Z).Length, 2) + " (6)"); }
+                            {   // murs : type et ligne de justification
+                                double e0 = _murEp, h0 = _murH; string j0 = _murJust; _murDernier = null; _murEp = 0.3; _murH = 2.6; _murJust = "Face extérieure"; double zm = ZTravail();
+                                Tracer("mur", 100, 100, 106, 100, zm); Tracer("mur", 106, 100, 106, 104, zm);
+                                var mm = _projet.Objets.Where(o => o.EstCdc && o.X > 99 && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs").ToList();
+                                Objet murA = mm.Count > 0 ? mm[0] : null, murB = mm.Count > 1 ? mm[1] : null;
+                                if (murA != null && murB != null) note("murs en face extérieure (0.3 m, gauche du tracé) : mur 1 axe y=" + Math.Round(murA.Y, 3) + " (attendu 99.85), fin x=" + Math.Round(murA.X2, 3) + " (attendu 106.15) ; mur 2 début " + Math.Round(murB.X, 3) + "," + Math.Round(murB.Y, 3) + " (attendu 106.15,99.85) ; type " + murA.Params["Type"] + " (attendu Générique - 300 mm), hauteur " + murA.Hauteur + " (2.6)");
+                                else note("murs en face extérieure : ECHEC, " + mm.Count + " mur(s)");
+                                _murJust = "Axe du mur"; Tracer("mur", 110, 100, 116, 100, zm); var murC = _projet.Objets.Last(); note("mur sur l'axe : y=" + Math.Round(murC.Y, 3) + " (attendu 100)");
+                                _murDernier = null; _murEp = e0; _murH = h0; _murJust = j0;
+                            }
                             {   // intelligence des chemins de câbles : parcours, montée, transition, té, raccords automatiques
                                 double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcDernier = null; _cdcL = 0.3; _cdcH = 0.06; _cdcAlt = 3.0; double zt = ZTravail();
                                 Func<string> rac = () => string.Join(", ", _projet.Objets.Where(o => EstRaccord(o) && o.X > 79).GroupBy(o => o.Params["Famille"]).OrderBy(g => g.Key).Select(g => g.Key + "=" + g.Count()));
@@ -381,7 +391,8 @@ namespace DirectBim
                               Func<string, int> cn = k => System.Text.RegularExpressions.Regex.Matches(ifc, k + "\\(").Count;
                               var defs = new System.Collections.Generic.HashSet<string>(System.Text.RegularExpressions.Regex.Matches(ifc, "^#(\\d+)=", System.Text.RegularExpressions.RegexOptions.Multiline).Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value));
                               int cassees = System.Text.RegularExpressions.Regex.Matches(ifc, "#(\\d+)").Cast<System.Text.RegularExpressions.Match>().Count(m => !defs.Contains(m.Groups[1].Value));
-                              note("ifc pièces/ouvertures : " + cn("IFCSPACE") + " pièces (IfcSpace), " + cn("IFCDOOR") + " portes, " + cn("IFCWINDOW") + " fenêtres, " + cn("IFCOPENINGELEMENT") + " ouvertures, " + cn("IFCRELVOIDSELEMENT") + " liaisons mur-ouverture, " + cn("IFCRELFILLSELEMENT") + " remplissages, références cassées : " + cassees); }
+                              note("ifc pièces/ouvertures : " + cn("IFCSPACE") + " pièces (IfcSpace), " + cn("IFCDOOR") + " portes, " + cn("IFCWINDOW") + " fenêtres, " + cn("IFCOPENINGELEMENT") + " ouvertures, " + cn("IFCRELVOIDSELEMENT") + " liaisons mur-ouverture, " + cn("IFCRELFILLSELEMENT") + " remplissages, références cassées : " + cassees);
+                              note("ifc chemins de câbles : " + cn("IFCCABLECARRIERSEGMENT") + " tronçons (" + System.Text.RegularExpressions.Regex.Matches(ifc, "\\.CABLELADDERSEGMENT\\.").Count + " en échelle), " + cn("IFCCABLECARRIERFITTING") + " raccords (coudes " + System.Text.RegularExpressions.Regex.Matches(ifc, "\\.BEND\\.").Count + ", tés " + System.Text.RegularExpressions.Regex.Matches(ifc, "\\.TEE\\.").Count + ", transitions " + System.Text.RegularExpressions.Regex.Matches(ifc, "\\.TRANSITION\\.").Count + "), références cassées " + cassees); }
                             }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));

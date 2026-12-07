@@ -135,7 +135,7 @@ namespace DirectBim
 
         void ChoisirOutil(string k)
         {
-            _cdcDernier = null;
+            _cdcDernier = null; _murDernier = null;
             try { _web.Focus(); } catch { }
             if (k.StartsWith("fam:"))
             {
@@ -419,12 +419,7 @@ namespace DirectBim
                 _etat.Text = "Quadrillage " + g.Nom + " créé : renomme-le dans ses propriétés si besoin.";
                 return;
             }
-            else if (k == "mur")
-            {
-                double h = 2.8, ep = 0.2;
-                o.Type = "cdc"; o.Nom = "Mur"; o.X = ax; o.Y = ay; o.Z = z + h / 2; o.X2 = bx; o.Y2 = by; o.Z2 = z + h / 2; o.Largeur = ep; o.Hauteur = h; o.Couleur = "#C9CED6";
-                o.Params["Catégorie"] = "Murs"; o.Params["Famille"] = "Mur de base"; o.Params["Épaisseur (m)"] = "0.2"; o.Params["Hauteur (m)"] = "2.8";
-            }
+            else if (k == "mur") { TracerMur(ax, ay, bx, by, z, niveau); return; }
             else { TracerCdc(ax, ay, bx, by, z, niveau); return; }
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
             AjouterObjet(o);

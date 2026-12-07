@@ -622,6 +622,8 @@ namespace DirectBim
                 case "Bloc": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Bloc); return b == null ? "" : b.Nom; }
                 case "Ensemble": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Ensemble); return b == null ? "" : b.Nom; }
                 case "Pièce": return PieceDe(o);   // comme le paramètre « Pièce » d'une instance de famille dans Revit : la pièce qui contient l'objet
+                case "Surface (m²)": if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur, 3)); return "";   // surface d'une face du mur (comme « Surface » d'un mur dans Revit)
+                case "Volume (m³)": if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur * o.Largeur, 3)); return "";
                 case "Section (mm)": return Fenetre.SectionTexte(o);
                 case "Désignation": return Fenetre.Designation(o);
                 case "Longueur (m)": return o.EstCdc ? f(new Vector3D(o.X2 - o.X, o.Y2 - o.Y, o.Z2 - o.Z).Length) : "";
