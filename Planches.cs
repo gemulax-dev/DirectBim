@@ -274,6 +274,20 @@ namespace DirectBim
             return t.ToArray();
         }
 
+        /// <summary>Filtrer la sélection (comme le bouton « Filtre » de Revit) : ne garde dans la sélection que les objets d'une catégorie, choisie parmi celles présentes.</summary>
+        void FiltrerSelection()
+        {
+            var objs = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (objs.Count == 0) { _etat.Text = "Sélectionne d'abord des objets."; return; }
+            Func<Objet, string> cat = o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"].Length > 0 ? o.Params["Catégorie"] : (o.EstCdc ? "CDC" : "Équipement");
+            var groupes = objs.GroupBy(cat).OrderByDescending(g => g.Count()).ToList();
+            string choix = Choisir("Garder la catégorie", groupes.Select(g => g.Key + " (" + g.Count() + ")").ToArray()); if (string.IsNullOrEmpty(choix)) return;
+            var gar = groupes.First(g => choix.StartsWith(g.Key + " (")).Select(o => o.Id).ToList();
+            _selIds.Clear(); _selIds.AddRange(gar);
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "sel", ids = gar }));
+            _etat.Text = gar.Count + " objet(s) gardé(s).";
+        }
+
         /// <summary>Sélectionner similaires : tous les objets de même catégorie et même famille que la sélection.</summary>
         void SelectionnerSimilaires()
         {

@@ -62,3 +62,28 @@ La vue 3D est maintenant un vrai moteur GPU (WebGL dans l'application, via Micro
 
 ## Extensions
 Une extension = une DLL .NET posée dans `%LOCALAPPDATA%\DirectBIM\extensions` qui implémente `IExtension` (`Nom`, `Demarrer(IContexte)`). Le contexte donne le projet, la sélection, `Modifier`, `Creer`, `Supprimer`, `Message`, `AjouterCommande`. Elles apparaissent dans le menu « Extensions ▾ ».
+
+## Raccourcis clavier (deux lettres, comme Revit : tape-les l'une après l'autre)
+Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas vérifié qu'ils correspondent tous aux lettres de ta version française.
+
+| Outil | Raccourci | | Outil | Raccourci |
+|---|---|---|---|---|
+| Déplacer ◆ | MV | | Copier ◆ | CO |
+| Miroir (axe existant) ◆ | MM | | Miroir (tracer l'axe) ◆ | DM |
+| Aligner ◆ | AL | | Décalage ◆ | OF |
+| Ligne ◆ | LI | | Rectangle ◆ | RC |
+| Tourner ◆ | RO | | Supprimer ◆ | DE |
+| Couper/Prolonger en angle ◆ | TR | | Couper/Prolonger un élément | TX |
+| Fractionner ◆ | SL | | Réseau ◆ | AR |
+| Quadrillage ◆ | GR | | Pièce ◆ | RM |
+| Étiquette ◆ | TG | | Épingler ◆ | PN |
+| Zoom région ◆ | ZR | | Zoom tout / étendu ◆ | ZE |
+| Zoom précédent ◆ | ZP | | Zoom sélection ◆ | ZS |
+| Zoom arrière ◆ | ZO | | Masquer / isoler / rétablir ◆ | HH / HI / HR |
+| Points d'accroche désactivés ◆ | SO | | Tout sélectionner | Ctrl+A |
+| Espace | tourner (la sélection ou l'objet en cours de pose) | | Tab | changer l'objet pointé |
+
+**Points d'accroche** : extrémité (carré), milieu (triangle), intersection (croix), centre (losange), plus proche (trait). Ils s'appliquent à tous les outils de tracé ; SO les désactive.
+**Électricité** : sélectionne des appareils → ⚡ Circuit (tableau, numéro, phase, calibre, charge et courant calculés) → 📋 Tableau (nomenclature) / Σ Bilan phases ; ＋ Au circuit, － Hors circuit, ◉ Circuit ?.
+**Planches** : une nomenclature se place sur une planche avec « Placer sur une planche » (dans la fenêtre de la nomenclature).
+**IFC** : Fichier → Exporter IFC.
