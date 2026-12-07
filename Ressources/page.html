@@ -518,6 +518,20 @@ function pickable(p) {
 }
 let tabPick = '', tabPos = { x: 0, y: 0 }, tabIdx = -1, lastMouse = { x: 0, y: 0 };
 // Tab (comme Revit) : parmi les objets superposés sous le curseur, passe au suivant ; le clic prend celui qui est surligné
+// objet à axe (mur, chemin de câbles, conduit) sous le curseur : le plus proche de l'axe, même sous un nuage de points ou un grand volume
+function pickLigne(e) {
+  setRay(e.clientX, e.clientY); let best = null, bd = 1e9;
+  const tol = pxWorld() * 8, v = new THREE.Vector3(), tmp = new THREE.Vector3();
+  for (const p of picks) {
+    if (!pickable(p) || !ray.ray.intersectBox(p.box, tmp)) continue;
+    const o = objetScene(p.id); if (!o || !o.c) continue;
+    if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -o.z), v)) continue;
+    const dx = o.x2 - o.x, dy = o.y2 - o.y, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((v.x - o.x) * dx + (v.y - o.y) * dy) / l2));
+    const d = Math.hypot(v.x - (o.x + t * dx), v.y - (o.y + t * dy)) - (o.w || 0) / 2;
+    if (d < tol && d < bd) { bd = d; best = { id: p.id, point: { x: v.x, y: v.y } }; }
+  }
+  return best;
+}
 function pickAll(cx, cy) {
   setRay(cx, cy); const out = [], tmp = new THREE.Vector3();
   for (const p of picks) {
@@ -810,7 +824,63 @@ function tracePoint(e) {
   setRay(e.clientX, e.clientY);
   const v = new THREE.Vector3();
   if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -traceZ()), v)) return null;
+  const sn = snapObjets(v.x, v.y); lastSnap = sn;
+  if (sn) return { x: sn.x, y: sn.y, snap: sn.k };
   return { x: snapV(v.x), y: snapV(v.y) };
+}
+// ---------- Points d'accroche à la Revit : extrémité (SE), milieu (SM), intersection (SI), centre (SC), plus proche (SN) ; SO = désactiver
+let lastSnap = null, snapsOff = false;
+const gSnap = new THREE.Group(); scene.add(gSnap);
+function segsDe(pk) {
+  const o = objetScene(pk.id), r = orienter(pk), u = [r.ux, r.uy], w = [-r.uy, r.ux], out = [];
+  const C = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [r.cx + u[0] * r.hu * a + w[0] * r.hv * b, r.cy + u[1] * r.hu * a + w[1] * r.hv * b]);
+  for (let i = 0; i < 4; i++) out.push([C[i], C[(i + 1) % 4], 'bord']);
+  if (o && o.c) out.push([[o.x, o.y], [o.x2, o.y2], 'axe']);
+  return { segs: out, centre: [r.cx, r.cy], cdc: !!(o && o.c) };
+}
+function snapObjets(x, y) {
+  if (snapsOff || !(mode === 'plan' || mode === '3d')) return null;
+  const tol = pxWorld() * 12, cand = [], segs = [];
+  for (const pk of picks) {
+    const b = pk.box; if (!b || x < b.min.x - tol || x > b.max.x + tol || y < b.min.y - tol || y > b.max.y + tol) continue;
+    if (!pickable(pk) || (outil === 'deplacer' && mv && mv.A && selIds.includes(pk.id))) continue;
+    const d = segsDe(pk);
+    for (const [a, c, t] of d.segs) {
+      segs.push([a, c]);
+      cand.push({ x: a[0], y: a[1], k: 'end', pr: 0 }, { x: c[0], y: c[1], k: 'end', pr: 0 }, { x: (a[0] + c[0]) / 2, y: (a[1] + c[1]) / 2, k: 'mid', pr: 2 });
+    }
+    cand.push({ x: d.centre[0], y: d.centre[1], k: 'centre', pr: 3 });
+    if (segs.length > 60) break;
+  }
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    const [a, b] = segs[i], [c, d] = segs[j], r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+    if (t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6) cand.push({ x: a[0] + t * r[0], y: a[1] + t * r[1], k: 'inter', pr: 1 });
+  }
+  for (const [a, b] of segs) {   // plus proche : projection du curseur sur le segment
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; if (l2 < 1e-12) continue;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2));
+    cand.push({ x: a[0] + t * dx, y: a[1] + t * dy, k: 'proche', pr: 5 });
+  }
+  let best = null, bs = 1e9;
+  for (const c of cand) { const d = Math.hypot(c.x - x, c.y - y); if (d > tol) continue; const sc = d + c.pr * tol * 0.12; if (sc < bs) { bs = sc; best = c; } }
+  return best;
+}
+function snapDessiner() {
+  clearGroup(gSnap);
+  if (!lastSnap) return;
+  const s = pxWorld() * 7, z = traceZ() + 0.03, x = lastSnap.x, y = lastSnap.y, k = lastSnap.k, P = [];
+  if (k === 'end') P.push([x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s], [x - s, y - s]);
+  else if (k === 'mid') P.push([x - s, y - s], [x + s, y - s], [x, y + s], [x - s, y - s]);
+  else if (k === 'inter') { P.push([x - s, y - s], [x + s, y + s]); }
+  else if (k === 'centre') P.push([x, y - s], [x + s, y], [x, y + s], [x - s, y], [x, y - s]);
+  else P.push([x - s, y], [x + s, y]);
+  const mat = new THREE.LineBasicMaterial({ color: 0xF00020, depthTest: false });
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(q => V3(q[0], q[1], z))), mat); l.renderOrder = 1001; l.userData.own = true; gSnap.add(l);
+  if (k === 'inter') { const l2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(x - s, y + s, z), V3(x + s, y - s, z)]), mat); l2.renderOrder = 1001; l2.userData.own = true; gSnap.add(l2); }
+  info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
+  wake(300);
 }
 function traceActif() { if (outil === 'coin' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
@@ -824,7 +894,7 @@ function traceClic(e) {
   const z = traceZ();
   if (outil === 'miroir') {
     if (!outilA && !miroirDessin) {   // comme Revit (MM) : l'axe est un mur ou une ligne existants
-      const h = pick(e.clientX, e.clientY), o = h && objetScene(h.id);
+      const h = pickLigne(e), o = h && objetScene(h.id);
       if (o && o.c && !selIds.includes(o.id)) { post({ t: 'miroir', ax: o.x, ay: o.y, bx: o.x2, by: o.y2 }); traceFin(true); return; }
     }
     if (!outilA) { outilA = p; info('Miroir : clique le second point de l\'axe.'); return; }
@@ -834,7 +904,7 @@ function traceClic(e) {
   if (outil === 'aligner') { alignerClic(e); return; }
   if (outil === 'decaler') { decalerClic(e, p); return; }
   if (outil === 'coin') { coinClic(e, p); return; }
-  if (outil === 'fractionner') { const h = pick(e.clientX, e.clientY), o = h && objetScene(h.id); if (!o || !o.c) { info('Fractionner : clique un mur ou un chemin de câbles.'); return; } post({ t: 'fractionner', id: o.id, x: p.x, y: p.y }); info('Fractionné. Clique un autre point ou Échap.'); return; }
+  if (outil === 'fractionner') { const h = pickLigne(e), o = h && objetScene(h.id); if (!o || !o.c) { info('Fractionner : clique un mur ou un chemin de câbles.'); return; } post({ t: 'fractionner', id: o.id, x: p.x, y: p.y }); info('Fractionné. Clique un autre point ou Échap.'); return; }
   if (outil === 'deplacer') {
     if (!mv.A) { mv.A = p; masquerSel(); info('Déplacer : clique le point d\'arrivée (Maj : contraint à un axe, Échap : annuler).'); return; }
     const d = moveDelta(e, p);
@@ -955,7 +1025,7 @@ window.__alignTest = (idRef, idTg) => {   // test : alignement de deux objets (s
 function decDist(p) { const dx = dec.bx - dec.ax, dy = dec.by - dec.ay, L = Math.hypot(dx, dy) || 1; return Math.round(((p.x - dec.ax) * (-dy) + (p.y - dec.ay) * dx) / L * 1000) / 1000; }
 let coin = null;
 function coinClic(e, p) {   // TR : clique la partie à garder de chaque mur (Revit : Couper/Prolonger en angle)
-  const h = pick(e.clientX, e.clientY), o = h && objetScene(h.id);
+  const h = pickLigne(e), o = h && objetScene(h.id);
   if (!o || !o.c) { info('Couper/Prolonger : clique un mur ou un chemin de câbles (la partie à garder).'); return; }
   if (!coin) { coin = { id: o.id, x: p.x, y: p.y }; info('Couper/Prolonger : clique la partie à garder du second mur.'); return; }
   if (o.id === coin.id) return;
@@ -963,7 +1033,7 @@ function coinClic(e, p) {   // TR : clique la partie à garder de chaque mur (Re
 }
 function decalerClic(e, p) {
   if (!dec) {
-    const h = pick(e.clientX, e.clientY), o = h && objetScene(h.id);
+    const h = pickLigne(e), o = h && objetScene(h.id);
     if (!o || !o.c) { info('Décalage : clique un mur ou un chemin de câbles.'); return; }
     dec = { id: o.id, ax: o.x, ay: o.y, bx: o.x2, by: o.y2 }; info('Décalage : clique du côté voulu, à la distance voulue.'); return;
   }
@@ -1014,6 +1084,7 @@ function traceBouge(e) {
   if (outil === 'deplacer' && traceActif()) {
     if (mv && mv.A) {
       const p = tracePoint(e); if (!p) return;
+      snapDessiner();
       const d = moveDelta(e, p);
       gSel.position.set(d.dx, d.dy, 0);
       clearGroup(gGhost);
@@ -1024,7 +1095,7 @@ function traceBouge(e) {
     }
     return;
   }
-  if (traceActif()) ghostAt(e);
+  if (traceActif()) { ghostAt(e); snapDessiner(); } else clearGroup(gSnap);
   if (outil === 'aligner') {   // aperçu : la face qui sera prise, surlignée avant le clic
     const h = pick(e.clientX, e.clientY); traceVider();
     if (al) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(lignePlan(al, true)), traceMat); l.renderOrder = 999; gTrace.add(l); }
@@ -1054,7 +1125,7 @@ function traceBouge(e) {
   info((outil === 'dalle' || outil === 'rect') ? (outil === 'rect' ? 'Rectangle : ' : 'Dalle : ') + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
   wake(800);
 }
-function traceFin(tout) { coin = null; al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
+function traceFin(tout) { clearGroup(gSnap); lastSnap = null; coin = null; al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
 window.addEventListener('pointermove', traceBouge);
 let toolCoupe = false, coupeA = null;
 const bCoupe = document.getElementById('bCoupe');
@@ -1189,6 +1260,7 @@ function navSeq(seq) {
     case 'al': lancerOutil('aligner'); return true;
     case 'of': lancerOutil('decaler'); return true;
     case 'tr': lancerOutil('coin'); return true;
+    case 'so': snapsOff = !snapsOff; clearGroup(gSnap); info(snapsOff ? 'Points d\'accroche désactivés (SO pour réactiver).' : 'Points d\'accroche activés.'); return true;
     case 'sl': lancerOutil('fractionner'); return true;
     case 'pn': post({ t: 'epingler' }); return true;
     case 'zr': zrDebut(); return true;
@@ -1547,6 +1619,9 @@ function drawPlan2D() {
 }
 // export pour le PDF vectoriel : primitives + rectangle de monde visible
 // test sans souris réelle : événements synthétiques (sélection, déplacement à la souris, fenêtre, fantôme de pose)
+window.__snap = () => lastSnap;
+window.__pickAt = (x, y) => { const h = pick(x, y), o = h && objetScene(h.id); return h ? { id: h.id, c: !!(o && o.c), cat: o && o.cat } : null; };
+window.__cadre = (x, y, h) => { orthoH = h; ortho.zoom = 1; updateOrtho(); const z = ortho.position.z; ortho.position.set(x, y, z); ctlP.target.set(x, y, ctlP.target.z); ctlP.update(); wake(400); };
 window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, b: [p.box.min.x, p.box.min.y, p.box.max.x, p.box.max.y], sel: selIds.length, outil: String(outil), d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
 window.__sim = id => {
   const log = window.__simLog = [];

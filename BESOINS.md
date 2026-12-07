@@ -22,3 +22,6 @@ Tous les mots affichés par DirectBIM sont dans `Lexique.cs` : les renommer, c'e
 
 ## Comportement exact des commandes de Revit (essais enregistrés)
 DirectBIM ne doit jamais deviner ce que fait une commande de Revit. Les essais se font avec `outils/revit-enregistreur` (voir son LISEZMOI) : faces parallèles / non parallèles / extrémité de mur pour Aligner, puis Miroir, Décaler, Déplacer, Tourner, Copier. Chaque essai reçu devient un test de conformité.
+
+## Chemins de câbles : écarts avec Revit (remarque de l'utilisateur, 2026-12-07)
+L'utilisateur dit que le CDC « n'est pas du tout comme sur Revit » : détails à obtenir (pose en 2 clics avec raccords automatiques coudes/tés, largeur/hauteur/décalage depuis le type, pente, justification, étiquettes…). Rien deviné : à documenter depuis l'aide Autodesk « Cable Tray » puis enregistreur.

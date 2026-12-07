@@ -126,3 +126,4 @@ Genre `circuit` (Elements.cs, Lexique.cs) : tableau, numéro (le plus bas libre 
 
 Outils de dessin : `ligne`, `rect`, `cercle` (polygone de 48 lignes de détail, `Cercle()` dans Planches.cs), `mesure` (JS seul, affiche la distance) ; `SelectionnerSimilaires()` = même Catégorie + Famille.
 Coin (TR) : `CoinObjets` (intersection des axes, on garde la partie cliquée). Épingler (PN) : Param `Épinglé`=`Oui`, testé par `Epingle(o)` dans Déplacer/Tourner/Supprimer.
+Accroches : `snapObjets` (page.html) cherche extrémité/milieu/intersection/centre/plus proche sur les arêtes orientées et l'axe des objets à axe, tolérance 12 px, marqueur dans `gSnap`, SO = désactiver ; `tracePoint` les applique à tous les outils de tracé. `pickLigne` : objet à axe le plus proche du curseur (indépendant des nuages de points) pour TR, SL, OF, MM.
