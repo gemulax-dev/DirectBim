@@ -17,10 +17,11 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Annotations (cotes, textes, étiquettes liées, quadrillages) | 24 % |
 | Pièces (détection par les murs, séparateurs de pièces, surface, étiquette) | 18 % |
 | Électricité (circuits, tableaux, charges, phases, calibres, section CDC) | 17 % |
-| IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
-| **Total** | **≈ 48 %** |
+| IFC (export IFC4 en volumes extrudés + propriétés, pièces IfcSpace, portes/fenêtres avec ouvertures ; pas d'import, pas de maillage) | 22 % |
+| **Total** | **≈ 43 %** |
 
 ## Historique
+- 2026-12-07 (après-midi) : export IFC : pièces → IfcSpace (contour extrudé sur 2,70 m, valeur de départ), portes/fenêtres → IfcDoor/IfcWindow, ouverture IfcOpeningElement dans le mur hôte (IfcRelVoidsElement + IfcRelFillsElement), d'après la structure du schéma IFC4 (non comparé à un export Revit, non ouvert dans un visualiseur IFC). Vérifié sur Windows (CI) : comptes et zéro référence cassée. Correction du total : la moyenne simple du tableau est ≈ 43 % (le « 48 % » précédent ne correspondait pas aux lignes).
 - 2026-12-07 (nuit) : Séparateur de pièces (RS, bouton du ruban) : ligne rouge dans le plan qui ferme une zone sans mur pour la détection des pièces (concept de l'aide Autodesk « Room Separator » ; épaisseur de fermeture ≈ 5 cm, raccourci RS et couleur sont mes choix, non vérifiés dans Revit ; pas encore : affichage en 3D masqué, séparateur dans le PDF vérifié seulement via les traits du plan).
 - 2026-12-07 (soir) : section et altitude des chemins de câbles, Filtrer la sélection, jonctions d'angle en onglet (plan et PDF), export de toutes les planches en PDF, quatre élévations automatiques ; CI en deux passes (extrait natif rapide : toutes les nouvelles fonctions vérifiées sur Windows).
 - 2026-12-07 : colonne calculée « Pièce » (la pièce qui contient l'objet) dans les nomenclatures ; nomenclatures de départ (pièces, appareils par pièce, chemins de câbles).

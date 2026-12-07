@@ -49,6 +49,8 @@ namespace DirectBim
             if (c == "Conduits") return "IFCDUCTSEGMENT";
             if (c == "Appareils d'éclairage") return "IFCLIGHTFIXTURE";
             if (c == "Équipements électriques") return "IFCELECTRICDISTRIBUTIONBOARD";
+            if (c == "Portes") return "IFCDOOR";
+            if (c == "Fenêtres") return "IFCWINDOW";
             return "IFCBUILDINGELEMENTPROXY";
         }
 
@@ -88,11 +90,35 @@ namespace DirectBim
                 storeys[nom] = s; contenu[nom] = new List<int>(); return s;
             };
 
-            int compte = 0;
+            int compte = 0; var elemDe = new Dictionary<string, int>(); var ouvertures = new List<Tuple<string, int, int>>();
+            var espaces = new Dictionary<string, List<int>>();
             foreach (Objet o in p.Objets)
             {
                 string niv = o.Params.ContainsKey("Niveau") ? o.Params["Niveau"] : "";
                 storey(niv);
+                if (o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces")
+                {
+                    // pièce → IfcSpace : contour du plan extrudé sur la hauteur sous plafond (2,70 m de départ)
+                    var pts = new List<double[]>();
+                    if (o.Params.ContainsKey("Contour"))
+                        foreach (string c in o.Params["Contour"].Split(';')) { var xy = c.Split(','); double a, b; if (xy.Length == 2 && double.TryParse(xy[0], NumberStyles.Float, Inv, out a) && double.TryParse(xy[1], NumberStyles.Float, Inv, out b)) pts.Add(new[] { a, b }); }
+                    if (pts.Count < 3) continue;
+                    int poly = e("IFCPOLYLINE((" + string.Join(",", pts.Concat(new[] { pts[0] }).Select(q => ref_(e("IFCCARTESIANPOINT((" + R(q[0]) + "," + R(q[1]) + "))")))) + "))");
+                    int profS = e("IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$," + ref_(poly) + ")");
+                    int solS = e("IFCEXTRUDEDAREASOLID(" + ref_(profS) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(2.7) + ")");
+                    int repS = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(solS) + "))");
+                    int pdsS = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(repS) + "))");
+                    int ptS = e("IFCCARTESIANPOINT((0.,0.," + R(o.Z) + "))"), axS = e("IFCAXIS2PLACEMENT3D(" + ref_(ptS) + ",$,$)");
+                    int plS = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(axS) + ")");
+                    string numS = o.Params.ContainsKey("Numéro") ? o.Params["Numéro"] : "";
+                    int sp = e("IFCSPACE('" + Guid22() + "',$," + T(numS) + ",$,$," + ref_(plS) + "," + ref_(pdsS) + "," + T(o.Nom) + ",.ELEMENT.,.INTERNAL.,$)");
+                    List<int> ls; if (!espaces.TryGetValue(niv, out ls)) espaces[niv] = ls = new List<int>(); ls.Add(sp); compte++;
+                    var propsS = new List<int>();
+                    foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && k.Key != "Contour" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
+                        propsS.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
+                    if (propsS.Count > 0) { int psS = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", propsS.Select(ref_)) + "))"); rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(psS) + ")"); }
+                    continue;
+                }
                 double ox, oy, oz, lx, ly, lz, ang;
                 if (o.EstCdc)
                 {
@@ -113,8 +139,19 @@ namespace DirectBim
                 int plo = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(axp) + ")");
                 string cl = Classe(o);
                 string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
-                int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + pred + ")");
-                contenu[niv].Add(el); compte++;
+                string fin = cl == "IFCDOOR" ? "," + R(lz) + "," + R(lx) + ",.DOOR.,.NOTDEFINED.,$" : cl == "IFCWINDOW" ? "," + R(lz) + "," + R(lx) + ",.WINDOW.,.NOTDEFINED.,$" : pred;
+                int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + fin + ")");
+                contenu[niv].Add(el); compte++; elemDe[o.Id] = el;
+                if ((cl == "IFCDOOR" || cl == "IFCWINDOW") && o.Params.ContainsKey("Hôte"))
+                {
+                    // ouverture dans le mur hôte : même volume que l'ouvrage, un peu plus épais que le mur pour traverser
+                    int profO = e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
+                    int solO = e("IFCEXTRUDEDAREASOLID(" + ref_(profO) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(lz) + ")");
+                    int repO = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(solO) + "))");
+                    int pdsO = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(repO) + "))");
+                    int op = e("IFCOPENINGELEMENT('" + Guid22() + "',$," + T("Ouverture " + o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pdsO) + ",$,.OPENING.)");
+                    ouvertures.Add(Tuple.Create(o.Params["Hôte"], op, el));
+                }
                 var props = new List<int>();
                 foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
                     props.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
@@ -124,6 +161,14 @@ namespace DirectBim
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(ps) + ")");
                 }
             }
+            foreach (var ov in ouvertures)
+            {
+                int mur; if (!elemDe.TryGetValue(ov.Item1, out mur)) continue;
+                rel.Add("IFCRELVOIDSELEMENT('" + Guid22() + "',$,$,$," + ref_(mur) + "," + ref_(ov.Item2) + ")");
+                rel.Add("IFCRELFILLSELEMENT('" + Guid22() + "',$,$,$," + ref_(ov.Item2) + "," + ref_(ov.Item3) + ")");
+            }
+            foreach (var kv in espaces)
+                rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(storey(kv.Key)) + ",(" + string.Join(",", kv.Value.Select(ref_)) + "))");
             foreach (var kv in storeys)
             {
                 rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(bat) + ",(" + ref_(kv.Value) + "))");
