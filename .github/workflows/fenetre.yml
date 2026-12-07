@@ -25,37 +25,32 @@ jobs:
         run: |
           $k = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue
           if ($k) { "WebView2 runtime : $($k.pv)" } else { "WebView2 runtime ABSENT" }
-      - name: Lancer la fenetre et capturer
+      - name: Passe 1 - extrait natif (rapide)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force result | Out-Null
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          function Capture($nom) {
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            $g = [System.Drawing.Graphics]::FromImage($bmp)
-            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            $bmp.Save("result\$nom.png"); $g.Dispose(); $bmp.Dispose()
-          }
-          function Lancer($projet, $dossier, $extra, $secondes, $prefixe) {
-            New-Item -ItemType Directory -Force $dossier | Out-Null
-            $args2 = @("--test", (Resolve-Path $projet).Path, (Resolve-Path $dossier).Path) + $extra
-            $p = Start-Process -FilePath "out\DirectBIM.exe" -ArgumentList $args2 -PassThru
-            $faits = @{}
-            $fin = (Get-Date).AddSeconds($secondes)
-            while (-not $p.HasExited -and (Get-Date) -lt $fin) {
-              Get-ChildItem $dossier -Filter "etape-*.txt" | ForEach-Object {
-                if (-not $faits.ContainsKey($_.Name)) { Start-Sleep -Milliseconds 800; Capture ($prefixe + $_.BaseName); $faits[$_.Name] = 1 }
-              }
-              Start-Sleep -Milliseconds 400
-            }
-            if (-not $p.HasExited) { Capture "timeout"; Stop-Process -Id $p.Id -Force; "TIMEOUT" | Out-File "$dossier\timeout.txt" }
-          }
-          # passe 1 : petit projet, fonctions natives (rapide, atteint toutes les phases)
+          . tools\ci-fonctions.ps1
           Lancer "tests\natif.dbim" "result\natif" @("natif") 480 "natif-"
           "=== NATIF ==="; Get-Content result\natif\rapport.txt -ErrorAction SilentlyContinue
           if (Test-Path result\natif\erreurs.txt) { "ERREURS NATIF :"; Get-Content result\natif\erreurs.txt }
-          # passe 2 : maquette réelle complète
+      - name: Renvoyer la passe 1 (branche ci-natif)
+        if: always()
+        shell: pwsh
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "natifpub"
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          Copy-Item result\natif $tmp\natif -Recurse -ErrorAction SilentlyContinue
+          Copy-Item result\natif-*.png $tmp -ErrorAction SilentlyContinue
+          Push-Location $tmp
+          git init -q; git config user.name "ci"; git config user.email "ci@example.com"
+          git add -A -f; git commit -qm "natif $env:GITHUB_RUN_ID"
+          git push -q -f "https://x-access-token:$($env:JETON)@github.com/$($env:GITHUB_REPOSITORY).git" HEAD:refs/heads/ci-natif
+          Pop-Location
+      - name: Passe 2 - maquette reelle complete
+        shell: pwsh
+        run: |
+          . tools\ci-fonctions.ps1
           Lancer "tests\real.dbim" "result" @() 1200 ""
           Capture "final"
           Get-Content result\rapport.txt -ErrorAction SilentlyContinue
