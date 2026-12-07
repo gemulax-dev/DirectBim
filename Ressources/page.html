@@ -843,6 +843,8 @@ function traceClic(e) {
   if (outil === 'texte') { post({ t: 'trace', k: 'texte', ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
   if (!outilA) { outilA = p; info((outil === 'dalle' || outil === 'rect') ? 'Clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
+  if (outil === 'mesure') { const d = Math.hypot(p.x - outilA.x, p.y - outilA.y); info('Distance : ' + d.toFixed(3) + ' m  (ΔX ' + Math.abs(p.x - outilA.x).toFixed(3) + ' ; ΔY ' + Math.abs(p.y - outilA.y).toFixed(3) + ')'); outilA = null; traceVider(); return; }
+  if (outil === 'cercle') { post({ t: 'trace', k: 'cercle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cercle créé. Clique le centre du suivant ou Échap pour finir.'); return; }
   if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
   else if (outil === 'dalle' || outil === 'rect') { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
@@ -959,7 +961,7 @@ function decalerClic(e, p) {
   post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
 }
 function lancerOutil(k, dessin) {
-  if (k === 'ligne' || k === 'rect') { outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: k === 'ligne' ? 'Ligne' : 'Rectangle' }); info((k === 'ligne' ? 'Ligne' : 'Rectangle') + ' : clique le premier point.'); return; }
+  if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
   const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
@@ -1033,7 +1035,8 @@ function traceBouge(e) {
   const p = tracePoint(e); if (!p) return;
   traceVider();
   const z = traceZ() + 0.02;
-  const pts = (outil === 'dalle' || outil === 'rect')
+  const pts = outil === 'cercle' ? Array.from({ length: 49 }, (_, i) => { const r = Math.hypot(p.x - outilA.x, p.y - outilA.y), a = i / 48 * 2 * Math.PI; return V3(outilA.x + r * Math.cos(a), outilA.y + r * Math.sin(a), z); })
+    : (outil === 'dalle' || outil === 'rect')
     ? [V3(outilA.x, outilA.y, z), V3(p.x, outilA.y, z), V3(p.x, p.y, z), V3(outilA.x, p.y, z), V3(outilA.x, outilA.y, z)]
     : [V3(outilA.x, outilA.y, z), V3(p.x, p.y, z)];
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), traceMat);

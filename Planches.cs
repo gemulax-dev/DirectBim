@@ -133,7 +133,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         void EnvoyerAnnots()
@@ -147,6 +147,30 @@ namespace DirectBim
             double den = 100;
             if (v != null) { var m = System.Text.RegularExpressions.Regex.Match(v.Valeur("Échelle de la vue"), @"1\s*:\s*(\d+)"); if (m.Success) den = P(m.Groups[1].Value); }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l }));
+        }
+
+        /// <summary>Cercle de détail : 48 segments de ligne (le moteur n'a pas encore d'arc).</summary>
+        static double[][] Cercle(double cx, double cy, double r)
+        {
+            var t = new List<double[]>(); const int n = 48;
+            for (int i = 0; i < n; i++)
+            {
+                double a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n;
+                t.Add(new[] { cx + r * Math.Cos(a), cy + r * Math.Sin(a), cx + r * Math.Cos(b), cy + r * Math.Sin(b) });
+            }
+            return t.ToArray();
+        }
+
+        /// <summary>Sélectionner similaires : tous les objets de même catégorie et même famille que la sélection.</summary>
+        void SelectionnerSimilaires()
+        {
+            var base_ = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (base_.Count == 0) { _etat.Text = "Sélectionne d'abord un objet."; return; }
+            var cles = new HashSet<string>(base_.Select(o => (o.Params.ContainsKey("Catégorie") ? o.Params["Catégorie"] : "") + "|" + (o.Params.ContainsKey("Famille") ? o.Params["Famille"] : o.Nom)));
+            var ids = _projet.Objets.Where(o => cles.Contains((o.Params.ContainsKey("Catégorie") ? o.Params["Catégorie"] : "") + "|" + (o.Params.ContainsKey("Famille") ? o.Params["Famille"] : o.Nom))).Select(o => o.Id).ToList();
+            _selIds.Clear(); _selIds.AddRange(ids);
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "sel", ids }));
+            _etat.Text = ids.Count + " objet(s) similaire(s) sélectionné(s).";
         }
 
         void Tracer(string k, double ax, double ay, double bx, double by, double z, string texte = null, int rot = 0)
@@ -171,9 +195,9 @@ namespace DirectBim
                 o.Type = "equipement"; o.Nom = "Dalle"; o.X = (x0 + x1) / 2; o.Y = (y0 + y1) / 2; o.Z = z - ep; o.LX = x1 - x0; o.LY = y1 - y0; o.LZ = ep; o.Couleur = "#9AA3AD";
                 o.Params["Catégorie"] = "Sols"; o.Params["Famille"] = "Dalle"; o.Params["Épaisseur (m)"] = "0.2";
             }
-            else if (k == "ligne" || k == "rect")
+            else if (k == "ligne" || k == "rect" || k == "cercle")
             {
-                var traits = k == "ligne" ? new[] { new[] { ax, ay, bx, by } }
+                var traits = k == "ligne" ? new[] { new[] { ax, ay, bx, by } } : k == "cercle" ? Cercle(ax, ay, Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
                     : new[] { new[] { ax, ay, bx, ay }, new[] { bx, ay, bx, by }, new[] { bx, by, ax, by }, new[] { ax, by, ax, ay } };
                 var pas = new List<Pas>();
                 foreach (var t in traits)
@@ -188,7 +212,7 @@ namespace DirectBim
                 }
                 if (pas.Count == 0) return;
                 _selIds.Clear(); _selIds.AddRange(pas.Select(p => p.Id));
-                Historiser(k == "ligne" ? "Ligne" : "Rectangle", pas);
+                Historiser(k == "ligne" ? "Ligne" : k == "cercle" ? "Cercle" : "Rectangle", pas);
                 FinModification(true, true);
                 return;
             }

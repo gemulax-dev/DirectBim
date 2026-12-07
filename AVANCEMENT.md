@@ -20,6 +20,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | **Total** | **≈ 40 %** |
 
 ## Historique
+- 2026-12-07 : Cercle (48 segments), Mesurer, Sélectionner similaires ; circuits : phase, calibre, contrôle.
 - 2026-12-07 : électricité : circuits (appareils → tableau, numéro, charge et courant apparents) et nomenclature de tableau avec totaux (colonnes « Σ »). Ajouter ce domaine à la liste fait baisser la moyenne (≈ 42 → 40 %) sans régression.
 - 2026-12-06 (soir) : création/suppression/annulation sans attente, lignes et rectangles, MM sur un mur, DM, aligner comme Revit, nouveau projet logique.
 - 2026-12-06 (suite) : miroir (MM), aligner (AL), décalage (OF), Tab pour changer l'objet pointé.

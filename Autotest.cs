@@ -285,6 +285,7 @@ namespace DirectBim
                         {
                             var sw2 = System.Diagnostics.Stopwatch.StartNew();
                             Tracer("mur", 20, 20, 24, 20, ZTravail()); long m1 = sw2.ElapsedMilliseconds; sw2.Restart();
+                            Tracer("cercle", 30, 30, 31, 30, ZTravail()); note("cercle : " + _projet.Objets.Count(o => o.Nom == "Ligne") + " lignes au total"); SelectionnerSimilaires(); note("similaires : " + _selIds.Count);
                             Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();
