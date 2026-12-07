@@ -46,12 +46,12 @@ namespace DirectBim
             foreach (string e in p.Valeur(ClePlacements).Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] c = e.Trim().Split('|');
-                if (c.Length < 5 || !_projet.Items.Any(x => x.Genre == "vue" && x.Id == c[0])) continue;
+                if (c.Length < 5 || !_projet.Items.Any(x => (x.Genre == "vue" || x.Genre == "liste") && x.Id == c[0])) continue;
                 res.Add(new Placement { Id = c[0], X = P(c[1]), Y = P(c[2]), L = P(c[3]), H = P(c[4]) });
             }
             foreach (string nom in p.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
             {
-                Item v = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Nom == nom);
+                Item v = _projet.Items.FirstOrDefault(x => (x.Genre == "vue" || x.Genre == "liste") && x.Nom == nom);
                 if (v != null && !res.Any(r => r.Id == v.Id)) res.Add(new Placement { Id = v.Id, X = -1e9, Y = -1e9, L = 0, H = 0 });
             }
             // positions venant d'un autre repère (import) : on recentre et réduit l'ensemble pour qu'il tienne sur la feuille
@@ -274,6 +274,29 @@ namespace DirectBim
 
         internal void RevenirVue(Item avant) { ActiverOnglet(avant); }
         internal Item VueActive() { return _ongletActif; }
+        internal List<string[]> TableauListe(Item l) { var w = new FenetreListe(_projet, l); return w.Tableau(); }
+
+        /// <summary>Largeurs relatives des colonnes d'un tableau (selon la longueur du texte), pour la feuille et le PDF.</summary>
+        internal static double[] LargeursColonnes(List<string[]> t)
+        {
+            int n = t[0].Length; var w = new double[n];
+            for (int c = 0; c < n; c++) w[c] = Math.Max(4, t.Max(r => c < r.Length ? (r[c] ?? "").Length : 0)) + 2;
+            double s = w.Sum(); for (int c = 0; c < n; c++) w[c] /= s; return w;
+        }
+
+        /// <summary>Placer sur une planche (nomenclature) : ajoute la liste aux vues de la planche choisie.</summary>
+        internal void PlacerListeSurPlanche(Item liste)
+        {
+            var planches = _projet.Items.Where(i => i.Genre == "planche").Select(i => i.Nom).ToArray();
+            if (planches.Length == 0) { _etat.Text = "Aucune planche : crée d'abord une planche."; return; }
+            string nom = planches.Length == 1 ? planches[0] : Choisir("Planche", planches); if (string.IsNullOrEmpty(nom)) return;
+            Item p = _projet.Items.First(i => i.Genre == "planche" && i.Nom == nom);
+            var noms = p.Valeur("Vues placées").Split(new[] { ',', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList();
+            if (!noms.Contains(liste.Nom)) noms.Add(liste.Nom);
+            p.Params["Vues placées"] = string.Join(", ", noms);
+            DiffuserItem(p); _etat.Text = liste.Nom + " placée sur " + nom + ".";
+        }
+
         internal Item ItemParId(string id) { return _projet.Items.FirstOrDefault(x => x.Id == id); }
         internal List<Placement> PlacementsDe(Item p) { return Placements(p); }
         internal void EnregistrerPlacements(Item p, List<Placement> l) { SauverPlacements(p, l); }
@@ -321,6 +344,22 @@ namespace DirectBim
             foreach (Placement r in _pl)
             {
                 Item v = _f.ItemParId(r.Id);
+                if (v != null && v.Genre == "liste")
+                {
+                    var tb = _f.TableauListe(v); var lg = Fenetre.LargeursColonnes(tb);
+                    var g = new Grid { Width = r.L, Height = r.H, Background = Brushes.White, Tag = r, Cursor = Cursors.SizeAll };
+                    foreach (double w in lg) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
+                    for (int i = 0; i <= tb.Count; i++) g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                    g.Children.Add(new Rectangle { Stroke = Brushes.Black, StrokeThickness = 0.35 }); Grid.SetColumnSpan(g.Children[0], lg.Length); Grid.SetRowSpan(g.Children[0], tb.Count + 1);
+                    var ti = new TextBlock { Text = v.Nom, FontSize = 3.2, FontWeight = FontWeights.Bold, Margin = new Thickness(1, 0, 0, 0) }; Grid.SetColumnSpan(ti, lg.Length); g.Children.Add(ti);
+                    for (int i = 0; i < tb.Count; i++) for (int c = 0; c < lg.Length; c++)
+                    {
+                        var t = new TextBlock { Text = c < tb[i].Length ? tb[i][c] : "", FontSize = Math.Min(3, Math.Max(1.2, r.H / (tb.Count + 1) * 0.7)), FontWeight = i == 0 ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(1, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, Background = i == 0 ? new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)) : Brushes.Transparent };
+                        Grid.SetRow(t, i + 1); Grid.SetColumn(t, c); g.Children.Add(t);
+                    }
+                    Canvas.SetLeft(g, r.X - r.L / 2); Canvas.SetTop(g, _fmt[1] - r.Y - r.H / 2);
+                    Deplacable(g, r); _feuille.Children.Add(g); continue;
+                }
                 var cadreV = new Grid { Width = r.L, Height = r.H, Background = Brushes.White, Cursor = Cursors.SizeAll, Tag = r };
                 cadreV.Children.Add(new Rectangle { Stroke = Brushes.Black, StrokeThickness = 0.35 });
                 byte[] png;
@@ -406,7 +445,7 @@ namespace DirectBim
             int attente = DossierTest != null ? 4500 : 1600;
             foreach (Placement r in _pl.ToList())
             {
-                Item v = _f.ItemParId(r.Id); if (v == null) continue;
+                Item v = _f.ItemParId(r.Id); if (v == null || v.Genre == "liste") continue;
                 _etat.Text = "Image de « " + v.Nom + " »…";
                 try { byte[] png = await _f.CapturerVue(v, attente, r.L / Math.Max(1, r.H)); if (png != null && png.Length > 0) { _images[r.Id] = png; if (_f.VecteurCapture != null) _vecteurs[r.Id] = _f.VecteurCapture; else _vecteurs.Remove(r.Id); } } catch { }
                 Dessiner();
@@ -447,6 +486,8 @@ namespace DirectBim
             }
         }
 
+        public void ExporterPour(string chemin) { ExporterPdf(chemin); }
+
         void ExporterPdf(string chemin)
         {
             if (chemin == null)
@@ -462,6 +503,24 @@ namespace DirectBim
                 foreach (Placement r in _pl)
                 {
                     double x = r.X - r.L / 2, y = r.Y - r.H / 2;
+                    Item lv = _f.ItemParId(r.Id);
+                    if (lv != null && lv.Genre == "liste")
+                    {
+                        var tb = _f.TableauListe(lv); var lg = Fenetre.LargeursColonnes(tb);
+                        double lh = Math.Min(5, (r.H - 5) / Math.Max(1, tb.Count)), corps = lh * 0.65, yy = y + r.H - 5;   // le PDF compte les y vers le haut
+                        pdf.Texte(x + 1.5, yy + 1, corps * 1.1, lv.Nom);
+                        for (int i = 0; i < tb.Count; i++)
+                        {
+                            double cx0 = x, yb = yy - (i + 1) * lh;
+                            for (int c = 0; c < lg.Length; c++)
+                            {
+                                double cw = lg[c] * r.L; pdf.Rectangle(cx0, yb, cw, lh, 0.2);
+                                string tx = c < tb[i].Length ? tb[i][c] : ""; int max = Math.Max(1, (int)(cw / (corps * 0.5)));
+                                pdf.Texte(cx0 + 0.8, yb + lh * 0.28, corps, tx.Length > max ? tx.Substring(0, max) : tx); cx0 += cw;
+                            }
+                        }
+                        pdf.Rectangle(x, y, r.L, r.H, 0.35); continue;
+                    }
                     byte[] png;
                     if (_images.TryGetValue(r.Id, out png))
                     {

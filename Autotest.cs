@@ -314,6 +314,10 @@ namespace DirectBim
                                 _selIds.Clear(); _selIds.Add(fams[1].Id); SelectionnerCircuit(); note("sélection circuit : " + _selIds.Count + " (attendu 1)");
                                 var lt = ListeTableau("TGBT"); _projet.Items.Add(lt); var fl3 = new FenetreListe(_projet, lt) { Owner = this }; fl3.Show();
                                 note("tableau : " + fl3.Resume); fl3.Close();
+                                { var pls = _projet.Items.FirstOrDefault(i => i.Genre == "planche");
+                                  if (pls != null) { pls.Params["Vues placées"] = (pls.Valeur("Vues placées") + ", " + lt.Nom).Trim(' ', ','); var pl2 = PlacementsDe(pls); var tab = TableauListe(lt);
+                                    note("nomenclature sur planche : " + pl2.Count(r => r.Id == lt.Id) + " placement(s), tableau " + tab.Count + " lignes x " + tab[0].Length + " colonnes");
+                                    var fp = new FenetrePlanche(this, pls); fp.ExporterPour(Path.Combine(sortie, "planche-liste.pdf")); note("planche avec nomenclature : PDF " + new FileInfo(Path.Combine(sortie, "planche-liste.pdf")).Length + " octets"); fp.Close(); } }
                             }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));

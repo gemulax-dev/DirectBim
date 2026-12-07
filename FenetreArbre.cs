@@ -517,6 +517,8 @@ namespace DirectBim
         List<LigneListe> _lignes = new List<LigneListe>();
         bool _maj;
 
+        /// <summary>Le tableau tel qu'affiché : première ligne = en-têtes, puis une ligne par groupe ou objet.</summary>
+        public List<string[]> Tableau() { var t = new List<string[]> { _colonnes.ToArray() }; t.AddRange(_lignes.Select(l => l.V.ToArray())); return t; }
         public string Resume { get { return _compte.Text + " | " + string.Join(" ; ", _lignes.Take(6).Select(l => string.Join(" / ", l.V))); } }
         public void SelectionnerLigne(int i) { if (i >= 0 && i < _lignes.Count) { _vue.SelectedIndex = i; _vue.ScrollIntoView(_lignes[i]); } }
 
@@ -530,9 +532,11 @@ namespace DirectBim
             DockPanel.SetDock(barre, Dock.Top);
             var maj = new Button { Content = "Actualiser", Margin = new Thickness(8), Padding = new Thickness(10, 3, 10, 3) };
             maj.Click += (s, e) => Remplir();
+            var plan = new Button { Content = "Placer sur une planche", Margin = new Thickness(0, 8, 8, 8), Padding = new Thickness(10, 3, 10, 3) };
+            plan.Click += (s, e) => { var f = Owner as Fenetre; if (f != null) f.PlacerListeSurPlanche(_liste); };
             var exp = new Button { Content = "Exporter CSV", Margin = new Thickness(0, 8, 8, 8), Padding = new Thickness(10, 3, 10, 3) };
             exp.Click += (s, e) => Exporter();
-            barre.Children.Add(maj); barre.Children.Add(exp); barre.Children.Add(_compte);
+            barre.Children.Add(maj); barre.Children.Add(plan); barre.Children.Add(exp); barre.Children.Add(_compte);
             barre.Children.Add(new TextBlock { Text = "Clic sur une ligne : l'objet est sélectionné et cadré.  Double-clic sur une cellule : modification directe.", Foreground = System.Windows.Media.Brushes.Gray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
             racine.Children.Add(barre);
             racine.Children.Add(_vue);
