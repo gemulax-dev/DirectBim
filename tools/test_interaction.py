@@ -170,6 +170,20 @@ with sync_playwright() as p:
         v2 = json.loads(pg.evaluate("window.__vecteur()"))
         print('quadrillage + étiquette dans le plan :', len(v2['lines']) - len(n1['lines']), 'traits ;', [t_['txt'] for t_ in v2['texts'] if t_['txt'] in ('A', 'TGBT-3')],
               'OK' if len(v2['lines']) - len(n1['lines']) > 30 and any(t_['txt'] == 'A' for t_ in v2['texts']) and any(t_['txt'] == 'TGBT-3' for t_ in v2['texts']) else 'ECHEC')
+    if not REEL:   # pièce : 4 murs fermés (centres 6 x 4, épaisseur 0,2) -> intérieur 5,8 x 3,8 = 22,04 m²
+        def mur4(i, ax, ay, bx, by): return dict(id='pm%d' % i, src='pm%d' % i, c=True, x=ax, y=ay, z=-6.1, x2=bx, y2=by, z2=-6.1, lx=0, ly=0, lz=0, w=0.2, h=2.8, col='#C9CED6', cat='Murs', cx=(ax + bx) / 2, cy=(ay + by) / 2, cz=-6.1, ax=(ax + bx) / 2, ay=(ay + by) / 2, az=-6.1)
+        ms = [mur4(1, 10, 10, 16, 10), mur4(2, 16, 10, 16, 14), mur4(3, 16, 14, 10, 14), mur4(4, 10, 14, 10, 10)]
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 4.5, "style": "cachee", "nom": "Plan piece"}); pg.wait_for_timeout(500)
+        send({"t": "patch", "objets": ms, "sel": []}); pg.wait_for_timeout(500)
+        pg.evaluate("window.__log.length=0")
+        send({"t": "outil", "k": "piece", "z": -7.5}); pg.wait_for_timeout(300)
+        pg.evaluate("window.__cadre(13,12,12)"); pg.wait_for_timeout(500)
+        clic(13, 12); pc = derniers('piece')
+        print('pièce :', [(m['aire'], len(m['contour'])) for m in pc], 'OK' if pc and abs(pc[0]['aire'] - 22.04) < 0.4 and 4 <= len(pc[0]['contour']) <= 8 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        send({"t": "outil", "k": "piece", "z": -7.5}); pg.wait_for_timeout(300); clic(20, 12)   # hors des murs : non fermée
+        print('pièce non fermée :', pg.evaluate("document.getElementById('info').textContent"), 'OK' if not derniers('piece') else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.keyboard.press('Escape')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

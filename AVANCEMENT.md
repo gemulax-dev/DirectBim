@@ -15,11 +15,13 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, Tab, sélection à la Revit) | 47 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, textes, étiquettes liées, quadrillages) | 24 % |
+| Pièces (détection par les murs, surface, étiquette) | 15 % |
 | Électricité (circuits, tableaux, charges, phases, calibres) | 16 % |
 | IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
-| **Total** | **≈ 44 %** |
+| **Total** | **≈ 45 %** |
 
 ## Historique
+- 2026-12-07 : Pièce (RM) : zone fermée par les murs du plan, contour + nom/numéro/surface dans le plan, objet de catégorie « Pièces » listable dans les nomenclatures (surface ≈ 1 %, grille de 2,5 cm). Pas encore : portes/ouvertures comme limites, séparateurs de pièces, plans de couleurs.
 - 2026-12-07 : quadrillages (GR, trait mixte + bulle numérotée, dans tous les plans), étiquettes liées à un paramètre (TG) + Étiqueter tout, Couper/Prolonger un élément (TX), Coller aligné aux niveaux, Dupliquer la vue (avec détails).
 - 2026-12-07 : repère de coupe dans les plans (ligne A → B, flèches de regard, tête numérotée), aussi dans le PDF vectoriel. Aide Autodesk « Create a Section View » : ligne de coupe + tête/queue ; le dessin exact (cercle, flèche) est une supposition. Vérifié : page (Chrome headless), build ; Windows : voir CI.
 - 2026-12-07 : nomenclatures (et tableaux de circuits) placables sur une planche, dessinées en vecteur dans le PDF (bouton « Placer sur une planche » dans la nomenclature).

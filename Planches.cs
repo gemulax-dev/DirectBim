@@ -134,7 +134,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -228,6 +228,27 @@ namespace DirectBim
                 CreerEtiquette(o, cx + 0.3, cy + 0.3, param); n++;
             }
             return n;
+        }
+
+        /// <summary>Pièce (comme « Room » de Revit) : région fermée par les murs du plan. Surface calculée sur la grille de remplissage (précision ≈ 1 %) ; nom et numéro à renommer.</summary>
+        void CreerPiece(List<double[]> contour, double aire, double z)
+        {
+            if (contour.Count < 3) { _etat.Text = "Pièce : contour invalide."; return; }
+            int n = 1; var numeros = new HashSet<string>(_projet.Objets.Where(o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces").Select(o => o.Params.ContainsKey("Numéro") ? o.Params["Numéro"] : ""));
+            while (numeros.Contains(n.ToString())) n++;
+            double x0 = contour.Min(c => c[0]), x1 = contour.Max(c => c[0]), y0 = contour.Min(c => c[1]), y1 = contour.Max(c => c[1]), per = 0;
+            for (int i = 0; i < contour.Count; i++) { var a = contour[i]; var b = contour[(i + 1) % contour.Count]; per += Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])); }
+            string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : "";
+            // le centre d'étiquette : centre de l'emprise
+            var o2 = new Objet { Dossier = _dossierSel, Type = "equipement", Nom = "Pièce", X = (x0 + x1) / 2, Y = (y0 + y1) / 2, Z = z, LX = x1 - x0, LY = y1 - y0, LZ = 0.01, Couleur = "#DDE1E6" };
+            o2.Params["Catégorie"] = "Pièces"; o2.Params["Famille"] = "Pièce"; o2.Params["Numéro"] = n.ToString(); o2.Params["Surface (m²)"] = aire.ToString("0.##", Inv); o2.Params["Périmètre (m)"] = per.ToString("0.##", Inv);
+            o2.Params["Contour"] = string.Join(";", contour.Select(c => c[0].ToString("0.###", Inv) + "," + c[1].ToString("0.###", Inv)));
+            if (niveau.Length > 0) o2.Params["Niveau"] = niveau;
+            AssurerAncre(o2); _projet.Objets.Add(o2); Diffuser(o2);
+            _selIds.Clear(); _selIds.Add(o2.Id);
+            Historiser("Pièce", new List<Pas> { new Pas { Id = o2.Id, Avant = null, Apres = Cloner(o2) } });
+            FinModification(true, true);
+            _etat.Text = "Pièce " + n + " : " + aire.ToString("0.##", Inv).Replace('.', ',') + " m², périmètre " + per.ToString("0.##", Inv).Replace('.', ',') + " m. Renomme-la dans ses propriétés.";
         }
 
         /// <summary>Quadrillage : ligne de repère nommée, visible dans tous les plans. Nom suivant = incrément du dernier (1→2, A→B), à renommer au besoin.</summary>

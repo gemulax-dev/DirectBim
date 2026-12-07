@@ -347,6 +347,7 @@ function buildScene(msg) {
   picks = [];
   let tris = 0, nGeo = 0;
   for (const o of msg.objets) {
+    if (o.cat === 'Pièces') continue;   // une pièce n'existe qu'en plan (contour + étiquette) et dans les nomenclatures
     if (tempHide.has(o.id) || (tempIso && !tempIso.has(o.id))) continue;   // masquage / isolation temporaires (HH, HI, HR)
     const gi = geo ? geo.inst.get(o.src) : null;
     let done = false;
@@ -882,7 +883,7 @@ function snapDessiner() {
   info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
   wake(300);
 }
-function traceActif() { if (outil === 'reseau' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'piece' || outil === 'reseau' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -904,6 +905,7 @@ function traceClic(e) {
   if (outil === 'aligner') { alignerClic(e); return; }
   if (outil === 'decaler') { decalerClic(e, p); return; }
   if (outil === 'coin' || outil === 'coin1') { coinClic(e, p); return; }
+  if (outil === 'piece') { pieceDepuis(p); return; }
   if (outil === 'etiquette') { const h = pick(e.clientX, e.clientY); if (!h) { info('Étiquette : clique un objet.'); return; } post({ t: 'etiquette', id: h.id, x: p.x, y: p.y }); info('Étiquette posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'reseau') {   // AR : 1er clic = origine, 2e clic = position du 2e membre (le pas), comme l'option « 2e » de Revit
     if (!outilA) { outilA = p; info('Réseau : clique la position du 2e membre.'); return; }
@@ -1048,7 +1050,7 @@ function decalerClic(e, p) {
   post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
 }
 function lancerOutil(k, dessin) {
-  if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure' || k === 'grille' || k === 'etiquette') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : ' : clique le premier point.')); return; }
+  if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : k === 'piece' ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
   const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', reseau: 'Réseau' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
@@ -1272,6 +1274,7 @@ function navSeq(seq) {
     case 'sl': lancerOutil('fractionner'); return true;
     case 'ar': lancerOutil('reseau'); return true;
     case 'gr': lancerOutil('grille'); return true;
+    case 'rm': lancerOutil('piece'); return true;
     case 'tg': lancerOutil('etiquette'); return true;
     case 'pn': post({ t: 'epingler' }); return true;
     case 'zr': zrDebut(); return true;
@@ -1540,11 +1543,77 @@ function hachurer(pts, pas, out) {
     out.push({ a: pt(tmin), b: pt(tmax), pen: PLUME.hachure });
   }
 }
+// ---------- Pièce (RM) : région fermée par les murs du plan, trouvée par remplissage d'une grille (la pièce s'arrête aux faces des murs)
+function pieceDepuis(p) {
+  const P = prims2d(), murs = P.polys.filter(q => q.k === 'mur');
+  if (!murs.length) { info('Pièce : aucun mur coupé par ce plan.'); return; }
+  const res = 0.025, R = 25, N = Math.round(2 * R / res), x0 = p.x - R, y0 = p.y - R, g = new Uint8Array(N * N);
+  for (const q of murs) {   // murs = 1
+    const pts = q.pts; let ya = 1e9, yb = -1e9, xa = 1e9, xb = -1e9;
+    for (const v of pts) { ya = Math.min(ya, v[1]); yb = Math.max(yb, v[1]); xa = Math.min(xa, v[0]); xb = Math.max(xb, v[0]); }
+    if (xb < x0 || xa > x0 + 2 * R || yb < y0 || ya > y0 + 2 * R) continue;
+    for (let j = Math.max(0, Math.floor((ya - y0) / res)); j <= Math.min(N - 1, Math.ceil((yb - y0) / res)); j++) {
+      const y = y0 + (j + 0.5) * res, xs = [];
+      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+      xs.sort((u, v) => u - v);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - x0) / res - 0.5)); i <= Math.min(N - 1, Math.floor((xs[k + 1] - x0) / res - 0.5)); i++) g[j * N + i] = 1;
+    }
+  }
+  const si = Math.floor((p.x - x0) / res), sj = Math.floor((p.y - y0) / res);
+  if (g[sj * N + si] === 1) { info('Pièce : clique à l\'intérieur de la pièce, pas sur un mur.'); return; }
+  const pile = [sj * N + si]; g[sj * N + si] = 2; let n = 0, fuite = false;
+  while (pile.length) {
+    const c = pile.pop(), i = c % N, j = (c - i) / N; n++;
+    if (i === 0 || j === 0 || i === N - 1 || j === N - 1) { fuite = true; break; }
+    for (const d of [c - 1, c + 1, c - N, c + N]) if (g[d] === 0) { g[d] = 2; pile.push(d); }
+  }
+  if (fuite) { info('Pièce non fermée : les murs ne forment pas un contour fermé autour de ce point.'); return; }
+  // contour : arêtes entre cellules remplies et non remplies, chaînées en boucles ; on garde la plus longue (le contour extérieur)
+  const W = N + 1, suiv = new Map();
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (g[j * N + i] !== 2) continue;
+    const b = j === 0 || g[(j - 1) * N + i] !== 2, r = i === N - 1 || g[j * N + i + 1] !== 2, t = j === N - 1 || g[(j + 1) * N + i] !== 2, l = i === 0 || g[j * N + i - 1] !== 2;
+    if (b) suiv.set(j * W + i, j * W + i + 1);
+    if (r) suiv.set(j * W + i + 1, (j + 1) * W + i + 1);
+    if (t) suiv.set((j + 1) * W + i + 1, (j + 1) * W + i);
+    if (l) suiv.set((j + 1) * W + i, j * W + i);
+  }
+  let best = [];
+  const vus = new Set();
+  for (const s0 of suiv.keys()) {
+    if (vus.has(s0)) continue;
+    const boucle = []; let v = s0;
+    while (v !== undefined && !vus.has(v)) { vus.add(v); boucle.push(v); v = suiv.get(v); }
+    if (boucle.length > best.length) best = boucle;
+  }
+  let pts = best.map(v => [x0 + (v % W) * res, y0 + Math.floor(v / W) * res]);
+  const dp = (a, tol) => {   // Douglas-Peucker sur une polyligne ouverte
+    if (a.length < 3) return a;
+    const A = a[0], B = a[a.length - 1], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1; let m = 0, im = 0;
+    for (let i = 1; i < a.length - 1; i++) { const d = Math.abs((a[i][0] - A[0]) * dy - (a[i][1] - A[1]) * dx) / L; if (d > m) { m = d; im = i; } }
+    return m > tol ? dp(a.slice(0, im + 1), tol).slice(0, -1).concat(dp(a.slice(im), tol)) : [A, B];
+  };
+  let h = 0; for (let i = 1; i < pts.length; i++) if (pts[i][0] < pts[h][0] || (pts[i][0] === pts[h][0] && pts[i][1] < pts[h][1])) h = i;
+  pts = pts.slice(h).concat(pts.slice(0, h));
+  const m2 = pts.length >> 1, a1 = dp(pts.slice(0, m2 + 1), res * 1.2), a2 = dp(pts.slice(m2).concat([pts[0]]), res * 1.2);
+  const poly = a1.slice(0, -1).concat(a2.slice(0, -1));
+  let aire = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; aire += a[0] * b[1] - b[0] * a[1]; } aire = Math.abs(aire) / 2;
+  post({ t: 'piece', x: p.x, y: p.y, contour: poly.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000]), aire: Math.round(aire * 100) / 100, z: traceZ() });
+  info('Pièce créée : ' + aire.toFixed(2).replace('.', ',') + ' m².');
+}
 function prims2d() {
   const P = { polys: [], lines: [], texts: [], den: annots.den || 100 };
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
   const zc = planM.z + planM.cut, zlo = zc - Math.max(0.1, planM.depth), den = P.den;
   for (const o of lastScene.objets) {
+    if (o.cat === 'Pièces') {   // contour fin + nom, numéro et surface au centre
+      if (o.z < zlo - 0.01 || o.z > zc + 0.01 || !o.contour) continue;
+      const c = o.contour.split(';').map(s => s.split(',').map(Number));
+      for (let i = 0; i < c.length; i++) P.lines.push({ a: c[i], b: c[(i + 1) % c.length], pen: 0.13 });
+      P.texts.push({ x: o.cx, y: o.cy + 0.0035 * den, h: 0.0032 * den, rot: 0, txt: o.nom || '' });
+      if (o.sub) P.texts.push({ x: o.cx, y: o.cy - 0.0025 * den, h: 0.0025 * den, rot: 0, txt: o.sub });
+      continue;
+    }
     if (o.cat === 'Quadrillages' && o.c) {   // quadrillage : trait mixte (tiret long / point), visible dans tous les plans, bulle numérotée à l'extrémité B
       const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
       const ux = dx / L, uy = dy / L, tl = 0.012 * den, pt = 0.002 * den, vide = 0.003 * den, pen = 0.18, rad = 0.0045 * den;

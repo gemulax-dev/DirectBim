@@ -102,6 +102,13 @@ namespace DirectBim
                         case "coin":
                             CoinObjets(r.GetProperty("a").GetString(), r.GetProperty("pax").GetDouble(), r.GetProperty("pay").GetDouble(), r.GetProperty("b").GetString(), r.GetProperty("pbx").GetDouble(), r.GetProperty("pby").GetDouble(), r.TryGetProperty("seul", out JsonElement sj) && sj.GetBoolean());
                             break;
+                        case "piece":
+                        {
+                            var ct = new List<double[]>();
+                            foreach (var pt in r.GetProperty("contour").EnumerateArray()) ct.Add(new[] { pt[0].GetDouble(), pt[1].GetDouble() });
+                            CreerPiece(ct, r.GetProperty("aire").GetDouble(), r.GetProperty("z").GetDouble());
+                            break;
+                        }
                         case "etiquette":
                             Etiqueter(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;
@@ -176,7 +183,7 @@ namespace DirectBim
             {
                 id = o.Id, src = string.IsNullOrEmpty(o.Source) ? o.Id : o.Source, c = o.EstCdc,
                 x = o.X, y = o.Y, z = o.Z, lx = o.LX, ly = o.LY, lz = o.LZ, x2 = o.X2, y2 = o.Y2, z2 = o.Z2, w = o.Largeur, h = o.Hauteur,
-                col = o.Couleur, cat = Cat(o), nom = Cat(o) == "Quadrillages" ? o.Nom : null, cx = c.X, cy = c.Y, cz = c.Z, rot = o.Rot, flip = o.Flip, parts = PartiesPourScene(o),
+                col = o.Couleur, cat = Cat(o), nom = Cat(o) == "Quadrillages" || Cat(o) == "Pièces" ? o.Nom : null, contour = Cat(o) == "Pièces" ? (o.Params.ContainsKey("Contour") ? o.Params["Contour"] : null) : null, sub = Cat(o) == "Pièces" ? (o.Params.ContainsKey("Numéro") ? o.Params["Numéro"] + "  ·  " : "") + (o.Params.ContainsKey("Surface (m²)") ? o.Params["Surface (m²)"].Replace(".", ",") + " m²" : "") : null, cx = c.X, cy = c.Y, cz = c.Z, rot = o.Rot, flip = o.Flip, parts = PartiesPourScene(o),
                 ax = o.AncreOk ? o.AX : c.X, ay = o.AncreOk ? o.AY : c.Y, az = o.AncreOk ? o.AZ : c.Z
             };
         }
