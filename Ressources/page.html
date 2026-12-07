@@ -1754,7 +1754,11 @@ function prims2d() {
     }
     const c = [s.ax - ux * rad, s.ay - uy * rad];   // tête : cercle posé dans le prolongement de la ligne, côté A
     for (let i = 0; i < 24; i++) { const a0 = i / 24 * 2 * Math.PI, a1 = (i + 1) / 24 * 2 * Math.PI; P.lines.push({ a: [c[0] + Math.cos(a0) * rad, c[1] + Math.sin(a0) * rad], b: [c[0] + Math.cos(a1) * rad, c[1] + Math.sin(a1) * rad], pen: 0.25 }); }
-    P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(s.num) });
+    if (s.det) {   // vue sur une planche : numéro de détail en haut, numéro de planche en bas (comme la tête de coupe de Revit avec « Detail Number » et « Sheet Number »)
+      P.lines.push({ a: [c[0] - rad, c[1]], b: [c[0] + rad, c[1]], pen: 0.18 });
+      P.texts.push({ x: c[0], y: c[1] + rad * 0.5, h: hh * 0.9, rot: 0, txt: String(s.det) });
+      P.texts.push({ x: c[0], y: c[1] - rad * 0.5, h: hh * 0.7, rot: 0, txt: String(s.fol || '') });
+    } else P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(s.num) });
   }
   // annotations : cotes et textes
   const h = 0.0025 * den;

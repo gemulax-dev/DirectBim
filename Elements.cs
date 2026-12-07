@@ -70,6 +70,7 @@ namespace DirectBim
                         new Def("Caméra", "Azimut (°)", "0"), new Def("Caméra", "Inclinaison (°)", "0"), new Def("Caméra", "Angle de vue (°)", "60"),
                         new Def(Ident, "Gabarit de vue", "<Aucun>", new[] { "<Aucun>", "Électricité", "Coordination" }),
                         new Def(Ident, "Titre sur la planche", ""),
+                        new Def(Ident, "Numéro de détail", ""),
                         new Def(Ident, "Planche", "", null, true),
                         new Def(Ident, "Numéro de la planche", "", null, true),
                         new Def(Ident, "Modifié par", "", null, true),

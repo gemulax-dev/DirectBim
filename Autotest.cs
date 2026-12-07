@@ -13,7 +13,7 @@ namespace DirectBim
         internal Action<string> NoteTest;
         FenetreListe _fl; string _testCible = ""; double cx0, cy0;
 
-        System.Threading.Tasks.Task<int> _tExp;
+        System.Threading.Tasks.Task<int> _tExp, _tJeu;
         public void Autotest(string dbim, string sortie, int saut = 0)
         {
             Directory.CreateDirectory(sortie);
@@ -253,10 +253,17 @@ namespace DirectBim
                     else if (phase == 58 && (_tExp.IsCompleted || sec > 120))
                     {
                         var dp = Path.Combine(sortie, "planches"); var fs = Directory.Exists(dp) ? Directory.GetFiles(dp, "*.pdf") : new string[0];
-                        var pr = fs.FirstOrDefault(f => Path.GetFileName(f).StartsWith("Test r"));
+                        var pr = fs.FirstOrDefault(f => Path.GetFileName(f).Contains("Test r"));
                         if (pr != null) { string txt = File.ReadAllText(pr, Encoding.Latin1); note("PDF du tableau de révisions : titre " + txt.Contains("R\u00e9visions") + " (True), description 1 " + txt.Contains("Modification de l'implantation") + " (True), description 2 " + txt.Contains("Ajout des prises") + " (True)"); }
                         else note("PDF du tableau de révisions : ECHEC fichier absent");
                         note("export de toutes les planches : " + (_tExp.IsCompleted ? _tExp.Result : -1) + " fichier(s) (planches du projet : " + _projet.Items.Count(i => i.Genre == "planche") + "), tailles " + string.Join("/", fs.Select(f => new FileInfo(f).Length)));
+                        _tJeu = ExporterJeuPdf(Path.Combine(sortie, "jeu-planches.pdf")); phase = 59; depuis = DateTime.Now;
+                    }
+                    else if (phase == 59 && (_tJeu.IsCompleted || sec > 120))
+                    {
+                        string fj = Path.Combine(sortie, "jeu-planches.pdf"); string tj = File.Exists(fj) ? File.ReadAllText(fj, Encoding.Latin1) : "";
+                        int pj = System.Text.RegularExpressions.Regex.Matches(tj, "/Type /Page /Parent").Count, kj = System.Text.RegularExpressions.Regex.Match(tj, "/Kids \\[([^\\]]*)\\]").Groups[1].Value.Split(new[] { 'R' }, StringSplitOptions.RemoveEmptyEntries).Length;
+                        note("jeu de planches en un seul PDF : " + (_tJeu.IsCompleted ? _tJeu.Result : -1) + " page(s) demandée(s), " + pj + " page(s) écrite(s), " + kj + " dans l'arbre des pages, " + (File.Exists(fj) ? new FileInfo(fj).Length : 0) + " octets, en-tête " + tj.StartsWith("%PDF-1.4") + ", fin " + tj.TrimEnd().EndsWith("%%EOF") + " (planches du projet : " + _projet.Items.Count(i => i.Genre == "planche") + ")");
                         note("FIN OK"); Fin(t);
                     }
                     else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }
@@ -344,7 +351,7 @@ namespace DirectBim
                                 _murJust = "Axe du mur"; Tracer("mur", 110, 100, 116, 100, zm); var murC = _projet.Objets.Last(); note("mur sur l'axe : y=" + Math.Round(murC.Y, 3) + " (attendu 100)");
                                 _murDernier = null; _murEp = e0; _murH = h0; _murJust = j0;
                             }
-                            {   // colonnes calculées d'une nomenclature : formule et pourcentage du total
+                            try {   // colonnes calculées d'une nomenclature : formule et pourcentage du total
                                 int n0c = _projet.Objets.Count;
                                 CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 130.0, 100.0 }, new[] { 133.0, 100.0 }, new[] { 133.0, 102.0 }, new[] { 130.0, 102.0 } }, 6, ZTravail());
                                 CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 135.0, 100.0 }, new[] { 140.0, 100.0 }, new[] { 140.0, 102.0 }, new[] { 135.0, 102.0 } }, 10, ZTravail());
@@ -357,8 +364,8 @@ namespace DirectBim
                                 double sp = lignes.Sum(r => num(r[cp]));
                                 note("colonnes calculées : colonnes " + string.Join(",", ent) + " ; Double = 2 x surface sur " + corps.Count + " ligne(s) : " + dblOk + " (True) ; somme des parts " + Math.Round(sp, 1) + " (attendu 100), part du total « " + tot[cp] + " » (100) ; Arrondi de la dernière ligne « " + lignes.Last()[ca] + " » (round(" + lignes.Last()[cs] + "/3)+4) ; champ absent « " + lignes.Last()[ci] + " » et division par zéro « " + lignes.Last()[cz] + " » (vides)");
                                 Defaire(); Defaire(); if (_projet.Objets.Count != n0c) note("colonnes calculées : ECHEC retour à " + n0c + " objets, " + _projet.Objets.Count);
-                            }
-                            {   // révisions : nuages, tableau de révisions de la planche, liste des planches
+                            } catch (Exception ex) { note("ECHEC bloc formule et pourcentage du total : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
+                            try {   // révisions : nuages, tableau de révisions de la planche, liste des planches
                                 var vr = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan");
                                 int nRev0 = Revisions().Count, nAn0 = _projet.Items.Count(i => i.Genre == "annotation");
                                 var sans = CreerNuage(vr, 1, 1, 3, 3);
@@ -370,6 +377,19 @@ namespace DirectBim
                                 var lpl = new Item { Genre = "liste", Nom = "Liste des planches test" }; lpl.Params["Source"] = "Planches"; lpl.Params["Colonnes"] = "Numéro,Nom,Format,Vues,Dernière révision"; lpl.Params["Trier par"] = "Numéro";
                                 var tpl = new FenetreListe(_projet, lpl).Tableau(); var lgp = tpl.FirstOrDefault(r => r.Contains("999"));
                                 note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
+                                {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
+                                    var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
+                                    if (cv != null)
+                                    {
+                                        pq.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] += ";" + cv.Id + "|100|100|200|150";
+                                        string d1 = NumeroDetail(pq, cv); var pf = PlancheDe(cv); bool surPlanche = pf != null && pf.Id == pq.Id;
+                                        string rj = System.Text.Json.JsonSerializer.Serialize(Reperes()); bool rep1 = rj.Contains("\"det\":\"" + d1 + "\",\"fol\":\"999\"");
+                                        cv.Params["Numéro de détail"] = "7"; string d2 = NumeroDetail(pq, cv);
+                                        note("numéro de détail : par défaut « " + d1 + " » (attendu 2, deuxième vue de la planche), choisi « " + d2 + " » (7) ; planche de la vue trouvée " + surPlanche + " (True) ; repère de coupe avec détail et planche 999 : " + rep1 + " (True)");
+                                        cv.Params.Remove("Numéro de détail");
+                                    }
+                                    else note("numéro de détail : ECHEC pas de coupe dans le projet");
+                                }
                                 {   // cote d'altitude : haut / bas / relatif à un niveau
                                     var mw = _projet.Objets.LastOrDefault(o => o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs" && o.X > 99);
                                     if (mw != null && vr != null)
@@ -383,8 +403,8 @@ namespace DirectBim
                                     else note("cote d'altitude : ECHEC pas de mur ou de plan");
                                 }
                                 // la planche d'essai, ses révisions et ses nuages restent en place : le PDF exporté en fin de test doit contenir le tableau de révisions
-                            }
-                            {   // plan de couleurs des pièces : département renseigné, annulable
+                            } catch (Exception ex) { note("ECHEC bloc , tableau de révisions de la planche, li : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
+                            try {   // plan de couleurs des pièces : département renseigné, annulable
                                 int n0p = _projet.Objets.Count; CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 120.0, 100.0 }, new[] { 124.0, 100.0 }, new[] { 124.0, 104.0 }, new[] { 120.0, 104.0 } }, 16, ZTravail());
                                 var pc = _projet.Objets.Last(); DefinirDepartement(new System.Collections.Generic.List<Objet> { pc }, "Tertiaire");
                                 string dp1 = pc.Params.ContainsKey("Département") ? pc.Params["Département"] : "(absent)"; Defaire(); string dp2 = _projet.Objets.First(o => o.Id == pc.Id).Params.ContainsKey("Département") ? "présent" : "absent"; Refaire();
@@ -392,7 +412,7 @@ namespace DirectBim
                                 var vp = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan"); var defs = Schemas.Pour("vue").Where(d => d.Cle == "Schéma de couleurs").ToList();
                                 note("plan de couleurs : département « " + dp1 + " » (Tertiaire), après annuler " + dp2 + " (absent), après rétablir « " + dp3 + " » (Tertiaire) ; paramètre de vue présent " + (defs.Count == 1) + " (True), valeur par défaut " + (vp == null ? "?" : vp.Valeur("Schéma de couleurs", "Aucun")) + " (Aucun)");
                                 Defaire(); Defaire(); if (_projet.Objets.Count != n0p) note("plan de couleurs : ECHEC retour à " + n0p + " objets, " + _projet.Objets.Count);
-                            }
+                            } catch (Exception ex) { note("ECHEC bloc département renseigné, annulable : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
                             {   // intelligence des chemins de câbles : parcours, montée, transition, té, raccords automatiques
                                 double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcDernier = null; _cdcL = 0.3; _cdcH = 0.06; _cdcAlt = 3.0; double zt = ZTravail();
                                 Func<string> rac = () => string.Join(", ", _projet.Objets.Where(o => EstRaccord(o) && o.X > 79).GroupBy(o => o.Params["Famille"]).OrderBy(g => g.Key).Select(g => g.Key + "=" + g.Count()));
@@ -434,7 +454,7 @@ namespace DirectBim
                                 _selIds.Clear(); _selIds.Add(fams[1].Id); SelectionnerCircuit(); note("sélection circuit : " + _selIds.Count + " (attendu 1)");
                                 var lt = ListeTableau("TGBT"); _projet.Items.Add(lt); var fl3 = new FenetreListe(_projet, lt) { Owner = this }; fl3.Show();
                                 note("tableau : " + fl3.Resume); fl3.Close();
-                                {   // facteurs de demande : classification de charge constante, puis par charge
+                                try {   // facteurs de demande : classification de charge constante, puis par charge
                                     string typ = cir.Valeur("Type de système"); var cl = new Item { Genre = "classification", Nom = typ }; cl.Params["Méthode"] = "Constante"; cl.Params["Facteur de demande (%)"] = "50"; _projet.Items.Add(cl); RecalculerCircuits();
                                     note("facteur de demande constant (classification « " + typ + " ») : charge " + cir.Valeur("Charge apparente (VA)") + " VA, facteur " + cir.Valeur("Facteur de demande (%)") + " % (50), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA (attendu la moitié)");
                                     cl.Params["Méthode"] = "Par charge"; cl.Params["Tranches (VA=%)"] = "0=100;50=80"; RecalculerCircuits();
@@ -444,7 +464,7 @@ namespace DirectBim
                                     note("appareil du circuit : charge " + (ob == null ? "?" : ob.Params["Charge apparente (VA)"]) + " VA, estimée " + (ob == null ? "?" : ob.Params.ContainsKey("Charge estimée (VA)") ? ob.Params["Charge estimée (VA)"] : "absente") + " VA");
                                     _projet.Items.Remove(cl); RecalculerCircuits();
                                     note("sans classification : facteur " + cir.Valeur("Facteur de demande (%)") + " % (attendu 100), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA = charge " + cir.Valeur("Charge apparente (VA)"));
-                                }
+                                } catch (Exception ex) { note("ECHEC bloc classification de charge constante, puis : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
                                 { var pls = _projet.Items.FirstOrDefault(i => i.Genre == "planche");
                                   if (pls != null) { pls.Params["Vues placées"] = (pls.Valeur("Vues placées") + ", " + lt.Nom).Trim(' ', ','); var pl2 = PlacementsDe(pls); var tab = TableauListe(lt);
                                     note("nomenclature sur planche : " + pl2.Count(r => r.Id == lt.Id) + " placement(s), tableau " + tab.Count + " lignes x " + tab[0].Length + " colonnes");
@@ -460,7 +480,7 @@ namespace DirectBim
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
                         }
-                        catch (Exception ex) { note("ERREUR création : " + ex.Message); }
+                        catch (Exception ex) { note("ERREUR création : " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(5).Select(q => q.Trim()))); }
                         phase = 44; depuis = DateTime.Now;
                     }
                 }

@@ -90,7 +90,9 @@ Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas véri
 
 **Chemins de câbles** : « Section CDC » (ruban, Créer) fixe la largeur x hauteur (mm) et l'altitude du centre pour les prochains tracés (Tracer CDC). Les valeurs restent modifiables ensuite dans les propriétés ; la famille « Chemin de câbles à échelle » et les paramètres Largeur/Hauteur/Altitude servent aux nomenclatures. **Filtrer** (ruban, Modifier) ne garde dans la sélection qu'une catégorie.
 
-**Exporter planches** (ruban, Fichier) écrit un PDF par planche du projet dans le dossier choisi.
+**Exporter planches** (ruban, Fichier) écrit un PDF par planche du projet dans le dossier choisi (fichiers nommés « numéro-nom »). **Jeu en un PDF** écrit toutes les planches dans un seul fichier, une page par planche, dans l'ordre des numéros.
+
+**Numéro de détail** : chaque vue placée sur une planche reçoit un numéro (son rang de pose, ou la valeur de « Numéro de détail » dans ses propriétés), affiché au début de son titre sur la planche ; dans les plans, la tête du repère de coupe montre alors ce numéro en haut et le numéro de la planche en bas.
 
 **Altitude** (ruban, Annoter) : on clique un objet dans un plan puis l'emplacement du texte ; la cote affiche le haut de l'objet (réglable : bas, haut et bas, relatif à un niveau, avec un repère) et suit l'objet s'il bouge.
 

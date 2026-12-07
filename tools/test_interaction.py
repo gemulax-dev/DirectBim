@@ -250,6 +250,9 @@ with sync_playwright() as p:
         send({"t": "annots", "den": 100, "l": [dict(id='a1', k='alt', x1=60, y1=30, x2=58, y2=28, txt='+2,80')], "rep": []}); pg.wait_for_timeout(500)
         v10 = json.loads(pg.evaluate("window.__vecteur()")); ta = [t['txt'] for t in v10['texts']]
         print('cote d altitude : texte', '+2,80' in ta, ', traits', len(v10['lines']) - nl0, '(> 18 : cercle, croix, repère, soulignement)', 'OK' if '+2,80' in ta and len(v10['lines']) - nl0 > 18 else 'ECHEC')
+        send({"t": "annots", "den": 100, "l": [], "rep": [dict(id='c1', nom='Coupe 1', num='1', det='3', fol='A101', ax=70, ay=10, bx=76, by=10), dict(id='c2', nom='Coupe 2', num='2', ax=70, ay=20, bx=76, by=20)]}); pg.wait_for_timeout(500)
+        v11 = json.loads(pg.evaluate("window.__vecteur()")); tt = [t['txt'] for t in v11['texts']]
+        print('repère de coupe avec numéro de détail et planche : texte', [x for x in tt if x in ('1', '2', '3', 'A101')], '(3 et A101 pour la coupe sur planche, 2 pour l autre)', 'OK' if '3' in tt and 'A101' in tt and '2' in tt and '1' not in tt else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

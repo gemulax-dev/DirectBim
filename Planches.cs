@@ -154,6 +154,23 @@ namespace DirectBim
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
+        /// <summary>
+        /// Numéro de détail d'une vue sur une planche (Revit : « Detail Number », unique par planche, numéro de la vue sur la planche ; par défaut l'ordre de pose). Le
+        /// repère de coupe affiche numéro de détail et numéro de planche quand la vue est sur une planche (aide Autodesk « Setting Parameters for the Section Head »).
+        /// </summary>
+        internal string NumeroDetail(Item planche, Item vue)
+        {
+            string n = vue.Valeur("Numéro de détail", ""); if (n.Length > 0) return n;
+            var ids = Placements(planche).Select(r => r.Id).Where(id => _projet.Items.Any(i => i.Id == id && i.Genre == "vue")).ToList();
+            int k = ids.IndexOf(vue.Id); return k < 0 ? "" : (k + 1).ToString();
+        }
+
+        /// <summary>La planche qui porte une vue (la première), ou null.</summary>
+        internal Item PlancheDe(Item vue)
+        {
+            return _projet.Items.FirstOrDefault(p => p.Genre == "planche" && p.Valeur(ClePlacements).Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries).Any(e => e.Trim().StartsWith(vue.Id + "|")));
+        }
+
         List<object> Reperes()
         {
             var r = new List<object>();
@@ -164,9 +181,10 @@ namespace DirectBim
                 if (g.Length != 7) continue;
                 try
                 {
+                    Item pl = PlancheDe(v); string det = pl == null ? "" : NumeroDetail(pl, v), fol = pl == null ? "" : (pl.Valeur("Numéro").Length > 0 ? pl.Valeur("Numéro") : pl.Nom);
                     double[] o = g[0].Split(',').Select(c => P(c.Trim())).ToArray(), d = g[1].Split(',').Select(c => P(c.Trim())).ToArray(), w = g[4].Split(',').Select(c => P(c.Trim())).ToArray();
                     var num = System.Text.RegularExpressions.Regex.Match(v.Nom, @"\d+\s*$");
-                    r.Add(new { id = v.Id, nom = v.Nom, num = num.Success ? num.Value.Trim() : v.Nom.Substring(0, Math.Min(1, v.Nom.Length)),
+                    r.Add(new { id = v.Id, nom = v.Nom, det, fol, num = num.Success ? num.Value.Trim() : v.Nom.Substring(0, Math.Min(1, v.Nom.Length)),
                         ax = o[0] + d[0] * w[0], ay = o[1] + d[1] * w[0], bx = o[0] + d[0] * w[1], by = o[1] + d[1] * w[1] });
                 }
                 catch { }
@@ -309,7 +327,8 @@ namespace DirectBim
             {
                 try
                 {
-                    string nom = string.Concat(p.Nom.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim();
+                    string num = p.Valeur("Numéro", "").Trim(), titre = num.Length > 0 ? num + "-" + p.Nom : p.Nom;   // règle de nommage « numéro-nom », comme l'exemple <SheetNumber>-<SheetName> de l'aide Autodesk
+                    string nom = string.Concat(titre.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim();
                     if (nom.Length == 0) nom = "planche"; string base_ = nom; int k = 2; while (!vus.Add(nom)) nom = base_ + " (" + (k++) + ")";
                     string chemin = System.IO.Path.Combine(dossier, nom + ".pdf");
                     if (File.Exists(chemin)) File.Delete(chemin);
@@ -319,6 +338,34 @@ namespace DirectBim
                 catch (Exception ex) { _etat.Text = "Export de « " + p.Nom + " » impossible : " + ex.Message; }
             }
             return n;
+        }
+
+        /// <summary>Jeu de planches en un seul PDF (une page par planche, dans l'ordre des numéros) ; rend le nombre de pages.</summary>
+        internal async Task<int> ExporterJeuPdf(string chemin)
+        {
+            PdfMini pdf = null; int n = 0;
+            foreach (Item p in _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList())
+            {
+                try
+                {
+                    var w = new FenetrePlanche(this, p); await w.Actualiser();
+                    double[] f = FormatPlanche(p);
+                    if (pdf == null) pdf = new PdfMini(f[0], f[1]); else pdf.NouvellePage(f[0], f[1]);
+                    w.DessinerPdf(pdf); w.Close(); n++;
+                }
+                catch (Exception ex) { _etat.Text = "Planche « " + p.Nom + " » ignorée : " + ex.Message; }
+            }
+            if (pdf != null) File.WriteAllBytes(chemin, pdf.Octets());
+            return n;
+        }
+
+        async void ExporterJeu()
+        {
+            if (!_projet.Items.Any(i => i.Genre == "planche")) { _etat.Text = "Aucune planche à exporter."; return; }
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _projet.Nom.Replace(':', '-').Replace('/', '-') + " - planches.pdf" }; if (d.ShowDialog() != true) return;
+            _etat.Text = "Export du jeu de planches en cours…";
+            int n = await ExporterJeuPdf(d.FileName);
+            _etat.Text = n + " planche(s) dans un seul PDF : " + d.FileName;
         }
 
         async void ExporterPlanches()
@@ -571,7 +618,7 @@ namespace DirectBim
                 byte[] png;
                 if (_images.TryGetValue(r.Id, out png)) cadreV.Children.Add(new Image { Source = Charger(png), Stretch = Stretch.Uniform, Margin = new Thickness(0.5) });
                 else cadreV.Children.Add(new TextBlock { Text = v == null ? r.Id : v.Nom, FontSize = 5, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
-                var titre = new TextBlock { Text = v == null ? "" : TitreVue(v), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
+                var titre = new TextBlock { Text = v == null ? "" : TitreVue(v, _f.NumeroDetail(_p, v)), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
                 cadreV.Children.Add(titre);
                 Canvas.SetLeft(cadreV, r.X - r.L / 2); Canvas.SetTop(cadreV, _fmt[1] - r.Y - r.H / 2);
                 Deplacable(cadreV, r);
@@ -581,11 +628,12 @@ namespace DirectBim
             _etat.Text = _fmt[0].ToString("0") + " × " + _fmt[1].ToString("0") + " mm  ·  " + _pl.Count + " vue(s) placée(s)  ·  glisse une vue pour la déplacer, Ctrl + molette pour la redimensionner";
         }
 
-        static string TitreVue(Item v)
+        static string TitreVue(Item v, string detail = "")
         {
             string t = v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom;
             string e = v.Valeur("Échelle de la vue");
-            return e.Length > 0 && v.Valeur("Type de vue") != "3D" ? t + "   (" + e + ")" : t;
+            t = e.Length > 0 && v.Valeur("Type de vue") != "3D" ? t + "   (" + e + ")" : t;
+            return detail.Length > 0 ? detail + "   " + t : t;
         }
 
         static BitmapSource Charger(byte[] png)
@@ -728,6 +776,17 @@ namespace DirectBim
             try
             {
                 var pdf = new PdfMini(_fmt[0], _fmt[1]);
+                DessinerPdf(pdf);
+                File.WriteAllBytes(chemin, pdf.Octets());
+                _etat.Text = "PDF écrit : " + chemin;
+            }
+            catch (Exception ex) { _etat.Text = "Export PDF impossible : " + ex.Message; }
+        }
+
+        /// <summary>Dessine la planche sur la page en cours du PDF donné (cadre, vues, nomenclatures, cartouche, tableau de révisions).</summary>
+        public void DessinerPdf(PdfMini pdf)
+        {
+            {
                 pdf.Rectangle(5, 5, _fmt[0] - 10, _fmt[1] - 10, 0.5);
                 foreach (Placement r in _pl)
                 {
@@ -763,7 +822,7 @@ namespace DirectBim
                     }
                     pdf.Rectangle(x, y, r.L, r.H, 0.35);
                     Item v = _f.ItemParId(r.Id);
-                    if (v != null) pdf.Texte(x + 1.5, y + 1.5, 3.2, TitreVue(v));
+                    if (v != null) pdf.Texte(x + 1.5, y + 1.5, 3.2, TitreVue(v, _f.NumeroDetail(_p, v)));
                 }
                 double cl = 120, ch = 30, cx = _fmt[0] - 5 - cl, cy = 5;
                 pdf.Rectangle(cx, cy, cl, ch, 0.5);
@@ -778,87 +837,7 @@ namespace DirectBim
                     pdf.Texte(cx + 3, by0 + rvs.Count * rh + 1.5, 3.4, "Révisions");
                     for (int i = 0; i < rvs.Count; i++) { string d = rvs[i][2]; if (d.Length > 48) d = d.Substring(0, 48); pdf.Texte(cx + 3, by0 + i * rh + 1.5, 3.2, rvs[i][0] + "    " + rvs[i][1] + "    " + d); }
                 }
-                File.WriteAllBytes(chemin, pdf.Octets());
-                _etat.Text = "PDF écrit : " + chemin;
             }
-            catch (Exception ex) { _etat.Text = "Export PDF impossible : " + ex.Message; }
-        }
-    }
-
-    /// <summary>Écrivain PDF minimal (une page, images JPEG, rectangles, texte) : aucune dépendance.</summary>
-    public class PdfMini
-    {
-        readonly double _l, _h; readonly StringBuilder _c = new StringBuilder();
-        readonly List<byte[]> _imgs = new List<byte[]>(); readonly List<int[]> _dims = new List<int[]>();
-        const double MM = 72.0 / 25.4;
-        public PdfMini(double lmm, double hmm) { _l = lmm * MM; _h = hmm * MM; }
-        static string N(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
-        public void Rectangle(double x, double y, double l, double h, double ep) { _c.Append(N(ep * MM) + " w " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re S\n"); }
-        public void ClipDebut(double x, double y, double l, double h) { _c.Append("q " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re W n\n"); }
-        public void ClipFin() { _c.Append("Q\n"); }
-        public void Ligne(double x1, double y1, double x2, double y2, double ep) { _c.Append(N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S\n"); }
-        /// <summary>Polygone coloré à moitié transparent (plan de couleurs des pièces) : la maquette reste lisible dessous.</summary>
-        public void PolygoneCouleur(IList<double[]> p, double r, double g, double b)
-        {
-            if (p.Count < 3) return;
-            var sb = new StringBuilder("q /GS5 gs " + N(r) + " " + N(g) + " " + N(b) + " rg ");
-            for (int i = 0; i < p.Count; i++) sb.Append(N(p[i][0] * MM) + " " + N(p[i][1] * MM) + (i == 0 ? " m " : " l "));
-            _c.Append(sb + "f Q\n");
-        }
-
-        public void Polygone(IList<double[]> p, double gris)
-        {
-            if (p.Count < 3) return;
-            var sb = new StringBuilder(N(gris) + " g ");
-            for (int i = 0; i < p.Count; i++) sb.Append(N(p[i][0] * MM) + " " + N(p[i][1] * MM) + (i == 0 ? " m " : " l "));
-            _c.Append(sb + "f 0 g\n");
-        }
-        /// <summary>Texte centré sur (x, y), tourné de « ang » radians.</summary>
-        public void TexteCentre(double x, double y, double corps, double ang, string t)
-        {
-            var sb = new StringBuilder();
-            foreach (char ch in t ?? "") { if (ch == '(' || ch == ')' || ch == '\\') sb.Append('\\'); sb.Append(ch > 255 ? '?' : ch); }
-            double w = 0.5 * corps * (t ?? "").Length, c = Math.Cos(ang), s = Math.Sin(ang);
-            double ox = x - (w / 2) * c + (corps * 0.35) * s, oy = y - (w / 2) * s - (corps * 0.35) * c;
-            _c.Append("BT /F1 " + N(corps * MM) + " Tf " + N(c) + " " + N(s) + " " + N(-s) + " " + N(c) + " " + N(ox * MM) + " " + N(oy * MM) + " Tm (" + sb + ") Tj ET\n");
-        }
-        public void Image(byte[] jpg, int pw, int ph, double x, double y, double l, double h)
-        {
-            _imgs.Add(jpg); _dims.Add(new[] { pw, ph });
-            _c.Append("q " + N(l * MM) + " 0 0 " + N(h * MM) + " " + N(x * MM) + " " + N(y * MM) + " cm /Im" + _imgs.Count + " Do Q\n");
-        }
-        public void Texte(double x, double y, double corps, string t)
-        {
-            var sb = new StringBuilder();
-            foreach (char ch in t ?? "") { if (ch == '(' || ch == ')' || ch == '\\') sb.Append('\\'); sb.Append(ch > 255 ? '?' : ch); }
-            _c.Append("BT /F1 " + N(corps * MM) + " Tf " + N(x * MM) + " " + N(y * MM) + " Td (" + sb + ") Tj ET\n");
-        }
-        public byte[] Octets()
-        {
-            var latin = Encoding.GetEncoding("iso-8859-1");
-            var ms = new MemoryStream(); var offs = new List<long>();
-            Action<string> e = s => { var b = latin.GetBytes(s); ms.Write(b, 0, b.Length); };
-            Action<int> debut = n => { offs.Add(ms.Position); e(n + " 0 obj\n"); };
-            e("%PDF-1.4\n");
-            int nIm = _imgs.Count;
-            string xobj = string.Join(" ", Enumerable.Range(1, nIm).Select(i => "/Im" + i + " " + (5 + i) + " 0 R"));
-            debut(1); e("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-            debut(2); e("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-            debut(3); e("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + N(_l) + " " + N(_h) + "] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /ExtGState << /GS5 << /ca 0.5 /CA 0.5 >> >> /XObject << " + xobj + " >> >> >>\nendobj\n");
-            byte[] flux = latin.GetBytes(_c.ToString());
-            debut(4); e("<< /Length " + flux.Length + " >>\nstream\n"); ms.Write(flux, 0, flux.Length); e("\nendstream\nendobj\n");
-            debut(5); e("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
-            for (int i = 0; i < nIm; i++)
-            {
-                debut(6 + i);
-                e("<< /Type /XObject /Subtype /Image /Width " + _dims[i][0] + " /Height " + _dims[i][1] + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + _imgs[i].Length + " >>\nstream\n");
-                ms.Write(_imgs[i], 0, _imgs[i].Length); e("\nendstream\nendobj\n");
-            }
-            long xref = ms.Position; int total = 6 + nIm;
-            e("xref\n0 " + total + "\n0000000000 65535 f \n");
-            foreach (long o in offs) e(o.ToString("0000000000") + " 00000 n \n");
-            e("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
-            return ms.ToArray();
         }
     }
 }
