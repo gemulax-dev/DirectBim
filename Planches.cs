@@ -135,7 +135,7 @@ namespace DirectBim
 
         void ChoisirOutil(string k)
         {
-            _cdcDernier = null; _murDernier = null;
+            _cdcDernier = null; _murDernier = null; _conduitDernier = null;
             if (k == "nuage" && RevisionCourante() == null) { _etat.Text = "Nuage de révision : crée d'abord une révision (bouton Révision)."; return; }
             try { _web.Focus(); } catch { }
             if (k.StartsWith("fam:"))
@@ -150,7 +150,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "conduit" ? "Conduit" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -479,6 +479,7 @@ namespace DirectBim
                 return;
             }
             else if (k == "mur") { TracerMur(ax, ay, bx, by, z, niveau); return; }
+            else if (k == "conduit") { TracerConduit(ax, ay, bx, by, z, niveau); return; }
             else { TracerCdc(ax, ay, bx, by, z, niveau); return; }
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
             AjouterObjet(o);

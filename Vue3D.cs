@@ -82,7 +82,7 @@ namespace DirectBim
                                 ApresSelection(); RemplirArbre();
                                 break;
                             }
-                        case "outilFin": _cdcDernier = null; _murDernier = null; _etat.Text = "Outil terminé."; break;
+                        case "outilFin": _cdcDernier = null; _murDernier = null; _conduitDernier = null; _etat.Text = "Outil terminé."; break;
                         case "cdcHerite": _cdcHerite = !_cdcHerite; _etat.Text = _cdcHerite ? "CDC : hérite de la section et de l'altitude du chemin dont tu pars (Espace pour désactiver)." : "CDC : n'hérite plus, la section et l'altitude choisies sont utilisées (Espace pour réactiver)."; break;
                         case "sim": if (NoteTest != null) NoteTest("sim : " + r.GetProperty("d").GetString()); break;
                         case "deplacer":

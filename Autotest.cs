@@ -440,6 +440,17 @@ namespace DirectBim
                                 note("annuler le dernier tracé : " + apresDefaire + " | rétabli : " + rac() + " (attendu sans Té puis avec Té)");
                                 _cdcDernier = null; _cdcL = l0; _cdcH = h0; _cdcAlt = a0;
                             }
+                            {   // conduits : parcours, montée, diamètre, désignation, nomenclature, IFC
+                                double d0c = _conduitD, a0c = _conduitAlt; _conduitDernier = null; _conduitD = 0.025; _conduitAlt = 3.0; double zc2 = ZTravail();
+                                Tracer("conduit", 120, 120, 125, 120, zc2); _conduitAlt = 3.8; Tracer("conduit", 125, 120, 125, 124, zc2);
+                                var cds = _projet.Objets.Where(o => o.EstCdc && o.X > 119 && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Conduits").ToList();
+                                var mc2 = cds.FirstOrDefault(o => Math.Abs(o.X - o.X2) < 1e-6 && Math.Abs(o.Y - o.Y2) < 1e-6 && Math.Abs(o.Z - o.Z2) > 0.5);
+                                note("conduits : " + cds.Count + " tronçon(s) (attendu 3 dont 1 montée) ; montée " + (mc2 == null ? "ABSENTE" : Math.Round(mc2.Z - zc2, 2) + " -> " + Math.Round(mc2.Z2 - zc2, 2) + " (attendu 3 -> 3,8)") + " ; désignation « " + Designation(cds[0]) + " » (attendu Conduit Ø25)");
+                                var ifcC = Ifc.Exporter(_projet, "t");
+                                note("IFC conduits : CONDUITSEGMENT " + System.Text.RegularExpressions.Regex.Matches(ifcC, "CONDUITSEGMENT").Count + " (attendu >= 3), IFCCIRCLEPROFILEDEF " + System.Text.RegularExpressions.Regex.Matches(ifcC, "IFCCIRCLEPROFILEDEF").Count + " (attendu >= 3)");
+                                Defaire(); note("annuler le dernier clic : " + _projet.Objets.Count(o => o.EstCdc && o.X > 119 && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Conduits") + " conduit(s) (attendu 1)");
+                                _conduitDernier = null; _conduitD = d0c; _conduitAlt = a0c;
+                            }
                             sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();

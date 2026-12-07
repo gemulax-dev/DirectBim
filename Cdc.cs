@@ -31,6 +31,7 @@ namespace DirectBim
         /// <summary>« 300 x 60 » : section d'un chemin de câbles ou d'un raccord, en millimètres.</summary>
         internal static string SectionTexte(Objet o)
         {
+            string cat0; if (o.EstCdc && o.Params.TryGetValue("Catégorie", out cat0) && cat0 == "Conduits") return "Ø" + Mm(o.Largeur);
             if (o.EstCdc) return Mm(o.Largeur) + " x " + Mm(o.Hauteur);
             string l, h;
             if (EstRaccord(o) && o.Params.TryGetValue("Largeur (m)", out l) && o.Params.TryGetValue("Hauteur (m)", out h))

@@ -930,6 +930,7 @@ function moveDelta(e, p) {
   if (e.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }   // Maj : contraint à un axe, comme Revit
   return { dx, dy };
 }
+const estReseau = c => c === 'Chemins de câbles' || c === 'Conduits';   // objets à axe posés en parcours (chemins de câbles, conduits)
 const estRect = k => k === 'dalle' || k === 'rect' || k === 'plafond' || k === 'toit' || k === 'nuage';
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
@@ -1684,7 +1685,7 @@ function prims2d() {
     }
     if (o.cat === 'Séparateurs de pièces' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zhi + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.35, sep: true }); continue; }   // séparateur de pièces : visible dans le plan, ferme les pièces
     if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zhi + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.25 }); continue; }   // ligne de détail
-    const estCdc = o.cat === 'Chemins de câbles' && o.c;
+    const estCdc = estReseau(o.cat) && o.c;
     if (o.cat === 'Plafonds' && planM.haut && !o.c) {   // plan de plafond : contour fin du plafond, sans remplissage
       if (o.z + o.lz >= zlo && o.z <= zhi) { const q = [[o.x - o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y + o.ly / 2], [o.x - o.lx / 2, o.y + o.ly / 2]]; for (let i = 0; i < 4; i++) P.lines.push({ a: q[i], b: q[(i + 1) % 4], pen: PLUME.dessous }); }
       continue;
@@ -1828,7 +1829,7 @@ function prims2d() {
   // (le coin extérieur est comblé) ; hypothèse : Revit raccorde automatiquement les murs et pose un coude aux chemins de câbles
   { const bout = new Map();
     for (const o of lastScene.objets) {
-      if (!o.c || (o.cat !== 'Murs' && o.cat !== 'Chemins de câbles')) continue;
+      if (!o.c || (o.cat !== 'Murs' && !estReseau(o.cat))) continue;
       const z0 = o.z - o.h / 2, z1 = o.z + o.h / 2; if (z1 < zlo || z0 > zhi) continue;
       for (const e of [0, 1]) {
         const x = e ? o.x2 : o.x, y = e ? o.y2 : o.y, k = o.cat + Math.round(x * 50) + ',' + Math.round(y * 50) + ',' + Math.round(o.z * 50) + ',' + Math.round(o.w * 1000);
@@ -1978,7 +1979,7 @@ function primsSec() {
   const cadre = poly => { let r = poly; for (const [ax, v, sg] of [[0, w[0], 1], [0, w[1], -1], [1, h[0], 1], [1, h[1], -1]]) { if (r.length < 3) return []; r = coupe(r, ax, v, sg); } return r.length >= 3 ? r : []; };
   const items = [];
   for (const o of lastScene.objets) {
-    if (o.cat !== 'Murs' && o.cat !== 'Sols' && !(o.cat === 'Chemins de câbles' && o.c) && !(o.parts && o.parts.length) && o.cat !== 'Portes' && o.cat !== 'Fenêtres') continue;
+    if (o.cat !== 'Murs' && o.cat !== 'Sols' && !(estReseau(o.cat) && o.c) && !(o.parts && o.parts.length) && o.cat !== 'Portes' && o.cat !== 'Fenêtres') continue;
     if (geo && geo.inst.get(o.src)) continue;
     let c3 = [];
     const boite = (x0, x1, y0, y1, z0, z1) => { for (let i = 0; i < 8; i++) c3.push([i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]); };
@@ -1997,7 +1998,7 @@ function primsSec() {
     const q = it.c3.map(p => prj(p[0], p[1], p[2]));
     let d0 = 1e9, d1 = -1e9; for (const p of q) { d0 = Math.min(d0, p[2]); d1 = Math.max(d1, p[2]); }
     if (d1 < pr[0] || d0 > pr[1]) continue;
-    const cut = d0 <= 0 && d1 >= 0 && d1 - d0 > 1e-9, o = it.o, estCdc = o.cat === 'Chemins de câbles';
+    const cut = d0 <= 0 && d1 >= 0 && d1 - d0 > 1e-9, o = it.o, estCdc = estReseau(o.cat);
     let poly;
     if (cut) {   // intersection du volume avec le plan d = 0 : points des arêtes qui le traversent
       const sec = [], n = q.length;
@@ -2347,7 +2348,7 @@ window.chrome.webview.addEventListener('message', async ev => {
           if (!selIds.length) { info('Sélectionne d\'abord un ou plusieurs objets, puis Déplacer.'); outil = ''; setOutilChip({}); dom.style.cursor = ''; }
           else { mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); info('Déplacer : clique le point de départ.'); }
         } else if (outil.startsWith('fam:')) info('Pose : ' + (m.nom || '') + ' — clique pour poser (autant de fois que voulu), Espace tourne, Échap ou clic droit termine.');
-        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'nuage' ? 'Nuage de révision' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
+        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'nuage' ? 'Nuage de révision' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : outil === 'conduit' ? 'Conduit' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
         break;
       }
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }

@@ -275,6 +275,12 @@ with sync_playwright() as p:
         send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 2.5, "style": "cachee", "nom": "Plan plafond", "haut": True}); pg.wait_for_timeout(500)
         vh = json.loads(pg.evaluate("window.__vecteur()"))
         print('plan de plafond : luminaires en plan normal', lum(vb), '(0), en plan de plafond', lum(vh), '(2) ; traits du contour du plafond en plus', contour(vh) - contour(vb), '(4)', 'OK' if lum(vb) == 0 and lum(vh) == 2 and contour(vh) - contour(vb) == 4 else 'ECHEC')
+        cd = dict(id='cd1', src='cd1', c=True, x=-2, y=-2, z=-5.0, x2=2, y2=-2, z2=-5.0, lx=0, ly=0, lz=0, w=0.02, h=0.02, col='#7A8A99', cat='Conduits', cx=0, cy=-2, cz=-5.0, ax=0, ay=-2, az=-5.0)
+        send({"t": "patch", "objets": [cd], "sel": []}); pg.wait_for_timeout(300)
+        send({"t": "plan", "z": -7.52, "cut": 3.0, "depth": 3.0, "style": "cachee", "nom": "Plan conduit", "haut": False}); pg.wait_for_timeout(500)
+        vc = json.loads(pg.evaluate("window.__vecteur()"))
+        pc = [q for q in vc['polys'] if q['k'] in ('bas', 'fam') and all(abs(c[1] + 2) <= 0.0101 for c in q['pts']) and abs(max(c[0] for c in q['pts']) - 2) < 0.02]
+        print('conduit dans le plan :', len(pc), 'polygone(s) (1)', 'OK' if len(pc) == 1 else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

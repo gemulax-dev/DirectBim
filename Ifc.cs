@@ -47,7 +47,7 @@ namespace DirectBim
             if (c == "Sols") return "IFCSLAB";
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
             if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
-            if (c == "Conduits") return "IFCDUCTSEGMENT";
+            if (c == "Conduits") return "IFCCABLECARRIERSEGMENT";   // IFC4 : un conduit est un IfcCableCarrierSegment de type CONDUITSEGMENT
             if (c == "Appareils d'éclairage") return "IFCLIGHTFIXTURE";
             if (c == "Équipements électriques") return "IFCELECTRICDISTRIBUTIONBOARD";
             if (c == "Portes") return "IFCDOOR";
@@ -122,7 +122,7 @@ namespace DirectBim
                 }
                 double ox, oy, oz, lx, ly, lz, ang; bool axe3d = false; double[] dAxe = null, dRef = null;
                 string catO; o.Params.TryGetValue("Catégorie", out catO);
-                if (o.EstCdc && catO == "Chemins de câbles")
+                if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits"))
                 {
                     // chemin de câbles : profil largeur x hauteur extrudé le long de l'axe réel (horizontal, incliné ou vertical)
                     double ddx = o.X2 - o.X, ddy = o.Y2 - o.Y, ddz = o.Z2 - o.Z, len3 = Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz), len2 = Math.Sqrt(ddx * ddx + ddy * ddy);
@@ -141,7 +141,7 @@ namespace DirectBim
                 if (lx <= 0 || ly <= 0 || lz <= 0) continue;
                 int pr0 = e("IFCCARTESIANPOINT((0.,0.))"), pdir = e("IFCDIRECTION((1.,0.))");
                 int pax = e("IFCAXIS2PLACEMENT2D(" + ref_(pr0) + "," + ref_(pdir) + ")");
-                int prof = e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
+                int prof = catO == "Conduits" ? e("IFCCIRCLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx / 2) + ")") : e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
                 int sol = e("IFCEXTRUDEDAREASOLID(" + ref_(prof) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(lz) + ")");
                 int rep = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(sol) + "))");
                 int pds = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(rep) + "))");
@@ -151,7 +151,7 @@ namespace DirectBim
                 int plo = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(axp) + ")");
                 string cl = Classe(o);
                 string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
-                if (cl == "IFCCABLECARRIERSEGMENT") pred = o.Params.ContainsKey("Famille") && o.Params["Famille"].Contains("échelle") ? ",.CABLELADDERSEGMENT." : ",.NOTDEFINED.";
+                if (cl == "IFCCABLECARRIERSEGMENT") pred = o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Conduits" ? ",.CONDUITSEGMENT." : o.Params.ContainsKey("Famille") && o.Params["Famille"].Contains("échelle") ? ",.CABLELADDERSEGMENT." : ",.NOTDEFINED.";
                 if (cl == "IFCCABLECARRIERFITTING") { string fm = o.Params.ContainsKey("Famille") ? o.Params["Famille"] : ""; pred = fm.StartsWith("Coude") ? ",.BEND." : fm == "Té" ? ",.TEE." : fm == "Croix" ? ",.CROSS." : fm == "Transition" ? ",.TRANSITION." : ",.NOTDEFINED."; }
                 string fin = cl == "IFCDOOR" ? "," + R(lz) + "," + R(lx) + ",.DOOR.,.NOTDEFINED.,$" : cl == "IFCWINDOW" ? "," + R(lz) + "," + R(lx) + ",.WINDOW.,.NOTDEFINED.,$" : pred;
                 int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + fin + ")");
