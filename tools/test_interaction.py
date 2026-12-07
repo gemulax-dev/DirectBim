@@ -193,6 +193,7 @@ with sync_playwright() as p:
         v3 = json.loads(pg.evaluate("window.__vecteur()"))
         nm0 = len([q for q in n2['polys'] if q['k'] == 'mur']); nm1 = len([q for q in v3['polys'] if q['k'] == 'mur'])
         print('porte dans un mur : polys mur', nm0, '->', nm1, ', traits +', len(v3['lines']) - len(n2['lines']), 'OK' if nm1 == nm0 + 2 and len(v3['lines']) - len(n2['lines']) > 30 else 'ECHEC')
+        nbw = pg.evaluate("window.__cam().picks"); print('mur percé en 3D : picks', nbw, '(murs d origine + portes ; chaque mur percé compte plusieurs segments)', 'OK' if nbw >= 14 else 'ECHEC')
         pg.evaluate("window.__log.length=0")
         send({"t": "outil", "k": "piece", "z": -7.5}); pg.wait_for_timeout(300)
         pg.evaluate("window.__cadre(13,12,12)"); pg.wait_for_timeout(300)

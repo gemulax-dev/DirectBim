@@ -337,6 +337,31 @@ function addBoxes(map, key, M, col) {
 }
 
 const tempHide = new Set(); let tempIso = null;
+// segments d'un mur percé par des portes / fenêtres (objets synthétiques à axe, mêmes champs que le mur) ; null si aucune ouverture ne le touche
+function murSegments(o, ouvrages) {
+  const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, zb = o.z - o.h / 2, zt = o.z + o.h / 2, ouv = [];
+  for (const q of ouvrages) {
+    const rx = q.x - o.x, ry = q.y - o.y, t = rx * ux + ry * uy, d = Math.abs(-rx * uy + ry * ux);
+    if (d > o.w / 2 + 0.03 || t < -0.01 || t > L + 0.01) continue;
+    let b0 = q.z, b1 = q.z + (q.lz || 0);
+    if (q.parts && q.parts.length) { b0 = q.z + Math.min(...q.parts.map(p => p.z)); b1 = q.z + Math.max(...q.parts.map(p => p.z + p.lz)); }
+    if (b1 < zb || b0 > zt) continue;
+    const hw = (Math.abs(ux) * q.lx + Math.abs(uy) * q.ly) / 2;
+    ouv.push({ a: Math.max(0, t - hw), b: Math.min(L, t + hw), b0: Math.max(zb, b0), b1: Math.min(zt, b1) });
+  }
+  if (!ouv.length) return null;
+  ouv.sort((p, q) => p.a - q.a);
+  const out = [], seg = (s, e, z0, z1) => { if (e - s < 0.005 || z1 - z0 < 0.005) return; out.push(Object.assign({}, o, { x: o.x + ux * s, y: o.y + uy * s, x2: o.x + ux * e, y2: o.y + uy * e, z: (z0 + z1) / 2, z2: (z0 + z1) / 2, h: z1 - z0 })); };
+  let cur = 0;
+  for (const v of ouv) {
+    seg(cur, v.a, zb, zt);
+    seg(v.a, v.b, v.b1, zt);     // linteau
+    seg(v.a, v.b, zb, v.b0);     // allège (nulle pour une porte)
+    cur = Math.max(cur, v.b);
+  }
+  seg(cur, L, zb, zt);
+  return out;
+}
 function buildScene(msg) {
   const t0 = performance.now();
   lastScene = msg;
@@ -345,6 +370,7 @@ function buildScene(msg) {
   const instB = new Map(), mergB = new Map(), boxB = new Map();
   const edgeParts = [], edgePartsD = [];
   picks = [];
+  const ouvrages3d = msg.objets.filter(q => q.cat === 'Portes' || q.cat === 'Fenêtres');
   let tris = 0, nGeo = 0;
   for (const o of msg.objets) {
     if (o.cat === 'Pièces') continue;   // une pièce n'existe qu'en plan (contour + étiquette) et dans les nomenclatures
@@ -412,6 +438,18 @@ function buildScene(msg) {
       const Mu = new THREE.Matrix4().makeScale(Math.max(0.01, size.x), Math.max(0.01, size.y), Math.max(0.01, size.z)); Mu.setPosition(ctr);
       picks.push({ id: o.id, box, decor, M: Mu });
       done = true;
+    }
+    if (!done && o.c && o.cat === 'Murs' && ouvrages3d.length) {
+      // mur percé : segments pleins entre les ouvertures, linteau au-dessus et allège sous les fenêtres (même identité que le mur : sélection, accroches)
+      const segs = murSegments(o, ouvrages3d);
+      if (segs) {
+        for (const sg of segs) {
+          const M = boxMatrix(sg, 0, 0, 0), box = unitBox.clone().applyMatrix4(M), decor = isDecor(o, box);
+          addBoxes(boxB, decor ? 'd' : 'o', M, o.col); (decor ? edgePartsD : edgeParts).push({ arr: boxEdges, M }); tris += 12;
+          picks.push({ id: o.id, box, decor, M });
+        }
+        done = true;
+      }
     }
     if (!done) {
       const M = boxMatrix(o, 0, 0, 0);
