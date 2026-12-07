@@ -1500,7 +1500,7 @@ rngCut.oninput = () => {
 rngCut.onchange = () => { if (mode === 'plan' && !planM.sec) post({ t: 'coupe', cut: +rngCut.value }); };
 // ---------- dessin 2D des murs et sols créés dans DirectBIM : poché plein quand l'élément est coupé, trait et fond clair en dessous
 // ---------- annotations d'un plan : cotes et textes
-let annots = { den: 100, l: [] };
+let annots = { den: 100, l: [], rep: [] };
 function clearAnn() { while (gAnn.children.length) { const c = gAnn.children.pop(); c.geometry && c.geometry.dispose(); if (c.material && c.material.map) c.material.map.dispose(); } }
 function texteMesh(txt, h, x, y, z, rot) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d');
@@ -1570,6 +1570,20 @@ function prims2d() {
       P.polys.push({ k: 'fam', pts });
       for (let i = 0; i < 4; i++) P.lines.push({ a: pts[i], b: pts[(i + 1) % 4], pen });
     }
+  }
+  // repères de coupe : ligne A → B, tête (cercle + numéro) en A, flèches de regard aux deux bouts.
+  // Revit montre la ligne de coupe avec une tête et une queue dans les plans (aide Autodesk « Create a Section View ») ; le dessin exact (cercle, flèche) est une supposition.
+  for (const s of annots.rep || []) {
+    const dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+    const ux = dx / L, uy = dy / L, lx = -uy, ly = ux, hh = 0.0025 * den, rad = 0.004 * den, pen = 0.35;
+    P.lines.push({ a: [s.ax, s.ay], b: [s.bx, s.by], pen });
+    for (const E of [[s.ax, s.ay], [s.bx, s.by]]) {   // flèche de regard (vers la gauche de A → B)
+      const tip = [E[0] + lx * hh * 3, E[1] + ly * hh * 3];
+      P.lines.push({ a: E, b: tip, pen }); P.lines.push({ a: tip, b: [tip[0] - lx * hh + ux * hh * 0.6, tip[1] - ly * hh + uy * hh * 0.6], pen }); P.lines.push({ a: tip, b: [tip[0] - lx * hh - ux * hh * 0.6, tip[1] - ly * hh - uy * hh * 0.6], pen });
+    }
+    const c = [s.ax - ux * rad, s.ay - uy * rad];   // tête : cercle posé dans le prolongement de la ligne, côté A
+    for (let i = 0; i < 24; i++) { const a0 = i / 24 * 2 * Math.PI, a1 = (i + 1) / 24 * 2 * Math.PI; P.lines.push({ a: [c[0] + Math.cos(a0) * rad, c[1] + Math.sin(a0) * rad], b: [c[0] + Math.cos(a1) * rad, c[1] + Math.sin(a1) * rad], pen: 0.25 }); }
+    P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(s.num) });
   }
   // annotations : cotes et textes
   const h = 0.0025 * den;

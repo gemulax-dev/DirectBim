@@ -106,6 +106,7 @@ namespace DirectBim
                 f(ax) + "," + f(ay) + "," + f(zPlan) + " ; " + f(rx) + "," + f(ry) + ",0 ; 0,0,1 ; " + f(dx) + "," + f(dy) + ",0 ; 0," + f(len) + " ; " + f(zmin - zPlan) + "," + f(zmax - zPlan) + " ; -15,0";
             _projet.Items.Add(it); _sale = true;
             DiffuserItem(it); RemplirArbre();
+            EnvoyerAnnots();
             OuvrirItem(it);
             _etat.Text = it.Nom + " créée : modifie « Plan de coupe » dans les propriétés pour changer sa profondeur ou sa hauteur.";
         }
@@ -136,6 +137,27 @@ namespace DirectBim
             _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
+        /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
+        List<object> Reperes()
+        {
+            var r = new List<object>();
+            foreach (var v in _projet.Items.Where(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"))
+            {
+                string cle = v.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe"));
+                string[] g = cle == null ? new string[0] : v.Params[cle].Split(';');
+                if (g.Length != 7) continue;
+                try
+                {
+                    double[] o = g[0].Split(',').Select(c => P(c.Trim())).ToArray(), d = g[1].Split(',').Select(c => P(c.Trim())).ToArray(), w = g[4].Split(',').Select(c => P(c.Trim())).ToArray();
+                    var num = System.Text.RegularExpressions.Regex.Match(v.Nom, @"\d+\s*$");
+                    r.Add(new { id = v.Id, nom = v.Nom, num = num.Success ? num.Value.Trim() : v.Nom.Substring(0, Math.Min(1, v.Nom.Length)),
+                        ax = o[0] + d[0] * w[0], ay = o[1] + d[1] * w[0], bx = o[0] + d[0] * w[1], by = o[1] + d[1] * w[1] });
+                }
+                catch { }
+            }
+            return r;
+        }
+
         void EnvoyerAnnots()
         {
             Item v = _ongletActif;
@@ -146,7 +168,7 @@ namespace DirectBim
             }).ToList();
             double den = 100;
             if (v != null) { var m = System.Text.RegularExpressions.Regex.Match(v.Valeur("Échelle de la vue"), @"1\s*:\s*(\d+)"); if (m.Success) den = P(m.Groups[1].Value); }
-            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l }));
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes() }));
         }
 
         /// <summary>Cercle de détail : 48 segments de ligne (le moteur n'a pas encore d'arc).</summary>

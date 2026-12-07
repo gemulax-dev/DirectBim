@@ -2,7 +2,7 @@
 # Prérequis : /tmp/t3/package (three@0.160), google-chrome, playwright. Usage : python3 tools/test_interaction.py
 import re, json, subprocess, time, sys
 from playwright.sync_api import sync_playwright
-src = open('/mnt/user-data/outputs/DirectBIM/Ressources/page.html', encoding='utf-8').read()
+src = open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'Ressources', 'page.html'), encoding='utf-8').read()
 src = re.sub(r'<script type="importmap">.*?</script>', '<script type="importmap">{"imports":{"three":"/package/build/three.module.js","three/addons/":"/package/examples/jsm/"}}</script>', src, flags=re.S)
 src = src.replace('<head>', '<head><script>window.__log=[];window.chrome={webview:{postMessage:o=>window.__log.push(o),addEventListener:(t,f)=>{window.__send=f;}}};</script>', 1)
 open('/tmp/t3/page.html', 'w', encoding='utf-8').write(src)
@@ -152,6 +152,14 @@ with sync_playwright() as p:
         a2 = dict(objs[0]); a2['x'] = 3.0; a2['cx'] = 3.0; a2['ax'] = 3.0
         send({"t": "patch", "objets": [a2], "sel": ["a"]}); pg.wait_for_timeout(600)
         print('correctif :', pg.evaluate("document.getElementById('info').textContent"))
+    if not REEL:   # repère de coupe dans le plan : ligne, flèches, tête numérotée (aussi dans l'export vectoriel du PDF)
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 4.5, "style": "cachee", "nom": "Plan repere"}); pg.wait_for_timeout(500)
+        n0 = json.loads(pg.evaluate("window.__vecteur()"))
+        send({"t": "annots", "den": 100, "l": [], "rep": [{"id": "v1", "nom": "Coupe 7", "num": "7", "ax": -3, "ay": 1, "bx": 3, "by": 1}]}); pg.wait_for_timeout(500)
+        v = json.loads(pg.evaluate("window.__vecteur()"))
+        ok = len(v['lines']) - len(n0['lines']) == 1 + 2 * 3 + 24 and any(t['txt'] == '7' for t in v['texts'])
+        print('repère de coupe :', len(v['lines']) - len(n0['lines']), 'traits', 'OK' if ok else 'ECHEC')
+        send({"t": "annots", "den": 100, "l": [], "rep": []}); pg.wait_for_timeout(300)
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

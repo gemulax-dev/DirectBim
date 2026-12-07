@@ -172,6 +172,7 @@ namespace DirectBim
                         double cx = xs[xs.Count / 2], cy = ys[ys.Count / 2];
                         TracerCoupe(cx - 25, cy - 4, cx + 25, cy - 4, -7.5);
                         note("coupe native : " + _projet.Items.Count(x => x.Genre == "vue" && x.Nom.StartsWith("Coupe ")) + " créée(s)");
+                        { var rp = Reperes(); note("repères de coupe : " + rp.Count + (rp.Count >= 1 ? " OK" : " ECHEC")); }
                         phase = 24; depuis = DateTime.Now;
                     }
                     else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }

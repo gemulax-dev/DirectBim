@@ -11,7 +11,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Nomenclatures (regroupement, quantités) | 48 % |
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle, nomenclatures sur planche) | 52 % |
-| Coupes et élévations | 35 % |
+| Coupes et élévations (repère de coupe dans les plans) | 39 % |
 | Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, Tab, sélection à la Revit) | 47 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
@@ -20,6 +20,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | **Total** | **≈ 42 %** |
 
 ## Historique
+- 2026-12-07 : repère de coupe dans les plans (ligne A → B, flèches de regard, tête numérotée), aussi dans le PDF vectoriel. Aide Autodesk « Create a Section View » : ligne de coupe + tête/queue ; le dessin exact (cercle, flèche) est une supposition. Vérifié : page (Chrome headless), build ; Windows : voir CI.
 - 2026-12-07 : nomenclatures (et tableaux de circuits) placables sur une planche, dessinées en vecteur dans le PDF (bouton « Placer sur une planche » dans la nomenclature).
 - 2026-12-07 : export IFC4 (Ifc.cs) : projet, site, bâtiment, niveaux, éléments en boîtes extrudées, classes IFC selon la catégorie, paramètres en jeu de propriétés. Structure vérifiée (références, nombre d'attributs d'après le schéma IFC4), pas ouvert dans un visualiseur IFC.
 - 2026-12-07 : Réseau linéaire (AR, option « 2e » de l'aide Autodesk « Array »), circuits : ajouter/retirer/sélectionner ; les copies ne gardent plus le circuit.
