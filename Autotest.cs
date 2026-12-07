@@ -331,6 +331,27 @@ namespace DirectBim
               note("séparateur de pièces : " + (_projet.Objets.Count - n0s) + " objet (attendu 1), catégorie " + sp.Params["Catégorie"] + ", famille " + sp.Params["Famille"] + ", ligne " + sp.EstCdc + " (True)"); Defaire(); note("séparateur annulé : " + (_projet.Objets.Count == n0s ? "OK" : "ECHEC")); }
                             { double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcL = 0.4; _cdcH = 0.06; _cdcAlt = 3.1; Tracer("cdc", 60, 60, 66, 60, ZTravail()); var cq = _projet.Objets.Last(); _cdcL = l0; _cdcH = h0; _cdcAlt = a0;
               note("CDC avec section : " + cq.Largeur + " x " + cq.Hauteur + " (0.4 x 0.06), z=" + Math.Round(cq.Z - ZTravail(), 2) + " (3.1), famille " + cq.Params["Famille"] + ", longueur " + Math.Round(new System.Windows.Media.Media3D.Vector3D(cq.X2 - cq.X, cq.Y2 - cq.Y, cq.Z2 - cq.Z).Length, 2) + " (6)"); }
+                            {   // intelligence des chemins de câbles : parcours, montée, transition, té, raccords automatiques
+                                double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcDernier = null; _cdcL = 0.3; _cdcH = 0.06; _cdcAlt = 3.0; double zt = ZTravail();
+                                Func<string> rac = () => string.Join(", ", _projet.Objets.Where(o => EstRaccord(o) && o.X > 79).GroupBy(o => o.Params["Famille"]).OrderBy(g => g.Key).Select(g => g.Key + "=" + g.Count()));
+                                Tracer("cdc", 80, 80, 86, 80, zt); Tracer("cdc", 86, 80, 86, 84, zt);
+                                _cdcAlt = 4.0; Tracer("cdc", 86, 84, 90, 84, zt);
+                                _cdcL = 0.2; Tracer("cdc", 90, 84, 94, 84, zt);
+                                int nBase = _projet.Objets.Count(o => o.EstCdc && o.X > 79 && o.Params.ContainsKey("Famille") && o.Params["Famille"] == FamilleCdc);
+                                var riser = _projet.Objets.FirstOrDefault(o => o.EstCdc && o.X > 79 && Math.Abs(o.X - o.X2) < 1e-6 && Math.Abs(o.Y - o.Y2) < 1e-6 && Math.Abs(o.Z - o.Z2) > 0.5);
+                                note("CDC en parcours : " + nBase + " tronçon(s) (attendu 5 dont 1 montée) ; montée " + (riser == null ? "ABSENTE" : Math.Round(riser.Z, 2) + " -> " + Math.Round(riser.Z2, 2) + " (attendu 3 -> 4)"));
+                                note("raccords du parcours : " + rac() + " (attendu Coude horizontal=1, Coude vertical=2, Transition=1)");
+                                _cdcDernier = null; Tracer("cdc", 83, 80, 83, 76, zt);
+                                var brancheCdc = _projet.Objets.Last(o => o.EstCdc && o.X > 79);
+                                note("té : départ au milieu d'un tronçon, altitude héritée " + Math.Round(brancheCdc.Z, 2) + " (attendu 3), tronçons " + _projet.Objets.Count(o => o.EstCdc && o.X > 79 && o.Params.ContainsKey("Famille") && o.Params["Famille"] == FamilleCdc) + " (attendu 7) ; raccords : " + rac() + " (attendu + Té=1)");
+                                _selIds.Clear(); _selIds.Add(brancheCdc.Id); int np = SelectionnerParcours();
+                                note("parcours sélectionné : " + np + " tronçon(s) (attendu 7) ; " + _etat.Text);
+                                var d0 = _projet.Objets.First(o => EstRaccord(o) && o.X > 79 && o.Params["Famille"] == "Transition");
+                                note("désignation d'un raccord : " + Designation(d0) + " (attendu Transition 300 x 60 vers 200)");
+                                Defaire(); string apresDefaire = rac(); Refaire();
+                                note("annuler le dernier tracé : " + apresDefaire + " | rétabli : " + rac() + " (attendu sans Té puis avec Té)");
+                                _cdcDernier = null; _cdcL = l0; _cdcH = h0; _cdcAlt = a0;
+                            }
                             sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();

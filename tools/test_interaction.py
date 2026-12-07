@@ -224,6 +224,14 @@ with sync_playwright() as p:
         coins_ = [(9.9, 9.9), (16.1, 9.9), (16.1, 14.1), (9.9, 14.1)]
         ok_ = [any(abs(pt[0] - cx_) < 1e-3 and abs(pt[1] - cy_) < 1e-3 for pt in pts_) for cx_, cy_ in coins_]
         print('jonctions d angle des murs (coins extérieurs comblés) :', ok_, 'OK' if all(ok_) else 'ECHEC')
+        def cdc4(i, ax, ay, az, bx, by, bz, w=0.3): return dict(id='cd%d' % i, src='cd%d' % i, c=True, x=ax, y=ay, z=az, x2=bx, y2=by, z2=bz, lx=0, ly=0, lz=0, w=w, h=0.06, col='#E8A33D', cat='Chemins de câbles', cx=(ax + bx) / 2, cy=(ay + by) / 2, cz=(az + bz) / 2, ax=(ax + bx) / 2, ay=(ay + by) / 2, az=(az + bz) / 2)
+        send({"t": "patch", "objets": [cdc4(1, 30, 10, -7, 36, 10, -7), cdc4(2, 36, 10, -7, 36, 14, -7), cdc4(3, 36, 14, -7, 36, 14, -6.7)], "sel": []}); pg.wait_for_timeout(500)
+        v4 = json.loads(pg.evaluate("window.__vecteur()"))
+        def poly_a(pts, ax, ay, bx, by): return any(all(abs(pt[0] - c[0]) < 1e-3 and abs(pt[1] - c[1]) < 1e-3 for pt, c in zip(sorted(q['pts']), sorted(pts))) for q in v4['polys'] if len(q['pts']) == len(pts))
+        tr1 = [(30, 10.15), (36, 10.15), (36, 9.85), (30, 9.85)]
+        riser = [(35.97, 13.85), (36.03, 13.85), (36.03, 14.15), (35.97, 14.15)]
+        coin_c = any(abs(pt[0] - 36.15) < 1e-3 and abs(pt[1] - 9.85) < 1e-3 for q in v4['polys'] for pt in q['pts'])
+        print('CDC dessinés dans le plan (tronçon, montée, coude en onglet) :', poly_a(tr1, 0, 0, 0, 0), poly_a(riser, 0, 0, 0, 0), coin_c, 'OK' if poly_a(tr1, 0, 0, 0, 0) and poly_a(riser, 0, 0, 0, 0) and coin_c else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

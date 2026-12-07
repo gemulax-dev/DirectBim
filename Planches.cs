@@ -135,6 +135,7 @@ namespace DirectBim
 
         void ChoisirOutil(string k)
         {
+            _cdcDernier = null;
             try { _web.Focus(); } catch { }
             if (k.StartsWith("fam:"))
             {
@@ -424,13 +425,7 @@ namespace DirectBim
                 o.Type = "cdc"; o.Nom = "Mur"; o.X = ax; o.Y = ay; o.Z = z + h / 2; o.X2 = bx; o.Y2 = by; o.Z2 = z + h / 2; o.Largeur = ep; o.Hauteur = h; o.Couleur = "#C9CED6";
                 o.Params["Catégorie"] = "Murs"; o.Params["Famille"] = "Mur de base"; o.Params["Épaisseur (m)"] = "0.2"; o.Params["Hauteur (m)"] = "2.8";
             }
-            else
-            {
-                o.Type = "cdc"; o.Nom = "CDC"; o.X = ax; o.Y = ay; o.Z = z + _cdcAlt; o.X2 = bx; o.Y2 = by; o.Z2 = z + _cdcAlt; o.Couleur = "#E8A33D";
-                o.Largeur = _cdcL; o.Hauteur = _cdcH;
-                o.Params["Catégorie"] = "Chemins de câbles"; o.Params["Famille"] = "Chemin de câbles à échelle";
-                o.Params["Largeur (m)"] = _cdcL.ToString("0.###", Inv); o.Params["Hauteur (m)"] = _cdcH.ToString("0.###", Inv); o.Params["Altitude (m)"] = _cdcAlt.ToString("0.##", Inv);
-            }
+            else { TracerCdc(ax, ay, bx, by, z, niveau); return; }
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
             AjouterObjet(o);
         }

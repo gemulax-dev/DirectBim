@@ -622,6 +622,8 @@ namespace DirectBim
                 case "Bloc": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Bloc); return b == null ? "" : b.Nom; }
                 case "Ensemble": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Ensemble); return b == null ? "" : b.Nom; }
                 case "Pièce": return PieceDe(o);   // comme le paramètre « Pièce » d'une instance de famille dans Revit : la pièce qui contient l'objet
+                case "Section (mm)": return Fenetre.SectionTexte(o);
+                case "Désignation": return Fenetre.Designation(o);
                 case "Longueur (m)": return o.EstCdc ? f(new Vector3D(o.X2 - o.X, o.Y2 - o.Y, o.Z2 - o.Z).Length) : "";
             }
             string v2;

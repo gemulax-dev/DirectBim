@@ -130,6 +130,7 @@ namespace DirectBim
             _selIds.RemoveAll(id => Trouver(id) == null);
             _sale = true;
             RecalculerCircuits();
+            RecalculerRaccords();
             if (_ongletActif != null && _projet.Items.Any(i => i.Genre == "annotation" && i.Valeur("Type") == "Étiquette")) EnvoyerAnnots();
             if (!legere) { _sceneSale = true; RemplirArbre(); }
             else

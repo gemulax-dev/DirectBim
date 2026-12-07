@@ -373,6 +373,7 @@ function buildScene(msg) {
   const ouvrages3d = msg.objets.filter(q => q.cat === 'Portes' || q.cat === 'Fenêtres');
   let tris = 0, nGeo = 0;
   for (const o of msg.objets) {
+    if (o.cat === 'Raccords de chemins de câbles') continue;   // les raccords sont déduits de la forme des chemins : ils servent aux nomenclatures, pas au dessin
     if (o.cat === 'Pièces') continue;   // une pièce n'existe qu'en plan (contour + étiquette) et dans les nomenclatures
     if (tempHide.has(o.id) || (tempIso && !tempIso.has(o.id))) continue;   // masquage / isolation temporaires (HH, HI, HR)
     const gi = geo ? geo.inst.get(o.src) : null;
@@ -1392,6 +1393,7 @@ window.addEventListener('keydown', e => {
   if (e.key === ' ') {
     e.preventDefault();
     if (outil && outil.startsWith('fam:')) { famRot = (famRot + 90) % 360; info('Rotation à la pose : ' + famRot + '°'); }
+    else if (outil === 'cdc') post({ t: 'cdcHerite' });   // comme Revit : la barre d'espace active ou coupe l'héritage de la taille et de l'altitude
     else if (selIds.length) { tournerLocal(); post({ t: 'touche', k: 'espace', ctrl: false, maj: false }); }
     return;
   }
@@ -1671,19 +1673,21 @@ function prims2d() {
     }
     if (o.cat === 'Séparateurs de pièces' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zc + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.35, sep: true }); continue; }   // séparateur de pièces : visible dans le plan, ferme les pièces
     if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zc + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.25 }); continue; }   // ligne de détail
-    if (o.cat !== 'Murs' && o.cat !== 'Sols') continue;
+    const estCdc = o.cat === 'Chemins de câbles' && o.c;
+    if (o.cat !== 'Murs' && o.cat !== 'Sols' && !estCdc) continue;
     if (geo && geo.inst.get(o.src)) continue;
     let pts, z0, z1;
     if (o.c) {
-      const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
-      pts = [[o.x + nx, o.y + ny], [o.x2 + nx, o.y2 + ny], [o.x2 - nx, o.y2 - ny], [o.x - nx, o.y - ny]];
-      z0 = o.z - o.h / 2; z1 = o.z + o.h / 2;
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, Lr = Math.hypot(dx, dy), L = Lr || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
+      if (estCdc && Lr < 1e-4) pts = [[o.x - o.h / 2, o.y - o.w / 2], [o.x + o.h / 2, o.y - o.w / 2], [o.x + o.h / 2, o.y + o.w / 2], [o.x - o.h / 2, o.y + o.w / 2]];   // tronçon vertical : son emprise en plan, comme dans la vue 3D (largeur selon Y, hauteur selon X)
+      else pts = [[o.x + nx, o.y + ny], [o.x2 + nx, o.y2 + ny], [o.x2 - nx, o.y2 - ny], [o.x - nx, o.y - ny]];
+      z0 = Math.min(o.z, o.z2) - o.h / 2; z1 = Math.max(o.z, o.z2) + o.h / 2;
     } else {
       pts = [[o.x - o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y + o.ly / 2], [o.x - o.lx / 2, o.y + o.ly / 2]];
       z0 = o.z; z1 = o.z + o.lz;
     }
     if (z1 < zlo || z0 > zc) continue;
-    const cut = z0 <= zc && z1 >= zc, sol = o.cat === 'Sols';
+    const cut = !estCdc && z0 <= zc && z1 >= zc, sol = o.cat === 'Sols';   // un chemin de câbles n'est jamais « coupé » : il reste en trait fin
     const k = cut ? (sol ? 'sol' : 'mur') : 'bas', pen = cut ? (sol ? PLUME.solCoupe : PLUME.murCoupe) : PLUME.dessous;
     // ouvertures (portes, fenêtres) posées sur ce mur : le mur est interrompu, et le symbole de l'ouvrage est dessiné
     const ouv = [];
@@ -1785,7 +1789,7 @@ function prims2d() {
       if (d < 0.05) continue;
       const px = (A.x + B.x) / 2, py = (A.y + B.y) / 2;
       const a1 = [px + n1[0] * h, py + n1[1] * h], a2 = [px + n2[0] * h, py + n2[1] * h], m = [px + (n1[0] + n2[0]) * h / d, py + (n1[1] + n2[1]) * h / d];
-      const cut = A.z0 <= zc && A.z1 >= zc, k = cut ? 'mur' : 'bas', pen = cut ? PLUME.murCoupe : PLUME.dessous;
+      const cut = A.o.cat === 'Murs' && A.z0 <= zc && A.z1 >= zc, k = cut ? 'mur' : 'bas', pen = cut ? PLUME.murCoupe : PLUME.dessous;
       P.polys.push({ k, pts: [[px, py], a1, m, a2] });
       P.lines.push({ a: a1, b: m, pen }, { a: m, b: a2, pen });
     }

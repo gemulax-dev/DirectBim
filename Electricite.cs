@@ -149,11 +149,12 @@ namespace DirectBim
         /// <summary>Nomenclatures de départ : liste des pièces (surfaces totalisées) et appareils par pièce.</summary>
         void NomenclatureDepart()
         {
-            string choix = Choisir("Nomenclature", new[] { "Pièces (surfaces)", "Appareils par pièce", "Chemins de câbles (longueurs)" }); if (string.IsNullOrEmpty(choix)) return;
+            string choix = Choisir("Nomenclature", new[] { "Pièces (surfaces)", "Appareils par pièce", "Chemins de câbles (longueurs)", "Raccords de chemins de câbles" }); if (string.IsNullOrEmpty(choix)) return;
             var l = new Item { Genre = "liste" }; l.Params["Source"] = "Tous";
             if (choix.StartsWith("Pièces")) { l.Nom = "Pièces"; l.Params["Filtres"] = "Catégorie|Equal|Pièces"; l.Params["Colonnes"] = "Numéro,Nom,Niveau,Σ Surface (m²),Périmètre (m)"; l.Params["Regrouper par"] = "Numéro"; }
             else if (choix.StartsWith("Appareils")) { l.Nom = "Appareils par pièce"; l.Params["Filtres"] = "Circuit|HasValue|"; l.Params["Colonnes"] = "Pièce,Famille,Circuit,Σ Charge apparente (VA)"; l.Params["Regrouper par"] = "Pièce"; }
-            else { l.Nom = "Chemins de câbles"; l.Params["Filtres"] = "Catégorie|Equal|Chemins de câbles"; l.Params["Colonnes"] = "Famille,Niveau,Σ Longueur (m)"; l.Params["Regrouper par"] = "Famille"; }
+            else if (choix.StartsWith("Raccords")) { l.Nom = "Raccords de chemins de câbles"; l.Params["Filtres"] = "Catégorie|Equal|" + CategorieRaccords; l.Params["Colonnes"] = "Désignation"; l.Params["Regrouper par"] = "Désignation"; }
+            else { l.Nom = "Chemins de câbles"; l.Params["Filtres"] = "Catégorie|Equal|Chemins de câbles"; l.Params["Colonnes"] = "Désignation,Σ Longueur (m)"; l.Params["Regrouper par"] = "Désignation"; }
             FinAjoutItem(l);
         }
 
