@@ -253,6 +253,9 @@ namespace DirectBim
                     else if (phase == 58 && (_tExp.IsCompleted || sec > 120))
                     {
                         var dp = Path.Combine(sortie, "planches"); var fs = Directory.Exists(dp) ? Directory.GetFiles(dp, "*.pdf") : new string[0];
+                        var pr = fs.FirstOrDefault(f => Path.GetFileName(f).StartsWith("Test r"));
+                        if (pr != null) { string txt = File.ReadAllText(pr, Encoding.Latin1); note("PDF du tableau de révisions : titre " + txt.Contains("R\u00e9visions") + " (True), description 1 " + txt.Contains("Modification de l'implantation") + " (True), description 2 " + txt.Contains("Ajout des prises") + " (True)"); }
+                        else note("PDF du tableau de révisions : ECHEC fichier absent");
                         note("export de toutes les planches : " + (_tExp.IsCompleted ? _tExp.Result : -1) + " fichier(s) (planches du projet : " + _projet.Items.Count(i => i.Genre == "planche") + "), tailles " + string.Join("/", fs.Select(f => new FileInfo(f).Length)));
                         note("FIN OK"); Fin(t);
                     }
@@ -341,6 +344,20 @@ namespace DirectBim
                                 _murJust = "Axe du mur"; Tracer("mur", 110, 100, 116, 100, zm); var murC = _projet.Objets.Last(); note("mur sur l'axe : y=" + Math.Round(murC.Y, 3) + " (attendu 100)");
                                 _murDernier = null; _murEp = e0; _murH = h0; _murJust = j0;
                             }
+                            {   // colonnes calculées d'une nomenclature : formule et pourcentage du total
+                                int n0c = _projet.Objets.Count;
+                                CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 130.0, 100.0 }, new[] { 133.0, 100.0 }, new[] { 133.0, 102.0 }, new[] { 130.0, 102.0 } }, 6, ZTravail());
+                                CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 135.0, 100.0 }, new[] { 140.0, 100.0 }, new[] { 140.0, 102.0 }, new[] { 135.0, 102.0 } }, 10, ZTravail());
+                                var lc = new Item { Genre = "liste", Nom = "Calculs test" }; lc.Params["Source"] = "Tous"; lc.Params["Filtres"] = "Catégorie|Equal|Pièces"; lc.Params["Colonnes"] = "Numéro,Σ Surface (m²)"; lc.Params["Regrouper par"] = "Numéro";
+                                lc.Params["Colonnes calculées"] = "Double=[Σ Surface (m²)]*2;Part=%[Σ Surface (m²)];Arrondi=round([Σ Surface (m²)]/3)+rounddown(sqrt(16)) ;Inconnu=[Absent]*2;Nul=[Σ Surface (m²)]/0";
+                                var tcl = new FenetreListe(_projet, lc).Tableau(); var ent = tcl[0]; int cs = Array.IndexOf(ent, "Σ Surface (m²)"), cd = Array.IndexOf(ent, "Double"), cp = Array.IndexOf(ent, "Part"), ca = Array.IndexOf(ent, "Arrondi"), ci = Array.IndexOf(ent, "Inconnu"), cz = Array.IndexOf(ent, "Nul");
+                                var corps = tcl.Skip(1).ToList(); var tot = corps.Last(); var lignes = corps.Take(corps.Count - 1).ToList();
+                                Func<string, double> num = t => double.Parse((t ?? "0").Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+                                bool dblOk = corps.All(r => Math.Abs(num(r[cd]) - 2 * num(r[cs])) < 0.002);
+                                double sp = lignes.Sum(r => num(r[cp]));
+                                note("colonnes calculées : colonnes " + string.Join(",", ent) + " ; Double = 2 x surface sur " + corps.Count + " ligne(s) : " + dblOk + " (True) ; somme des parts " + Math.Round(sp, 1) + " (attendu 100), part du total « " + tot[cp] + " » (100) ; Arrondi de la dernière ligne « " + lignes.Last()[ca] + " » (round(" + lignes.Last()[cs] + "/3)+4) ; champ absent « " + lignes.Last()[ci] + " » et division par zéro « " + lignes.Last()[cz] + " » (vides)");
+                                Defaire(); Defaire(); if (_projet.Objets.Count != n0c) note("colonnes calculées : ECHEC retour à " + n0c + " objets, " + _projet.Objets.Count);
+                            }
                             {   // révisions : nuages, tableau de révisions de la planche, liste des planches
                                 var vr = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan");
                                 int nRev0 = Revisions().Count, nAn0 = _projet.Items.Count(i => i.Genre == "annotation");
@@ -353,8 +370,19 @@ namespace DirectBim
                                 var lpl = new Item { Genre = "liste", Nom = "Liste des planches test" }; lpl.Params["Source"] = "Planches"; lpl.Params["Colonnes"] = "Numéro,Nom,Format,Vues,Dernière révision"; lpl.Params["Trier par"] = "Numéro";
                                 var tpl = new FenetreListe(_projet, lpl).Tableau(); var lgp = tpl.FirstOrDefault(r => r.Contains("999"));
                                 note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
-                                _projet.Items.Remove(pq); _projet.Items.RemoveAll(i => i.Genre == "revision" || (i.Genre == "annotation" && i.Valeur("Type") == "Nuage")); RemplirArbre();
-                                if (_projet.Items.Count(i => i.Genre == "annotation") != nAn0) note("révisions : ECHEC nettoyage des nuages");
+                                {   // cote d'altitude : haut / bas / relatif à un niveau
+                                    var mw = _projet.Objets.LastOrDefault(o => o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs" && o.X > 99);
+                                    if (mw != null && vr != null)
+                                    {
+                                        Func<double, string> fa = v => Math.Abs(v) < 0.005 ? "±0,00" : (v > 0 ? "+" : "-") + Math.Abs(v).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+                                        var al = CreerAltitude(vr, mw, 111, 101); double hh = mw.Z + mw.Hauteur / 2, bb = mw.Z - mw.Hauteur / 2, nvz = AltitudeNiveauDecalee(vr.Valeur("Niveau"));
+                                        string a1 = TexteAltitudeDe(al); al.Params["Affichage"] = "Bas"; string a2 = TexteAltitudeDe(al); al.Params["Affichage"] = "Haut et bas"; al.Params["Base relative"] = vr.Valeur("Niveau"); string a3 = TexteAltitudeDe(al);
+                                        note("cote d'altitude : haut « " + a1 + " » (attendu " + fa(hh) + "), bas « " + a2 + " » (" + fa(bb) + "), haut et bas relatifs au niveau « " + a3 + " » (attendu " + fa(hh - nvz) + " / " + fa(bb - nvz) + ")");
+                                        _projet.Items.Remove(al);
+                                    }
+                                    else note("cote d'altitude : ECHEC pas de mur ou de plan");
+                                }
+                                // la planche d'essai, ses révisions et ses nuages restent en place : le PDF exporté en fin de test doit contenir le tableau de révisions
                             }
                             {   // plan de couleurs des pièces : département renseigné, annulable
                                 int n0p = _projet.Objets.Count; CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 120.0, 100.0 }, new[] { 124.0, 100.0 }, new[] { 124.0, 104.0 }, new[] { 120.0, 104.0 } }, 16, ZTravail());
@@ -406,6 +434,17 @@ namespace DirectBim
                                 _selIds.Clear(); _selIds.Add(fams[1].Id); SelectionnerCircuit(); note("sélection circuit : " + _selIds.Count + " (attendu 1)");
                                 var lt = ListeTableau("TGBT"); _projet.Items.Add(lt); var fl3 = new FenetreListe(_projet, lt) { Owner = this }; fl3.Show();
                                 note("tableau : " + fl3.Resume); fl3.Close();
+                                {   // facteurs de demande : classification de charge constante, puis par charge
+                                    string typ = cir.Valeur("Type de système"); var cl = new Item { Genre = "classification", Nom = typ }; cl.Params["Méthode"] = "Constante"; cl.Params["Facteur de demande (%)"] = "50"; _projet.Items.Add(cl); RecalculerCircuits();
+                                    note("facteur de demande constant (classification « " + typ + " ») : charge " + cir.Valeur("Charge apparente (VA)") + " VA, facteur " + cir.Valeur("Facteur de demande (%)") + " % (50), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA (attendu la moitié)");
+                                    cl.Params["Méthode"] = "Par charge"; cl.Params["Tranches (VA=%)"] = "0=100;50=80"; RecalculerCircuits();
+                                    double totCl = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == cir.Valeur("Tableau") && i.Valeur("Type de système") == typ).Sum(i => Num(i.Valeur("Charge apparente (VA)")));
+                                    note("facteur de demande par charge : total " + totCl + " VA, facteur " + cir.Valeur("Facteur de demande (%)") + " % (attendu " + (totCl >= 50 ? 80 : 100) + ")");
+                                    var ob = _projet.Objets.FirstOrDefault(o => o.Params.ContainsKey("Circuit") && o.Params["Circuit"] == cir.Nom);
+                                    note("appareil du circuit : charge " + (ob == null ? "?" : ob.Params["Charge apparente (VA)"]) + " VA, estimée " + (ob == null ? "?" : ob.Params.ContainsKey("Charge estimée (VA)") ? ob.Params["Charge estimée (VA)"] : "absente") + " VA");
+                                    _projet.Items.Remove(cl); RecalculerCircuits();
+                                    note("sans classification : facteur " + cir.Valeur("Facteur de demande (%)") + " % (attendu 100), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA = charge " + cir.Valeur("Charge apparente (VA)"));
+                                }
                                 { var pls = _projet.Items.FirstOrDefault(i => i.Genre == "planche");
                                   if (pls != null) { pls.Params["Vues placées"] = (pls.Valeur("Vues placées") + ", " + lt.Nom).Trim(' ', ','); var pl2 = PlacementsDe(pls); var tab = TableauListe(lt);
                                     note("nomenclature sur planche : " + pl2.Count(r => r.Id == lt.Id) + " placement(s), tableau " + tab.Count + " lignes x " + tab[0].Length + " colonnes");

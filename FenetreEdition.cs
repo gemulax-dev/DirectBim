@@ -131,7 +131,7 @@ namespace DirectBim
             _sale = true;
             RecalculerCircuits();
             RecalculerRaccords();
-            if (_ongletActif != null && _projet.Items.Any(i => i.Genre == "annotation" && i.Valeur("Type") == "Étiquette")) EnvoyerAnnots();
+            if (_ongletActif != null && _projet.Items.Any(i => i.Genre == "annotation" && (i.Valeur("Type") == "Étiquette" || i.Valeur("Type") == "Altitude"))) EnvoyerAnnots();
             if (!legere) { _sceneSale = true; RemplirArbre(); }
             else
             {

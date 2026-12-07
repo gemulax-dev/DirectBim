@@ -89,6 +89,7 @@ namespace DirectBim
                         new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous", "Planches" }),
                         new Def("Contenu", "Dossier d'arborescence", ""),
                         new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
+                        new Def("Contenu", "Colonnes calculées", ""),
                         new Def("Contenu", "Filtre (clé=valeur)", ""),
                         new Def("Contenu", "Trier par", "Nom"),
                         new Def("Contenu", "Regrouper par", ""),
@@ -143,6 +144,14 @@ namespace DirectBim
                         new Def("Famille", "Paramètres", "L=0.6;H=0.8;P=0.25", null, false, true),
                         new Def("Famille", "Parties", "0|0|0|L|P|H|#B8C0CC", null, false, true)
                     };
+                case "classification":
+                    return new List<Def>
+                    {
+                        new Def("Facteur de demande", "Méthode", "Constante", new[] { "Constante", "Par charge" }),
+                        new Def("Facteur de demande", "Facteur de demande (%)", "100"),
+                        new Def("Facteur de demande", "Tranches (VA=%)", "0=100"),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
                 case "circuit":
                     return new List<Def>
                     {
@@ -155,6 +164,9 @@ namespace DirectBim
                         new Def("Électricité", "Phase", "L1", new[] { "L1", "L2", "L3", "L1-L2-L3" }),
                         new Def("Charges", "Charge apparente (VA)", "", null, true),
                         new Def("Charges", "Courant apparent (A)", "", null, true),
+                        new Def("Charges", "Classification de charge", ""),
+                        new Def("Charges", "Facteur de demande (%)", "", null, true),
+                        new Def("Charges", "Charge estimée (VA)", "", null, true),
                         new Def("Charges", "Nombre d'éléments", "", null, true),
                         new Def("Protection", "Calibre (A)", ""),
                         new Def("Protection", "Contrôle", "", null, true),
@@ -177,6 +189,9 @@ namespace DirectBim
                     {
                         new Def("Annotation", "Type", "", null, true),
                         new Def("Nuage de révision", "Révision", ""),
+                        new Def("Altitude", "Affichage", "Haut", new[] { "Haut", "Bas", "Haut et bas" }),
+                        new Def("Altitude", "Base relative", "Projet"),
+                        new Def("Altitude", "Repère", ""),
                         new Def("Annotation", "Texte", "", null, false, true),
                         new Def("Annotation", "Vue", "", null, true),
                         new Def("Étiquette", "Paramètre affiché", ""),

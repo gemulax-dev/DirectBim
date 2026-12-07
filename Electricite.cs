@@ -100,6 +100,55 @@ namespace DirectBim
                     DiffuserItem(c);
                 }
             }
+            AppliquerFacteursDemande(circuits.Where(c => parCircuit.ContainsKey(c.Nom)).ToList(), parCircuit);
+        }
+
+        /// <summary>Classification de charge d'un circuit : celle qu'on lui a donnée, sinon son type de système (Éclairage, Force, Autre).</summary>
+        static string ClassificationDe(Item circuit)
+        {
+            string c = circuit.Valeur("Classification de charge", ""); return c.Length > 0 ? c : circuit.Valeur("Type de système", "");
+        }
+
+        /// <summary>
+        /// Facteur de demande (%) d'une classification de charge pour la charge connectée totale d'un tableau (aide Autodesk « Demand factors » : le facteur de demande
+        /// est rattaché à la classification de charge, la charge estimée = charge x facteur ; méthode constante, ou « par charge » avec un seul pourcentage pour la charge totale).
+        /// Sans classification de ce nom : 100 %.
+        /// </summary>
+        internal double FacteurDemande(string classification, double totalVA)
+        {
+            Item c = _projet.Items.FirstOrDefault(i => i.Genre == "classification" && string.Equals(i.Nom, classification, StringComparison.CurrentCultureIgnoreCase));
+            if (c == null) return 100;
+            if (c.Valeur("Méthode", "Constante").StartsWith("Par charge"))
+            {
+                double f = 100, meilleur = double.NegativeInfinity;
+                foreach (string t in c.Valeur("Tranches (VA=%)", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] p = t.Split('='); double seuil, v;
+                    if (p.Length == 2 && Formule.Nombre(p[0], out seuil) && Formule.Nombre(p[1], out v) && seuil <= totalVA && seuil >= meilleur) { meilleur = seuil; f = v; }
+                }
+                return f;
+            }
+            string s = c.Valeur("Facteur de demande (%)", "100"); double d; return Formule.Nombre(s, out d) ? d : 100;
+        }
+
+        /// <summary>Charge estimée de chaque circuit (et de ses appareils) = charge x facteur de demande de sa classification, calculé sur la charge totale de cette classification dans le tableau.</summary>
+        void AppliquerFacteursDemande(List<Item> circuits, Dictionary<string, List<Objet>> parCircuit)
+        {
+            foreach (var g in circuits.GroupBy(c => c.Valeur("Tableau") + "|" + ClassificationDe(c)))
+            {
+                double df = FacteurDemande(ClassificationDe(g.First()), g.Sum(c => Num(c.Valeur("Charge apparente (VA)"))));
+                string sdf = Math.Round(df, 2).ToString("0.##", Inv2);
+                foreach (Item c in g)
+                {
+                    string se = Math.Round(Num(c.Valeur("Charge apparente (VA)")) * df / 100, 1).ToString("0.#", Inv2);
+                    if (c.Valeur("Facteur de demande (%)") != sdf || c.Valeur("Charge estimée (VA)") != se) { c.Params["Facteur de demande (%)"] = sdf; c.Params["Charge estimée (VA)"] = se; DiffuserItem(c); }
+                    foreach (Objet o in parCircuit[c.Nom])   // les colonnes du tableau lisent les appareils
+                    {
+                        o.Params["Facteur de demande (%)"] = sdf;
+                        o.Params["Charge estimée (VA)"] = Math.Round(Num(o.Params.ContainsKey("Charge apparente (VA)") ? o.Params["Charge apparente (VA)"] : "0") * df / 100, 1).ToString("0.#", Inv2);
+                    }
+                }
+            }
         }
 
         /// <summary>Ajouter au circuit : relie les appareils sélectionnés à un circuit existant (Revit : « Edit Circuit > Add to Circuit »).</summary>
@@ -169,7 +218,7 @@ namespace DirectBim
             if (string.IsNullOrEmpty(t)) return;
             var l = new Item { Genre = "liste", Nom = "Bilan " + t };
             l.Params["Source"] = "Tous"; l.Params["Filtres"] = "Tableau|Equal|" + t;
-            l.Params["Colonnes"] = "Phase,Σ Charge apparente (VA)"; l.Params["Regrouper par"] = "Phase";
+            l.Params["Colonnes"] = "Phase,Σ Charge apparente (VA),Σ Charge estimée (VA)"; l.Params["Regrouper par"] = "Phase";
             FinAjoutItem(l);
         }
 
@@ -177,7 +226,7 @@ namespace DirectBim
         {
             var l = new Item { Genre = "liste", Nom = "Tableau " + tableau };
             l.Params["Source"] = "Tous"; l.Params["Filtres"] = "Tableau|Equal|" + tableau;
-            l.Params["Colonnes"] = "Circuit,Phase,Type de système,Tension (V),Nombre de pôles,Calibre (A),Contrôle,Σ Charge apparente (VA)";
+            l.Params["Colonnes"] = "Circuit,Phase,Type de système,Tension (V),Nombre de pôles,Calibre (A),Contrôle,Σ Charge apparente (VA),Σ Charge estimée (VA)";
             l.Params["Regrouper par"] = "Circuit";
             return l;
         }

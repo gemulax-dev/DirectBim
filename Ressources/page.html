@@ -946,6 +946,7 @@ function traceClic(e) {
   if (outil === 'decaler') { decalerClic(e, p); return; }
   if (outil === 'coin' || outil === 'coin1') { coinClic(e, p); return; }
   if (outil === 'piece') { pieceDepuis(p); return; }
+  if (outil === 'altitude') { const h = pick(e.clientX, e.clientY); if (!h) { info('Altitude : clique un objet.'); return; } post({ t: 'altitude', id: h.id, x: p.x, y: p.y }); info('Altitude posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'etiquette') { const h = pick(e.clientX, e.clientY); if (!h) { info('Étiquette : clique un objet.'); return; } post({ t: 'etiquette', id: h.id, x: p.x, y: p.y }); info('Étiquette posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'reseau') {   // AR : 1er clic = origine, 2e clic = position du 2e membre (le pas), comme l'option « 2e » de Revit
     if (!outilA) { outilA = p; info('Réseau : clique la position du 2e membre.'); return; }
@@ -1775,6 +1776,14 @@ function prims2d() {
       continue;
     }
     if (a.k === 'texte') { P.texts.push({ x: a.x1, y: a.y1, h: h * 1.2, rot: 0, txt: a.txt }); continue; }
+    if (a.k === 'alt') {   // cote d'altitude : repère en croix cerclée sur l'objet, trait de repère, texte souligné
+      if (!a.txt) continue; const r = 0.0018 * den, tx = a.x1, ty = a.y1, w = 0.55 * h * 1.1 * a.txt.length, pen = PLUME.cote;
+      for (let i = 0; i < 16; i++) { const t0 = i / 16 * 2 * Math.PI, t1 = (i + 1) / 16 * 2 * Math.PI; P.lines.push({ a: [a.x2 + Math.cos(t0) * r, a.y2 + Math.sin(t0) * r], b: [a.x2 + Math.cos(t1) * r, a.y2 + Math.sin(t1) * r], pen }); }
+      P.lines.push({ a: [a.x2 - r * 1.5, a.y2], b: [a.x2 + r * 1.5, a.y2], pen }, { a: [a.x2, a.y2 - r * 1.5], b: [a.x2, a.y2 + r * 1.5], pen });
+      const dx = tx - a.x2, dy = ty - a.y2, L = Math.hypot(dx, dy); if (L > r * 2) P.lines.push({ a: [a.x2 + dx / L * r, a.y2 + dy / L * r], b: [tx, ty], pen });
+      P.lines.push({ a: [tx, ty], b: [tx + w, ty], pen });
+      P.texts.push({ x: tx + w / 2, y: ty + h * 0.75, h: h * 1.1, rot: 0, txt: a.txt }); continue;
+    }
     if (a.k === 'etiq') { if (!a.txt) continue; if (Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > h * 2) P.lines.push({ a: [a.x2, a.y2], b: [a.x1, a.y1], pen: PLUME.cote }); P.texts.push({ x: a.x1 + h * 2, y: a.y1, h: h * 1.1, rot: 0, txt: a.txt }); continue; }
     const dx = a.x2 - a.x1, dy = a.y2 - a.y1, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, off = h * 3, ext = h * 1.2, t = h * 0.6;

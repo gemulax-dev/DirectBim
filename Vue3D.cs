@@ -110,6 +110,9 @@ namespace DirectBim
                             CreerPiece(ct, r.GetProperty("aire").GetDouble(), r.GetProperty("z").GetDouble());
                             break;
                         }
+                        case "altitude":
+                            PoserAltitude(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
+                            break;
                         case "etiquette":
                             Etiqueter(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;

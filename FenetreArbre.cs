@@ -714,6 +714,7 @@ namespace DirectBim
                 _colonnes.Add("Quantité");
             }
             else _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
+            AjouterColonnesCalculees();
 
             _vue.Columns.Clear();
             for (int i = 0; i < _colonnes.Count; i++)
@@ -725,6 +726,36 @@ namespace DirectBim
             _vue.ItemsSource = _lignes;
             _compte.Text = groupe ? _lignes.Count(l => !l.Total) + " groupe(s), " + _lignes.Where(l => !l.Total).Sum(l => int.Parse(l.V[l.V.Length - 1])) + " objet(s)" : _lignes.Count + " ligne(s)";
             _maj = false;
+        }
+
+        /// <summary>
+        /// Colonnes calculées (Revit : « Calculated Value ») : paramètre « Colonnes calculées » = « Nom=formule ; Nom=%[Colonne] ».
+        /// Une formule combine les colonnes déjà présentes ([Surface (m²)] * 2) ; « %[Colonne] » donne la part de la ligne dans le total de la colonne
+        /// (Revit : par défaut le total de la nomenclature entière ; le choix d'un champ de regroupement n'est pas repris).
+        /// </summary>
+        void AjouterColonnesCalculees()
+        {
+            foreach (string def in _liste.Valeur("Colonnes calculées", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eg = def.IndexOf('='); if (eg <= 0) continue;
+                string nom = def.Substring(0, eg).Trim(), expr = def.Substring(eg + 1).Trim(); if (nom.Length == 0 || expr.Length == 0) continue;
+                var noms = _colonnes.ToList();
+                bool pct = expr.StartsWith("%[") && expr.EndsWith("]") && expr.IndexOf(']') == expr.Length - 1;
+                double base0 = 0; int ip = -1;
+                if (pct)
+                {
+                    ip = noms.IndexOf(expr.Substring(2, expr.Length - 3).Trim());
+                    if (ip >= 0) foreach (LigneListe l in _lignes.Where(l => !l.Total)) { double v; if (Formule.Nombre(l.V[ip], out v)) base0 += v; }
+                }
+                foreach (LigneListe l in _lignes)
+                {
+                    string r;
+                    if (pct) { double v; r = ip >= 0 && Math.Abs(base0) > 1e-12 && Formule.Nombre(l.V[ip], out v) ? Formule.Texte(v / base0 * 100) : ""; }
+                    else r = Formule.Texte(Formule.Evaluer(expr, champ => { int k = noms.IndexOf(champ); double v; return k >= 0 && Formule.Nombre(l.V[k], out v) ? (double?)v : null; }));
+                    l.V = l.V.Concat(new[] { r }).ToArray();
+                }
+                _colonnes.Add(nom);
+            }
         }
 
         void Exporter()

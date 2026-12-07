@@ -184,6 +184,11 @@ namespace DirectBim
                     Item rv = Revisions().FirstOrDefault(r => r.Valeur("Numéro") == a.Valeur("Révision"));
                     return (object)new { id = a.Id, k = "nuage", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Révision"), aff = rv == null ? "Nuage et repère" : rv.Valeur("Affichage", "Nuage et repère") };
                 }
+                if (a.Valeur("Type") == "Altitude")
+                {
+                    Objet cb = Trouver(a.Valeur("Cible")); if (cb == null) return null;
+                    return (object)new { id = a.Id, k = "alt", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = cb.EstCdc ? (cb.X + cb.X2) / 2 : cb.X, y2 = cb.EstCdc ? (cb.Y + cb.Y2) / 2 : cb.Y, txt = AltitudeTexte(cb, a) };
+                }
                 if (a.Valeur("Type") != "Étiquette") return (object)new
                 {
                     id = a.Id, k = a.Valeur("Type") == "Cote" ? "cote" : "texte",

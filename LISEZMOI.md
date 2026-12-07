@@ -92,6 +92,12 @@ Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas véri
 
 **Exporter planches** (ruban, Fichier) écrit un PDF par planche du projet dans le dossier choisi.
 
+**Altitude** (ruban, Annoter) : on clique un objet dans un plan puis l'emplacement du texte ; la cote affiche le haut de l'objet (réglable : bas, haut et bas, relatif à un niveau, avec un repère) et suit l'objet s'il bouge.
+
+**Facteurs de demande** : créer des « Classifications de charge » (menu d'ajout de l'arbre) nommées comme les types de système des circuits (Éclairage, Force, Autre) ou choisies dans le paramètre « Classification de charge » d'un circuit ; chaque classification a un facteur constant (%) ou, par charge, des tranches « seuil VA = % » (le pourcentage du seuil le plus haut atteint s'applique à la charge totale de la classification dans le tableau). Les circuits et les appareils reçoivent « Facteur de demande (%) » et « Charge estimée (VA) » ; les tableaux et bilans ont une colonne « Σ Charge estimée (VA) ». Les valeurs des facteurs sont à saisir selon ta norme : rien n'est codé en dur.
+
+**Colonnes calculées** : dans les propriétés d'une nomenclature, « Colonnes calculées » accepte « Nom=formule ; Nom=%[Colonne] », par exemple `Double=[Σ Surface (m²)]*2 ; Part=%[Σ Surface (m²)]`. Une formule utilise les colonnes de la nomenclature entre crochets, + - * / et parenthèses, round, roundup, rounddown, sqrt, abs et pi ; `%[Colonne]` donne la part de chaque ligne dans le total.
+
 **Plan de couleurs** (ruban, à côté de Pièce) colore les pièces du plan ouvert par nom ou par département (paramètre de vue « Schéma de couleurs ») et dessine la légende ; le bouton **Département** renseigne le département des pièces sélectionnées. Le PDF reprend les couleurs.
 
 **Révisions** (ruban, Annoter) : **Révision** crée une révision (numéro, date, description), **Nuage de révision** dessine un rectangle dans un plan (deux clics) rattaché à la révision en cours, **Émettre** marque les révisions en cours comme émises (le prochain nuage demandera une nouvelle révision). Le tableau de révisions s'affiche au-dessus du cartouche de la planche (réglage « Révisions affichées » : nuages des vues, toutes, aucune) et dans le PDF. La nomenclature « Liste des planches » (ruban Nomenclature) donne une ligne par planche avec sa dernière révision.

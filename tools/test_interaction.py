@@ -247,6 +247,9 @@ with sync_playwright() as p:
         send({"t": "annots", "den": 100, "l": [], "rep": []}); pg.wait_for_timeout(400)
         v9 = json.loads(pg.evaluate("window.__vecteur()")); nl0 = len(v9['lines'])
         print('nuages de révision : repères', [x for x in tn if x in ('2', '3', '4')], '(2 et 3 attendus, 4 masqué), traits ajoutés', nl - nl0, '(> 100 : boucles + 2 triangles)', 'OK' if '2' in tn and '3' in tn and '4' not in tn and nl - nl0 > 100 else 'ECHEC')
+        send({"t": "annots", "den": 100, "l": [dict(id='a1', k='alt', x1=60, y1=30, x2=58, y2=28, txt='+2,80')], "rep": []}); pg.wait_for_timeout(500)
+        v10 = json.loads(pg.evaluate("window.__vecteur()")); ta = [t['txt'] for t in v10['texts']]
+        print('cote d altitude : texte', '+2,80' in ta, ', traits', len(v10['lines']) - nl0, '(> 18 : cercle, croix, repère, soulignement)', 'OK' if '+2,80' in ta and len(v10['lines']) - nl0 > 18 else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()
