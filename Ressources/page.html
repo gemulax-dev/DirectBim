@@ -882,7 +882,7 @@ function snapDessiner() {
   info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
   wake(300);
 }
-function traceActif() { if (outil === 'reseau' || outil === 'coin' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'reseau' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -903,7 +903,8 @@ function traceClic(e) {
   }
   if (outil === 'aligner') { alignerClic(e); return; }
   if (outil === 'decaler') { decalerClic(e, p); return; }
-  if (outil === 'coin') { coinClic(e, p); return; }
+  if (outil === 'coin' || outil === 'coin1') { coinClic(e, p); return; }
+  if (outil === 'etiquette') { const h = pick(e.clientX, e.clientY); if (!h) { info('Étiquette : clique un objet.'); return; } post({ t: 'etiquette', id: h.id, x: p.x, y: p.y }); info('Étiquette posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'reseau') {   // AR : 1er clic = origine, 2e clic = position du 2e membre (le pas), comme l'option « 2e » de Revit
     if (!outilA) { outilA = p; info('Réseau : clique la position du 2e membre.'); return; }
     if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.01) return;
@@ -921,6 +922,7 @@ function traceClic(e) {
   if (!outilA) { outilA = p; info((outil === 'dalle' || outil === 'rect') ? 'Clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
   if (outil === 'mesure') { const d = Math.hypot(p.x - outilA.x, p.y - outilA.y); info('Distance : ' + d.toFixed(3) + ' m  (ΔX ' + Math.abs(p.x - outilA.x).toFixed(3) + ' ; ΔY ' + Math.abs(p.y - outilA.y).toFixed(3) + ')'); outilA = null; traceVider(); return; }
+  if (outil === 'grille') { post({ t: 'trace', k: 'grille', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Quadrillage créé. Clique le premier point du suivant ou Échap pour finir.'); return; }
   if (outil === 'cercle') { post({ t: 'trace', k: 'cercle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cercle créé. Clique le centre du suivant ou Échap pour finir.'); return; }
   if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
   else if (outil === 'dalle' || outil === 'rect') { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
@@ -1034,7 +1036,7 @@ function coinClic(e, p) {   // TR : clique la partie à garder de chaque mur (Re
   if (!o || !o.c) { info('Couper/Prolonger : clique un mur ou un chemin de câbles (la partie à garder).'); return; }
   if (!coin) { coin = { id: o.id, x: p.x, y: p.y }; info('Couper/Prolonger : clique la partie à garder du second mur.'); return; }
   if (o.id === coin.id) return;
-  post({ t: 'coin', a: coin.id, pax: coin.x, pay: coin.y, b: o.id, pbx: p.x, pby: p.y }); coin = null; info('Fait. Clique deux autres murs ou Échap.');
+  post({ t: 'coin', a: coin.id, pax: coin.x, pay: coin.y, b: o.id, pbx: p.x, pby: p.y, seul: outil === 'coin1' }); coin = null; info('Fait. Clique deux autres murs ou Échap.');
 }
 function decalerClic(e, p) {
   if (!dec) {
@@ -1046,13 +1048,13 @@ function decalerClic(e, p) {
   post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
 }
 function lancerOutil(k, dessin) {
-  if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : ' : clique le premier point.')); return; }
+  if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure' || k === 'grille' || k === 'etiquette') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
-  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin: 'Couper/Prolonger', fractionner: 'Fractionner', reseau: 'Réseau' };
+  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', reseau: 'Réseau' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
   if ((k === 'miroir' || k === 'reseau') && !selIds.length) { info('Sélectionne d\'abord des objets, puis Miroir.'); return; }
   outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
-  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.', reseau: 'Réseau : clique l\'origine.' }[k]);
+  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', coin1: 'Couper/Prolonger un élément : clique d\'abord la limite (mur de référence), puis l\'élément à ajuster (partie à garder).', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.', reseau: 'Réseau : clique l\'origine.' }[k]);
 }
 let ghostParts = null;
 function ghostClear() { clearGroup(gGhost); }
@@ -1265,9 +1267,12 @@ function navSeq(seq) {
     case 'al': lancerOutil('aligner'); return true;
     case 'of': lancerOutil('decaler'); return true;
     case 'tr': lancerOutil('coin'); return true;
+    case 'tx': lancerOutil('coin1'); return true;
     case 'so': snapsOff = !snapsOff; clearGroup(gSnap); info(snapsOff ? 'Points d\'accroche désactivés (SO pour réactiver).' : 'Points d\'accroche activés.'); return true;
     case 'sl': lancerOutil('fractionner'); return true;
     case 'ar': lancerOutil('reseau'); return true;
+    case 'gr': lancerOutil('grille'); return true;
+    case 'tg': lancerOutil('etiquette'); return true;
     case 'pn': post({ t: 'epingler' }); return true;
     case 'zr': zrDebut(); return true;
     case 'ze': case 'zf': case 'za': memoCam(); fit(); return true;
@@ -1540,6 +1545,14 @@ function prims2d() {
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
   const zc = planM.z + planM.cut, zlo = zc - Math.max(0.1, planM.depth), den = P.den;
   for (const o of lastScene.objets) {
+    if (o.cat === 'Quadrillages' && o.c) {   // quadrillage : trait mixte (tiret long / point), visible dans tous les plans, bulle numérotée à l'extrémité B
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+      const ux = dx / L, uy = dy / L, tl = 0.012 * den, pt = 0.002 * den, vide = 0.003 * den, pen = 0.18, rad = 0.0045 * den;
+      for (let s = 0, k = 0; s < L; k++) { const len = k % 2 === 0 ? tl : pt, e = Math.min(L, s + len); P.lines.push({ a: [o.x + ux * s, o.y + uy * s], b: [o.x + ux * e, o.y + uy * e], pen }); s = e + vide; }
+      const c = [o.x2 + ux * rad, o.y2 + uy * rad];
+      for (let i = 0; i < 24; i++) { const a0 = i / 24 * 2 * Math.PI, a1 = (i + 1) / 24 * 2 * Math.PI; P.lines.push({ a: [c[0] + Math.cos(a0) * rad, c[1] + Math.sin(a0) * rad], b: [c[0] + Math.cos(a1) * rad, c[1] + Math.sin(a1) * rad], pen: 0.25 }); }
+      P.texts.push({ x: c[0], y: c[1], h: 0.0035 * den, rot: 0, txt: String(o.nom || '') }); continue;
+    }
     if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zc + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.25 }); continue; }   // ligne de détail
     if (o.cat !== 'Murs' && o.cat !== 'Sols') continue;
     if (geo && geo.inst.get(o.src)) continue;
@@ -1589,6 +1602,7 @@ function prims2d() {
   const h = 0.0025 * den;
   for (const a of annots.l) {
     if (a.k === 'texte') { P.texts.push({ x: a.x1, y: a.y1, h: h * 1.2, rot: 0, txt: a.txt }); continue; }
+    if (a.k === 'etiq') { if (!a.txt) continue; if (Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > h * 2) P.lines.push({ a: [a.x2, a.y2], b: [a.x1, a.y1], pen: PLUME.cote }); P.texts.push({ x: a.x1 + h * 2, y: a.y1, h: h * 1.1, rot: 0, txt: a.txt }); continue; }
     const dx = a.x2 - a.x1, dy = a.y2 - a.y1, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, off = h * 3, ext = h * 1.2, t = h * 0.6;
     const A = [a.x1 + nx * off, a.y1 + ny * off], B = [a.x2 + nx * off, a.y2 + ny * off];

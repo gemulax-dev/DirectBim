@@ -134,7 +134,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -161,14 +161,84 @@ namespace DirectBim
         void EnvoyerAnnots()
         {
             Item v = _ongletActif;
-            var l = v == null ? new List<object>() : _projet.Items.Where(x => x.Genre == "annotation" && x.Valeur("Vue") == v.Id).Select(a => (object)new
+            var l = v == null ? new List<object>() : _projet.Items.Where(x => x.Genre == "annotation" && x.Valeur("Vue") == v.Id).Select(a =>
             {
-                id = a.Id, k = a.Valeur("Type") == "Cote" ? "cote" : "texte",
-                x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Texte")
-            }).ToList();
+                if (a.Valeur("Type") != "Étiquette") return (object)new
+                {
+                    id = a.Id, k = a.Valeur("Type") == "Cote" ? "cote" : "texte",
+                    x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Texte")
+                };
+                // étiquette : le texte est lu dans le paramètre de l'objet visé, donc toujours à jour
+                Objet cible = Trouver(a.Valeur("Cible"));
+                if (cible == null) return null;
+                double cx = cible.EstCdc ? (cible.X + cible.X2) / 2 : cible.X, cy = cible.EstCdc ? (cible.Y + cible.Y2) / 2 : cible.Y;
+                return (object)new { id = a.Id, k = "etiq", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = cx, y2 = cy, txt = ValeurEtiquette(cible, a.Valeur("Paramètre affiché")) };
+            }).Where(x => x != null).ToList();
             double den = 100;
             if (v != null) { var m = System.Text.RegularExpressions.Regex.Match(v.Valeur("Échelle de la vue"), @"1\s*:\s*(\d+)"); if (m.Success) den = P(m.Groups[1].Value); }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes() }));
+        }
+
+        static string ValeurEtiquette(Objet o, string param)
+        {
+            if (string.IsNullOrEmpty(param) || param == "Nom") return o.Nom;
+            string v; return o.Params.TryGetValue(param, out v) ? v : "";
+        }
+
+        /// <summary>Étiquette (comme « Étiqueter par catégorie » de Revit) : un texte lié à un objet, qui affiche l'un de ses paramètres, relié à l'objet par un trait.</summary>
+        Item CreerEtiquette(Objet cible, double x, double y, string param)
+        {
+            var an = new Item { Genre = "annotation", Nom = "Étiquette" };
+            if (string.IsNullOrEmpty(param)) param = cible.Params.ContainsKey("Circuit") ? "Circuit" : "Nom";
+            an.Params["Type"] = "Étiquette"; an.Params["Vue"] = _ongletActif.Id; an.Params["Cible"] = cible.Id; an.Params["Paramètre affiché"] = param;
+            an.Params["X1"] = x.ToString("0.###", Inv); an.Params["Y1"] = y.ToString("0.###", Inv); an.Params["X2"] = ""; an.Params["Y2"] = ""; an.Params["Texte"] = ""; an.Params["Modifié par"] = _moi.Pseudo;
+            _projet.Items.Add(an); DiffuserItem(an); return an;
+        }
+
+        void Etiqueter(string id, double x, double y)
+        {
+            Objet o = Trouver(id);
+            if (_ongletActif == null || _ongletActif.Valeur("Type de vue") == "3D") { _etat.Text = "Les étiquettes se posent dans un plan : ouvre un plan d'abord."; return; }
+            if (o == null) { _etat.Text = "Étiquette : clique un objet."; return; }
+            CreerEtiquette(o, x, y, null); RemplirArbre(); EnvoyerAnnots();
+            _etat.Text = "Étiquette posée sur " + o.Nom + " (paramètre « " + (o.Params.ContainsKey("Circuit") ? "Circuit" : "Nom") + " ») ; change « Paramètre affiché » dans ses propriétés.";
+        }
+
+        /// <summary>Étiqueter tout (comme « Tag All Not Tagged ») : une étiquette sur chaque objet du niveau du plan qui porte le paramètre choisi et n'en a pas encore.</summary>
+        void EtiqueterTout()
+        {
+            if (_ongletActif == null || _ongletActif.Valeur("Type de vue") == "3D") { _etat.Text = "Étiqueter tout : ouvre un plan d'abord."; return; }
+            string param = Choisir("Paramètre à afficher", new[] { "Circuit", "Tableau", "Famille", "Nom" }); if (string.IsNullOrEmpty(param)) return;
+            int n = EtiqueterObjets(param);
+            RemplirArbre(); EnvoyerAnnots(); _etat.Text = n + " étiquette(s) posée(s).";
+        }
+
+        int EtiqueterObjets(string param)
+        {
+            string niveau = _ongletActif.Valeur("Niveau");
+            var deja = new HashSet<string>(_projet.Items.Where(i => i.Genre == "annotation" && i.Valeur("Type") == "Étiquette" && i.Valeur("Vue") == _ongletActif.Id).Select(i => i.Valeur("Cible")));
+            int n = 0;
+            foreach (Objet o in _projet.Objets.ToList())
+            {
+                if (o.EstCdc && o.Params.ContainsKey("Catégorie") && (o.Params["Catégorie"] == "Lignes" || o.Params["Catégorie"] == "Quadrillages")) continue;
+                if (deja.Contains(o.Id) || ValeurEtiquette(o, param).Length == 0) continue;
+                if (niveau.Length > 0 && o.Params.ContainsKey("Niveau") && o.Params["Niveau"] != niveau) continue;
+                if (param != "Nom" && !o.Params.ContainsKey(param)) continue;
+                double cx = o.EstCdc ? (o.X + o.X2) / 2 : o.X, cy = o.EstCdc ? (o.Y + o.Y2) / 2 : o.Y;
+                CreerEtiquette(o, cx + 0.3, cy + 0.3, param); n++;
+            }
+            return n;
+        }
+
+        /// <summary>Quadrillage : ligne de repère nommée, visible dans tous les plans. Nom suivant = incrément du dernier (1→2, A→B), à renommer au besoin.</summary>
+        string ProchainQuadrillage()
+        {
+            var noms = _projet.Objets.Where(o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Quadrillages").Select(o => o.Nom).ToList();
+            if (noms.Count == 0) return "1";
+            string d = noms[noms.Count - 1]; int n;
+            if (int.TryParse(d, out n)) { while (noms.Contains(n.ToString())) n++; return (n + (noms.Contains(n.ToString()) ? 1 : 0)).ToString(); }
+            if (d.Length == 1 && char.IsLetter(d[0])) { char c = d[0]; do { c++; } while (noms.Contains(c.ToString()) && c < 'Z'); return c.ToString(); }
+            return d + "1";
         }
 
         /// <summary>Cercle de détail : 48 segments de ligne (le moteur n'a pas encore d'arc).</summary>
@@ -236,6 +306,18 @@ namespace DirectBim
                 _selIds.Clear(); _selIds.AddRange(pas.Select(p => p.Id));
                 Historiser(k == "ligne" ? "Ligne" : k == "cercle" ? "Cercle" : "Rectangle", pas);
                 FinModification(true, true);
+                return;
+            }
+            else if (k == "grille")
+            {
+                if (Math.Abs(ax - bx) + Math.Abs(ay - by) < 1e-3) return;
+                var g = new Objet { Dossier = _dossierSel, Type = "cdc", Nom = ProchainQuadrillage(), X = ax, Y = ay, Z = z, X2 = bx, Y2 = by, Z2 = z, Largeur = 0.02, Hauteur = 0.02, Couleur = "#85858D" };
+                g.Params["Catégorie"] = "Quadrillages"; g.Params["Famille"] = "Quadrillage";
+                AssurerAncre(g); _projet.Objets.Add(g); Diffuser(g);
+                _selIds.Clear(); _selIds.Add(g.Id);
+                Historiser("Quadrillage", new List<Pas> { new Pas { Id = g.Id, Avant = null, Apres = Cloner(g) } });
+                FinModification(true, true);
+                _etat.Text = "Quadrillage " + g.Nom + " créé : renomme-le dans ses propriétés si besoin.";
                 return;
             }
             else if (k == "mur")

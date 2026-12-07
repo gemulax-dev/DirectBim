@@ -134,3 +134,5 @@ Nomenclatures sur planche : `Placements` accepte les Items `liste` ; `Fenetre.Ta
 
 ## Repères de coupe
 `Reperes()` (Planches.cs) lit « Plan de coupe » de chaque vue Coupe → `rep` [{nom, num, ax, ay, bx, by}] dans le message `annots` ; `prims2d()` (page.html) dessine ligne, deux flèches (regard = gauche de A → B), tête circulaire numérotée en A : même liste de primitives pour l'écran et le PDF. Test : `tools/test_interaction.py` (« repère de coupe »), Autotest phase 23 (« repères de coupe »). Le dessin exact du symbole n'est pas issu d'un enregistrement Revit (supposition).
+
+Étiquettes : Item annotation Type=`Étiquette` (`Cible`, `Paramètre affiché`), texte résolu à l'envoi (`EnvoyerAnnots`), rafraîchi par `FinModification`. Quadrillages : Objet cdc Catégorie `Quadrillages` (Nom = repère), dessiné par `prims2d` en trait mixte avec bulle (PDF vectoriel inclus). `CoinObjets(..., seul)` : TX = limite + élément. `CollerSurNiveaux` : décalage Z = différence d'« Altitude (m) » des niveaux. `DupliquerVue` : copie des réglages (+ annotations).

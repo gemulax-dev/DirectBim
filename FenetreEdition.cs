@@ -130,6 +130,7 @@ namespace DirectBim
             _selIds.RemoveAll(id => Trouver(id) == null);
             _sale = true;
             RecalculerCircuits();
+            if (_ongletActif != null && _projet.Items.Any(i => i.Genre == "annotation" && i.Valeur("Type") == "Étiquette")) EnvoyerAnnots();
             if (!legere) { _sceneSale = true; RemplirArbre(); }
             else
             {
@@ -250,7 +251,7 @@ namespace DirectBim
         }
 
         /// <summary>TR (Couper/Prolonger en angle) : garde la partie cliquée de chaque mur ou chemin et les joint à l'intersection de leurs axes. D'après l'aide Autodesk « Trim/Extend to Corner ».</summary>
-        void CoinObjets(string ida, double pax, double pay, string idb, double pbx, double pby)
+        void CoinObjets(string ida, double pax, double pay, string idb, double pbx, double pby, bool seul = false)
         {
             Objet a = Trouver(ida), b = Trouver(idb);
             if (a == null || b == null || !a.EstCdc || !b.EstCdc || a == b) { _etat.Text = "Couper/Prolonger : clique deux murs ou chemins différents."; return; }
@@ -267,7 +268,7 @@ namespace DirectBim
                 else finAvant = tp > 1;                        // P hors segment : on prolonge l'extrémité la plus proche
                 if (finAvant) { o.X2 = Math.Round(ix, 4); o.Y2 = Math.Round(iy, 4); } else { o.X = Math.Round(ix, 4); o.Y = Math.Round(iy, 4); }
             };
-            Modifier("Couper/Prolonger en angle", new[] { a, b }, o => { if (o == a) regler(a, t, pax, pay); else regler(b, u, pbx, pby); }, true);
+            Modifier(seul ? "Couper/Prolonger un élément" : "Couper/Prolonger en angle", seul ? new[] { b } : new[] { a, b }, o => { if (o == a) regler(a, t, pax, pay); else regler(b, u, pbx, pby); }, true);
         }
 
         /// <summary>Espace : quart de tour (sens trigonométrique) autour du centre de la sélection. Objets créés dans DirectBIM seulement.</summary>
@@ -341,6 +342,40 @@ namespace DirectBim
         }
 
         void Dupliquer() { Copier(); Coller(); }
+
+        double AltitudeNiveau(string nom) { var n = _projet.Items.FirstOrDefault(i => i.Genre == "niveau" && i.Nom == nom); double v; return n != null && double.TryParse(n.Valeur("Altitude (m)", "0").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : 0; }
+
+        /// <summary>Coller aligné aux niveaux (Revit : « Paste Aligned > Select Levels ») : copie du presse-papiers au même endroit en plan, décalée en hauteur de la différence d'altitude entre le niveau d'origine et chaque niveau choisi.</summary>
+        void CollerAligneNiveaux()
+        {
+            if (_presse.Count == 0) { _etat.Text = "Copie d'abord des objets (Ctrl+C)."; return; }
+            var niveaux = _projet.Items.Where(i => i.Genre == "niveau").OrderBy(i => AltitudeNiveau(i.Nom)).Select(i => i.Nom).ToList();
+            if (niveaux.Count < 2) { _etat.Text = "Il faut au moins deux niveaux."; return; }
+            var options = niveaux.Concat(new[] { "Tous les autres niveaux" }).ToArray();
+            string choix = Choisir("Coller aligné sur le niveau", options); if (string.IsNullOrEmpty(choix)) return;
+            string origine = _presse[0].Params.ContainsKey("Niveau") ? _presse[0].Params["Niveau"] : niveaux.LastOrDefault(n => AltitudeNiveau(n) <= _presse[0].Z + 0.01) ?? niveaux[0];
+            var cibles = choix == "Tous les autres niveaux" ? niveaux.Where(n => n != origine).ToList() : new List<string> { choix };
+            CollerSurNiveaux(origine, cibles);
+        }
+
+        void CollerSurNiveaux(string origine, List<string> cibles)
+        {
+            var pas = new List<Pas>(); var nouveaux = new List<string>();
+            foreach (string cible in cibles)
+            {
+                double dz = AltitudeNiveau(cible) - AltitudeNiveau(origine);
+                foreach (Objet src in _presse)
+                {
+                    Objet c = Cloner(src); c.Id = NouvelId();
+                    if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+                    SansCircuit(c); Translater(c, 0, 0, dz); c.Params["Niveau"] = cible;
+                    _projet.Objets.Add(c); pas.Add(new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) }); Diffuser(c); nouveaux.Add(c.Id);
+                }
+            }
+            _selIds.Clear(); _selIds.AddRange(nouveaux);
+            Historiser("Coller aligné aux niveaux", pas); FinModification(true, true);
+            _etat.Text = nouveaux.Count + " objet(s) collé(s) sur " + cibles.Count + " niveau(x).";
+        }
 
         /// <summary>Une copie n'appartient à aucun circuit (comme dans Revit, où l'appareil copié doit être relié de nouveau).</summary>
         static void SansCircuit(Objet c) { foreach (string k in new[] { "Circuit", "Tableau", "Numéro de circuit", "Phase", "Calibre (A)", "Contrôle" }) c.Params.Remove(k); c.Params.Remove("Épinglé"); }

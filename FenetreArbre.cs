@@ -342,6 +342,29 @@ namespace DirectBim
             if (it.Genre == "lien") ReconstruireLiens();
         }
 
+        /// <summary>Dupliquer la vue active (Revit : Duplicate / Duplicate with Detailing) : copie des réglages, et avec détails des annotations de la vue.</summary>
+        void DupliquerVue()
+        {
+            Item v = _ongletActif ?? _selItem;
+            if (v == null || v.Genre != "vue") { _etat.Text = "Ouvre ou sélectionne une vue à dupliquer."; return; }
+            string mode = Choisir("Dupliquer la vue", new[] { "Dupliquer", "Dupliquer avec détails" }); if (string.IsNullOrEmpty(mode)) return;
+            int n = 1; while (_projet.Items.Any(x => x.Genre == "vue" && x.Nom == v.Nom + " - Copie " + n)) n++;
+            var c = new Item { Genre = "vue", Nom = v.Nom + " - Copie " + n };
+            foreach (var kv in v.Params) if (kv.Key != "Planche" && kv.Key != "Numéro de la planche" && kv.Key != "Modifié par") c.Params[kv.Key] = kv.Value;
+            FinAjoutItem(c);
+            if (mode == "Dupliquer avec détails")
+            {
+                foreach (Item a in _projet.Items.Where(x => x.Genre == "annotation" && x.Valeur("Vue") == v.Id).ToList())
+                {
+                    var b = new Item { Genre = "annotation", Nom = a.Nom };
+                    foreach (var kv in a.Params) b.Params[kv.Key] = kv.Value;
+                    b.Params["Vue"] = c.Id; _projet.Items.Add(b); DiffuserItem(b);
+                }
+                RemplirArbre();
+            }
+            _etat.Text = "Vue « " + c.Nom + " » créée" + (mode == "Dupliquer" ? "." : " avec ses annotations.");
+        }
+
         void AjouterPlan()
         {
             string[] niveaux = Niveaux();

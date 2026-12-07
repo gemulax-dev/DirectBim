@@ -293,6 +293,16 @@ namespace DirectBim
                             int nAvant = _projet.Objets.Count; FractionnerObjet(mA.Id, 43, 40); note("fractionner : +" + (_projet.Objets.Count - nAvant) + " objet, mur A fin x=" + mA.X2 + " (attendu 43)");
                             _selIds.Clear(); _selIds.Add(mB.Id); int nR = _projet.Objets.Count; ReseauSelection(2, 0, 4); note("réseau : +" + (_projet.Objets.Count - nR) + " copies (attendu 3)");
                             _selIds.Clear(); _selIds.Add(mA.Id); BasculerEpingle(); double xa = mA.X; DeplacerSelection(new[] { mA.Id }, 1, 0, 0); note("épinglé : déplacement bloqué = " + (mA.X == xa)); BasculerEpingle();
+                            Tracer("grille", 0, -30, 10, -30, ZTravail()); Tracer("grille", 0, -32, 10, -32, ZTravail());
+                            note("quadrillages : " + string.Join(",", _projet.Objets.Where(o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Quadrillages").Select(o => o.Nom)) + " (attendu 1,2)");
+                            if (_ongletActif != null && _ongletActif.Valeur("Type de vue") != "3D")
+                            { var tg = _projet.Objets.FirstOrDefault(o => !o.EstCdc); int ne = _projet.Items.Count(i => i.Genre == "annotation" && i.Valeur("Type") == "Étiquette"); Etiqueter(tg.Id, tg.X + 1, tg.Y + 1); int nt = EtiqueterObjets("Nom");
+                              note("étiquettes : 1 posée + " + nt + " (étiqueter tout) ; total " + (_projet.Items.Count(i => i.Genre == "annotation" && i.Valeur("Type") == "Étiquette") - ne) + " ; l'objet déjà étiqueté n'est pas doublé : " + (_projet.Items.Count(i => i.Genre == "annotation" && i.Valeur("Cible") == tg.Id) == 1)); }
+                            else note("étiquettes : pas de plan actif, non testé");
+                            { var niv = _projet.Items.Where(i => i.Genre == "niveau").Select(i => i.Nom).ToList();
+                              if (niv.Count >= 2) { _presse = new System.Collections.Generic.List<Objet> { Cloner(mA) }; _presse[0].Params["Niveau"] = niv[0]; int n0 = _projet.Objets.Count; CollerSurNiveaux(niv[0], System.Linq.Enumerable.ToList(niv.Skip(1)));
+                                var coll = _projet.Objets.Skip(n0).ToList(); note("coller aux niveaux : +" + coll.Count + " (attendu " + (niv.Count - 1) + "), dz du premier = " + Math.Round(coll[0].Z - mA.Z, 3) + " (attendu " + Math.Round(AltitudeNiveau(niv[1]) - AltitudeNiveau(niv[0]), 3) + ")"); } }
+                            { var vv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue").StartsWith("Plan")); int nv = _projet.Items.Count; if (vv != null) { var cv = new Item { Genre = "vue", Nom = vv.Nom + " - Copie t" }; foreach (var kv in vv.Params) cv.Params[kv.Key] = kv.Value; _projet.Items.Add(cv); note("copie de vue : réglages copiés = " + (cv.Valeur("Niveau") == vv.Valeur("Niveau"))); _projet.Items.Remove(cv); } }
                             sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();
