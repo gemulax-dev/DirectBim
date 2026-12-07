@@ -92,6 +92,8 @@ namespace DirectBim
                 double cal = Num(c.Valeur("Calibre (A)"));
                 string ctrl = a <= 0 ? "" : cal >= a ? "OK" : "Calibre insuffisant";
                 if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
+                foreach (Objet o in os)   // les colonnes du tableau lisent les appareils : on y recopie phase, calibre et contrôle du circuit
+                    foreach (string cle in new[] { "Phase", "Calibre (A)", "Contrôle" }) o.Params[cle] = c.Valeur(cle);
                 if (c.Valeur("Charge apparente (VA)") != sva || c.Valeur("Courant apparent (A)") != sa || c.Valeur("Nombre d'éléments") != ne)
                 {
                     c.Params["Charge apparente (VA)"] = sva; c.Params["Courant apparent (A)"] = sa; c.Params["Nombre d'éléments"] = ne;
