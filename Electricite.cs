@@ -146,6 +146,19 @@ namespace DirectBim
             FinAjoutItem(ListeTableau(t));
         }
 
+        /// <summary>Bilan par phase d'un tableau (équivalent des totaux de phase du tableau de répartition de Revit) : une ligne par phase, charges totalisées.</summary>
+        void NouveauBilanTableau()
+        {
+            var tableaux = _projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Valeur("Tableau")).Distinct().OrderBy(x => x).ToList();
+            if (tableaux.Count == 0) { _etat.Text = "Aucun circuit : crée d'abord un circuit avec le bouton Circuit."; return; }
+            string t = tableaux.Count == 1 ? tableaux[0] : Choisir("Tableau", tableaux.ToArray());
+            if (string.IsNullOrEmpty(t)) return;
+            var l = new Item { Genre = "liste", Nom = "Bilan " + t };
+            l.Params["Source"] = "Tous"; l.Params["Filtres"] = "Tableau|Equal|" + t;
+            l.Params["Colonnes"] = "Phase,Σ Charge apparente (VA)"; l.Params["Regrouper par"] = "Phase";
+            FinAjoutItem(l);
+        }
+
         Item ListeTableau(string tableau)
         {
             var l = new Item { Genre = "liste", Nom = "Tableau " + tableau };

@@ -1545,7 +1545,8 @@ function hachurer(pts, pas, out) {
 }
 // ---------- Pièce (RM) : région fermée par les murs du plan, trouvée par remplissage d'une grille (la pièce s'arrête aux faces des murs)
 function pieceDepuis(p) {
-  const P = prims2d(), murs = P.polys.filter(q => q.k === 'mur');
+  sansOuv = true; let P; try { P = prims2d(); } finally { sansOuv = false; }
+  const murs = P.polys.filter(q => q.k === 'mur');
   if (!murs.length) { info('Pièce : aucun mur coupé par ce plan.'); return; }
   const res = 0.025, R = 25, N = Math.round(2 * R / res), x0 = p.x - R, y0 = p.y - R, g = new Uint8Array(N * N);
   for (const q of murs) {   // murs = 1
@@ -1601,10 +1602,12 @@ function pieceDepuis(p) {
   post({ t: 'piece', x: p.x, y: p.y, contour: poly.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000]), aire: Math.round(aire * 100) / 100, z: traceZ() });
   info('Pièce créée : ' + aire.toFixed(2).replace('.', ',') + ' m².');
 }
+let sansOuv = false;   // vrai : les murs sont pleins (détection des pièces)
 function prims2d() {
   const P = { polys: [], lines: [], texts: [], den: annots.den || 100 };
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
   const zc = planM.z + planM.cut, zlo = zc - Math.max(0.1, planM.depth), den = P.den;
+  const ouvrages = sansOuv ? [] : lastScene.objets.filter(q => q.cat === 'Portes' || q.cat === 'Fenêtres');
   for (const o of lastScene.objets) {
     if (o.cat === 'Pièces') {   // contour fin + nom, numéro et surface au centre
       if (o.z < zlo - 0.01 || o.z > zc + 0.01 || !o.contour) continue;
@@ -1637,13 +1640,43 @@ function prims2d() {
     if (z1 < zlo || z0 > zc) continue;
     const cut = z0 <= zc && z1 >= zc, sol = o.cat === 'Sols';
     const k = cut ? (sol ? 'sol' : 'mur') : 'bas', pen = cut ? (sol ? PLUME.solCoupe : PLUME.murCoupe) : PLUME.dessous;
-    P.polys.push({ k, pts });
-    for (let i = 0; i < 4; i++) P.lines.push({ a: pts[i], b: pts[(i + 1) % 4], pen });
-    if (k === 'sol') hachurer(pts, 0.0025 * den, P.lines);
+    // ouvertures (portes, fenêtres) posées sur ce mur : le mur est interrompu, et le symbole de l'ouvrage est dessiné
+    const ouv = [];
+    if (o.c && ouvrages.length && o.cat === 'Murs') {
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      for (const q of ouvrages) {
+        const rx = q.x - o.x, ry = q.y - o.y, t = rx * ux + ry * uy, d = Math.abs(-rx * uy + ry * ux);
+        if (d > o.w / 2 + 0.03 || t < -0.01 || t > L + 0.01 || q.z > z1 || q.z + (q.lz || 0) < z0) continue;
+        const hw = (Math.abs(ux) * q.lx + Math.abs(uy) * q.ly) / 2;
+        ouv.push({ a: Math.max(0, t - hw), b: Math.min(L, t + hw), porte: q.cat === 'Portes' });
+      }
+      ouv.sort((p, q) => p.a - q.a);
+    }
+    if (!ouv.length) {
+      P.polys.push({ k, pts });
+      for (let i = 0; i < 4; i++) P.lines.push({ a: pts[i], b: pts[(i + 1) % 4], pen });
+      if (k === 'sol') hachurer(pts, 0.0025 * den, P.lines);
+    } else {
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy * o.w / 2, ny = ux * o.w / 2;
+      const quad = (s, e) => [[o.x + ux * s + nx, o.y + uy * s + ny], [o.x + ux * e + nx, o.y + uy * e + ny], [o.x + ux * e - nx, o.y + uy * e - ny], [o.x + ux * s - nx, o.y + uy * s - ny]];
+      let cur = 0;
+      const morceau = (s, e) => { if (e - s < 0.005) return; const q = quad(s, e); P.polys.push({ k, pts: q }); for (let i = 0; i < 4; i++) P.lines.push({ a: q[i], b: q[(i + 1) % 4], pen }); };
+      for (const v of ouv) { morceau(cur, v.a); cur = Math.max(cur, v.b); }
+      morceau(cur, L);
+      if (cut) for (const v of ouv) {
+        const W = v.b - v.a, pt = (s, n) => [o.x + ux * s + (-uy) * n, o.y + uy * s + ux * n], hw = o.w / 2, pn = 0.13;
+        if (v.porte) {   // vantail ouvert à 90° (charnière côté début, ouverture côté normale positive) et arc de débattement : choix de dessin à confirmer avec Revit
+          P.lines.push({ a: pt(v.a, hw), b: pt(v.a, hw + W), pen: pn });
+          for (let i = 0; i < 16; i++) { const t0 = Math.PI / 2 * (1 - i / 16), t1 = Math.PI / 2 * (1 - (i + 1) / 16); P.lines.push({ a: pt(v.a + W * Math.cos(t0), hw + W * Math.sin(t0)), b: pt(v.a + W * Math.cos(t1), hw + W * Math.sin(t1)), pen: 0.09 }); }
+        } else {         // fenêtre : cadre et vitrage en traits parallèles
+          for (const f of [-hw, -hw / 3, hw / 3, hw]) P.lines.push({ a: pt(v.a, f), b: pt(v.b, f), pen: pn });
+        }
+      }
+    }
   }
   // familles : l'emprise de chaque partie, coupée ou en dessous
   for (const o of lastScene.objets) {
-    if (!o.parts || !o.parts.length) continue;
+    if (!o.parts || !o.parts.length || o.cat === 'Portes' || o.cat === 'Fenêtres') continue;
     for (const q of o.parts) {
       const z0 = o.z + q.z, z1 = z0 + q.lz;
       if (z1 < zlo || z0 > zc) continue;

@@ -305,6 +305,14 @@ namespace DirectBim
                             { var vv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue").StartsWith("Plan")); int nv = _projet.Items.Count; if (vv != null) { var cv = new Item { Genre = "vue", Nom = vv.Nom + " - Copie t" }; foreach (var kv in vv.Params) cv.Params[kv.Key] = kv.Value; _projet.Items.Add(cv); note("copie de vue : réglages copiés = " + (cv.Valeur("Niveau") == vv.Valeur("Niveau"))); _projet.Items.Remove(cv); } }
                             { var ct = new System.Collections.Generic.List<double[]> { new[] { 60.0, 60 }, new[] { 66.0, 60 }, new[] { 66.0, 64 }, new[] { 60.0, 64 } }; CreerPiece(ct, 24, ZTravail()); var pc = _projet.Objets.Last();
               note("pièce : " + pc.Nom + " n°" + pc.Params["Numéro"] + ", " + pc.Params["Surface (m²)"] + " m², périmètre " + pc.Params["Périmètre (m)"] + " m (attendu 24 et 20), catégorie " + pc.Params["Catégorie"]); }
+                            { CreerFamillesAuto(); var fp1 = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Nom == "Porte simple"); var fp2 = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Nom == "Fenêtre simple");
+              Tracer("mur", 70, 70, 76, 70, ZTravail()); var mh = _projet.Objets.Last(); Tracer("mur", 80, 70, 80, 76, ZTravail()); var mv = _projet.Objets.Last();
+              if (fp1 != null && fp2 != null)
+              {
+                  PlacerFamille(fp1.Id, 73, 70.4, ZTravail()); var d1 = _projet.Objets.Last(); PlacerFamille(fp2.Id, 80.3, 73, ZTravail()); var d2 = _projet.Objets.Last();
+                  note("porte sur mur : hôte " + (d1.Params.ContainsKey("Hôte") && d1.Params["Hôte"] == mh.Id) + ", y=" + d1.Y + " (attendu 70), rotation " + d1.Params["Rotation"] + " (0), profondeur " + d1.Params["P"] + " (= épaisseur du mur " + mh.Largeur + ")");
+                  note("fenêtre sur mur vertical : hôte " + (d2.Params.ContainsKey("Hôte") && d2.Params["Hôte"] == mv.Id) + ", x=" + d2.X + " (attendu 80), rotation " + d2.Params["Rotation"] + " (90), emprise " + Math.Round(d2.LX, 2) + " x " + Math.Round(d2.LY, 2));
+              } }
                             sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();

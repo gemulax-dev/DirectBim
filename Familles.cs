@@ -133,9 +133,9 @@ namespace DirectBim
         /// <summary>Familles électriques de départ, créées si le projet n'en contient aucune.</summary>
         void CreerFamillesAuto()
         {
-            if (_projet.Items.Any(x => x.Genre == "famille")) return;
             Action<string, string, string, string> ajout = (nom, cat, prm, parties) =>
             {
+                if (_projet.Items.Any(x => x.Genre == "famille" && x.Nom == nom)) return;
                 var f = new Item { Genre = "famille", Nom = nom };
                 f.Params["Catégorie"] = cat; f.Params["Paramètres"] = prm; f.Params["Parties"] = parties;
                 _projet.Items.Add(f);
@@ -148,6 +148,10 @@ namespace DirectBim
                 "0|0|0|L|0.03|H|#F4F4F4\n0|-0.016|H/2-0.015|0.03|0.01|0.03|#2B2B2E");
             ajout("Armoire 3 colonnes", "Équipements électriques", "L=2.4;H=2.0;P=0.6",
                 "-L/3|0|0|L/3-0.02|P|H|#B8C0CC\n0|0|0|L/3-0.02|P|H|#B8C0CC\nL/3|0|0|L/3-0.02|P|H|#B8C0CC\n0|-P/2-0.01|H-0.2|L|0.02|0.1|#2B2B2E");
+            // familles d'architecture : portes et fenêtres se posent sur un mur (au plus proche), la profondeur P prend l'épaisseur du mur
+            ajout("Porte simple", "Portes", "L=0.9;H=2.1;P=0.2", "0|0|0|L|0.04|H|#C9A27A");
+            ajout("Fenêtre simple", "Fenêtres", "L=1.2;H=1.2;A=0.9;P=0.2", "0|0|A|L|0.03|H|#A8D4F0");
+            ajout("Poteau 30 x 30", "Poteaux", "L=0.3;P=0.3;H=3", "0|0|0|L|P|H|#9AA3AD");
         }
 
         void MenuFamilles()
@@ -164,6 +168,21 @@ namespace DirectBim
             m.IsOpen = true;
         }
 
+        /// <summary>Mur droit (catégorie Murs) du niveau le plus proche du point, à moins de son épaisseur/2 + 0,5 m.</summary>
+        Objet MurLePlusProche(double x, double y, string niveau)
+        {
+            Objet best = null; double bd = 1e9;
+            foreach (Objet m in _projet.Objets)
+            {
+                string cat; if (!m.EstCdc || !m.Params.TryGetValue("Catégorie", out cat) || cat != "Murs") continue;
+                string nv; if (niveau.Length > 0 && m.Params.TryGetValue("Niveau", out nv) && nv != niveau) continue;
+                double dx = m.X2 - m.X, dy = m.Y2 - m.Y, l2 = dx * dx + dy * dy; if (l2 < 1e-9) continue;
+                double t = Math.Max(0, Math.Min(1, ((x - m.X) * dx + (y - m.Y) * dy) / l2)), d = Math.Sqrt((x - m.X - t * dx) * (x - m.X - t * dx) + (y - m.Y - t * dy) * (y - m.Y - t * dy));
+                if (d < bd && d <= m.Largeur / 2 + 0.5) { bd = d; best = m; }
+            }
+            return best;
+        }
+
         void PlacerFamille(string id, double x, double y, double z, int rot = 0)
         {
             Item f = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Id == id); if (f == null) return;
@@ -172,6 +191,21 @@ namespace DirectBim
             foreach (var kv in ParamsFamille(f, null)) o.Params[kv.Key] = kv.Value.ToString("0.###", Inv);
             string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : (_selItem != null && _selItem.Genre == "niveau" ? _selItem.Nom : "");
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
+            string catF = f.Valeur("Catégorie");
+            if (catF == "Portes" || catF == "Fenêtres")
+            {
+                // hôte : le mur le plus proche du clic ; l'ouvrage se centre sur l'axe, prend son épaisseur et se tourne dans le sens du mur (murs droits dans les axes pour l'instant)
+                Objet mur = MurLePlusProche(x, y, niveau);
+                if (mur != null)
+                {
+                    double ddx = mur.X2 - mur.X, ddy = mur.Y2 - mur.Y;
+                    if (Math.Abs(ddy) <= 1e-3 * Math.Abs(ddx)) { o.Y = mur.Y; o.X = Math.Max(Math.Min(mur.X, mur.X2), Math.Min(Math.Max(mur.X, mur.X2), x)); o.Params["Rotation"] = "0"; }
+                    else if (Math.Abs(ddx) <= 1e-3 * Math.Abs(ddy)) { o.X = mur.X; o.Y = Math.Max(Math.Min(mur.Y, mur.Y2), Math.Min(Math.Max(mur.Y, mur.Y2), y)); o.Params["Rotation"] = "90"; }
+                    else _etat.Text = "Mur oblique : l'ouvrage est posé sans être tourné (murs biais pas encore gérés).";
+                    o.Params["P"] = mur.Largeur.ToString("0.###", Inv); o.Params["Hôte"] = mur.Id; o.Z = mur.Z - mur.Hauteur / 2;
+                }
+                else _etat.Text = "Aucun mur à proximité : " + f.Nom + " posée sans hôte.";
+            }
             if (f.Valeur("Catégorie") != "Équipements électriques") { o.Params["Charge apparente (VA)"] = ChargeParDefaut(f); o.Params["Tension (V)"] = "230"; }
             AppliquerFamille(o);
             AjouterObjet(o);
