@@ -18,9 +18,10 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Pièces (détection par les murs, surface, étiquette) | 15 % |
 | Électricité (circuits, tableaux, charges, phases, calibres, section CDC) | 17 % |
 | IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
-| **Total** | **≈ 47 %** |
+| **Total** | **≈ 48 %** |
 
 ## Historique
+- 2026-12-07 (soir) : section et altitude des chemins de câbles, Filtrer la sélection, jonctions d'angle en onglet (plan et PDF), export de toutes les planches en PDF, quatre élévations automatiques ; CI en deux passes (extrait natif rapide : toutes les nouvelles fonctions vérifiées sur Windows).
 - 2026-12-07 : colonne calculée « Pièce » (la pièce qui contient l'objet) dans les nomenclatures ; nomenclatures de départ (pièces, appareils par pièce, chemins de câbles).
 - 2026-12-07 : Plafond (2,70 m au-dessus du niveau, valeur de départ) et Toit plat (2,80 m) tracés comme la dalle.
 - 2026-12-07 : portes et fenêtres (familles « Porte simple », « Fenêtre simple », « Poteau 30 x 30 ») posées sur un mur (centrées sur l'axe, épaisseur du mur, tournées), mur interrompu dans le plan avec symbole (vantail + arc, cadre/vitrage), découpé aussi en 3D (segments, linteau, allège) ; pièces insensibles aux ouvertures ; bilan par phase du tableau.
