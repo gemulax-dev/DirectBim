@@ -209,15 +209,52 @@ namespace DirectBim
 
         void DeplacerSelection(IEnumerable<string> ids, double dx, double dy, double dz)
         {
-            Modifier("Déplacer", ids.Select(Trouver).Where(o => o != null), o => Translater(o, dx, dy, dz), true);
+            var tous = ids.Select(Trouver).Where(o => o != null).ToList();
+            var libres = tous.Where(o => !Epingle(o)).ToList();
+            foreach (var o in tous.Where(Epingle)) Diffuser(o);   // remet la vue d'accord (le déplacement local a déjà eu lieu côté page)
+            if (libres.Count < tous.Count) { _etat.Text = "Objet épinglé : épingle d'abord (PN) pour le déplacer."; if (libres.Count == 0) { EnvoyerCorrectif(); return; } }
+            Modifier("Déplacer", libres, o => Translater(o, dx, dy, dz), true);
+        }
+
+        static bool Epingle(Objet o) { string v; return o.Params.TryGetValue("Épinglé", out v) && v == "Oui"; }
+
+        /// <summary>PN : épingle / désépingle la sélection (un objet épinglé ne se déplace, ne tourne et ne se supprime plus).</summary>
+        void BasculerEpingle()
+        {
+            var objs = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (objs.Count == 0) { _etat.Text = "Sélectionne un objet à épingler."; return; }
+            bool epingler = objs.Any(o => !Epingle(o));
+            Modifier(epingler ? "Épingler" : "Désépingler", objs, o => { if (epingler) o.Params["Épinglé"] = "Oui"; else o.Params.Remove("Épinglé"); }, true);
+            _etat.Text = objs.Count + " objet(s) " + (epingler ? "épinglé(s)." : "désépinglé(s).");
+        }
+
+        /// <summary>TR (Couper/Prolonger en angle) : garde la partie cliquée de chaque mur ou chemin et les joint à l'intersection de leurs axes. D'après l'aide Autodesk « Trim/Extend to Corner ».</summary>
+        void CoinObjets(string ida, double pax, double pay, string idb, double pbx, double pby)
+        {
+            Objet a = Trouver(ida), b = Trouver(idb);
+            if (a == null || b == null || !a.EstCdc || !b.EstCdc || a == b) { _etat.Text = "Couper/Prolonger : clique deux murs ou chemins différents."; return; }
+            double d1x = a.X2 - a.X, d1y = a.Y2 - a.Y, d2x = b.X2 - b.X, d2y = b.Y2 - b.Y, den = d1x * d2y - d1y * d2x;
+            if (Math.Abs(den) < 1e-9) { _etat.Text = "Couper/Prolonger : les deux axes sont parallèles."; return; }
+            double t = ((b.X - a.X) * d2y - (b.Y - a.Y) * d2x) / den, u = ((b.X - a.X) * d1y - (b.Y - a.Y) * d1x) / den;
+            double ix = a.X + t * d1x, iy = a.Y + t * d1y;
+            if (Epingle(a) || Epingle(b)) { _etat.Text = "Un des objets est épinglé."; return; }
+            Action<Objet, double, double, double> regler = (o, tp, cx, cy) =>
+            {
+                double dx = o.X2 - o.X, dy = o.Y2 - o.Y, l2 = dx * dx + dy * dy, tc = ((cx - o.X) * dx + (cy - o.Y) * dy) / l2;
+                bool finAvant;   // true : déplacer la fin (X2,Y2), false : le début
+                if (tp >= 0 && tp <= 1) finAvant = tc < tp;   // P dans le segment : on retire le côté opposé au clic
+                else finAvant = tp > 1;                        // P hors segment : on prolonge l'extrémité la plus proche
+                if (finAvant) { o.X2 = Math.Round(ix, 4); o.Y2 = Math.Round(iy, 4); } else { o.X = Math.Round(ix, 4); o.Y = Math.Round(iy, 4); }
+            };
+            Modifier("Couper/Prolonger en angle", new[] { a, b }, o => { if (o == a) regler(a, t, pax, pay); else regler(b, u, pbx, pby); }, true);
         }
 
         /// <summary>Espace : quart de tour (sens trigonométrique) autour du centre de la sélection. Objets créés dans DirectBIM seulement.</summary>
         void TournerSelection()
         {
             var tous = _selIds.Select(Trouver).Where(o => o != null).ToList();
-            var objs = tous;
-            if (objs.Count == 0) { _etat.Text = "Sélectionne un objet pour le tourner."; return; }
+            var objs = tous.Where(o => !Epingle(o)).ToList();
+            if (objs.Count == 0) { _etat.Text = tous.Count > 0 ? "Objet épinglé." : "Sélectionne un objet pour le tourner."; return; }
             double cx = objs.Average(o => o.EstCdc ? (o.X + o.X2) / 2 : o.X), cy = objs.Average(o => o.EstCdc ? (o.Y + o.Y2) / 2 : o.Y);
             Modifier("Tourner", objs, o =>
             {
@@ -241,6 +278,7 @@ namespace DirectBim
             {
                 Objet o = Trouver(id);
                 if (o == null) continue;
+                if (Epingle(o)) { _etat.Text = "Objet épinglé : désépingle-le pour le supprimer."; continue; }
                 pas.Add(new Pas { Id = id, Avant = Cloner(o), Apres = null });
                 _projet.Objets.Remove(o); _objetsRetires.Add(id);
                 Emettre(new Evenement { Action = "supprimer", Id = id });

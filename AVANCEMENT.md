@@ -12,14 +12,15 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle) | 48 % |
 | Coupes et élévations | 35 % |
-| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, mesure, similaires, Tab, sélection à la Revit) | 44 % |
+| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), épingler (PN), mesure, similaires, Tab, sélection à la Revit) | 47 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | Électricité (circuits, tableaux, charges, phases, calibres) | 16 % |
 | IFC | 0 % |
-| **Total** | **≈ 40 %** |
+| **Total** | **≈ 41 %** |
 
 ## Historique
+- 2026-12-07 : Couper/Prolonger en angle (TR, d'après l'aide Autodesk « Trim/Extend to Corner »), Épingler (PN : bloque déplacer, tourner, supprimer).
 - 2026-12-07 : Cercle (48 segments), Mesurer, Sélectionner similaires ; circuits : phase, calibre, contrôle.
 - 2026-12-07 : électricité : circuits (appareils → tableau, numéro, charge et courant apparents) et nomenclature de tableau avec totaux (colonnes « Σ »). Ajouter ce domaine à la liste fait baisser la moyenne (≈ 42 → 40 %) sans régression.
 - 2026-12-06 (soir) : création/suppression/annulation sans attente, lignes et rectangles, MM sur un mur, DM, aligner comme Revit, nouveau projet logique.

@@ -99,6 +99,12 @@ namespace DirectBim
                         case "aligner":
                             AlignerObjet(r.GetProperty("id").GetString(), r.GetProperty("ang").GetDouble(), r.GetProperty("px").GetDouble(), r.GetProperty("py").GetDouble(), r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble());
                             break;
+                        case "coin":
+                            CoinObjets(r.GetProperty("a").GetString(), r.GetProperty("pax").GetDouble(), r.GetProperty("pay").GetDouble(), r.GetProperty("b").GetString(), r.GetProperty("pbx").GetDouble(), r.GetProperty("pby").GetDouble());
+                            break;
+                        case "epingler":
+                            BasculerEpingle();
+                            break;
                         case "decaler":
                             DecalerObjet(r.GetProperty("id").GetString(), r.GetProperty("d").GetDouble());
                             break;
