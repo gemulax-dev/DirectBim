@@ -724,7 +724,7 @@ namespace DirectBim
                 _vue.Columns.Add(new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable });
             }
             _vue.ItemsSource = _lignes;
-            _compte.Text = groupe ? _lignes.Count(l => !l.Total) + " groupe(s), " + _lignes.Where(l => !l.Total).Sum(l => int.Parse(l.V[l.V.Length - 1])) + " objet(s)" : _lignes.Count + " ligne(s)";
+            _compte.Text = groupe ? _lignes.Count(l => !l.Total) + " groupe(s), " + _lignes.Where(l => !l.Total).Sum(l => { int q; return int.TryParse(l.V[_colonnes.IndexOf("Quantité")], out q) ? q : 0; }) + " objet(s)" : _lignes.Count + " ligne(s)";
             _maj = false;
         }
 
