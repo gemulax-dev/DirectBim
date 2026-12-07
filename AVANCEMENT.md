@@ -9,7 +9,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Équipe en direct (Liveswarm), en local seulement | 50 % |
 | Interface et vocabulaire personnalisables (nouveau projet logique) | 52 % |
 | Nomenclatures (regroupement, quantités, totaux Σ, colonne Pièce, modèles de départ, liste des planches, colonnes calculées et pourcentages) | 61 % |
-| Plans (dessin 2D : poché, hachures, plumes, plan de couleurs des pièces) | 51 % |
+| Plans (dessin 2D : poché, hachures, plumes, plan de couleurs des pièces, plan de plafond vers le haut) | 53 % |
 | Planches et export PDF (couche vectorielle, nomenclatures sur planche, export de toutes les planches, tableau de révisions, numéros de détail, PDF d'un jeu de planches en un fichier) | 62 % |
 | Coupes et élévations (repère de coupe dans les plans avec renvoi détail / planche, 4 élévations automatiques, coupes en vectoriel sur les planches/PDF : poché, hachures, traits fins) | 52 % |
 | Modélisation (murs avec type et ligne de justification, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 50 % |
@@ -18,9 +18,10 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Pièces (détection par les murs, séparateurs de pièces, surface, étiquette, plan de couleurs par nom ou département) | 22 % |
 | Électricité (circuits, tableaux, charges, phases, calibres, CDC en parcours avec raccords automatiques, classifications de charge et facteurs de demande) | 26 % |
 | IFC (export IFC4 en volumes extrudés + propriétés, pièces IfcSpace, portes/fenêtres avec ouvertures ; pas d'import, pas de maillage ; chemins de câbles sur leur axe 3D avec raccords) | 24 % |
-| **Total** | **≈ 46,6 %** |
+| **Total** | **≈ 46,7 %** |
 
 ## Historique
+- 2026-12-07 (nuit, fin) : plan de plafond (bouton « Plan de plafond », paramètre de vue « Sens de vue » Vers le bas / Vers le haut) : la vue regarde au-dessus du plan de coupe (1,2 m, profondeur 2,5 m : valeurs de départ à moi), contour fin des plafonds, luminaires et murs coupés visibles, dans l'écran et dans la couche vectorielle du PDF. Source : aide Autodesk « View Range in a Reflected Ceiling Plan » (la profondeur de vue part du plan de coupe vers le haut). Vérifié dans la page (luminaires absents du plan ordinaire, présents dans le plan de plafond, 4 traits de contour en plus). Pas encore : plage de vue complète (haut / coupe / bas / profondeur), style de ligne « Au-delà », trame de plafond.
 - 2026-12-07 (nuit, suite) : coupes et élévations en couche vectorielle dans les planches/PDF (`primsSec` dans page.html) : murs et dalles coupés en poché/hachures, objets derrière en trait fin, découpés au cadre de la vue. Vérifié : page (Chrome headless) et build ; Windows (CI) : voir ci-dessous. Limites : pas de lignes cachées (les traits d'objets masqués se voient), pas encore dessiné à l'écran (seulement dans le PDF), rotation des familles ignorée comme dans les plans.
 - 2026-12-07 (soir, suite) : plan de couleurs des pièces (par nom ou département, légende, PDF), révisions (nuage de révision, tableau sur la planche et dans le PDF, émission), liste des planches, murs avec type et ligne de justification, IFC des chemins de câbles sur leur axe avec raccords. Colonnes calculées des nomenclatures. Facteurs de demande électriques. Cote d'altitude, numéros de détail et renvoi dans le repère de coupe, PDF multipage (jeu de planches en un fichier, vérifié avec qpdf et pypdf). Total recalculé : 645 / 14 = 46,1 %.
 - 2026-12-07 (nuit) : CDC intelligents (parcours, héritage section/altitude, montée, té, coude, croix, transition, nomenclature des raccords, sélection d'un parcours) ; les CDC sont dessinés dans le plan et le PDF.

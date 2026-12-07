@@ -376,6 +376,26 @@ namespace DirectBim
             FinAjoutItem(it);
         }
 
+        /// <summary>
+        /// Plan de plafond (Revit : Reflected Ceiling Plan) : plan qui regarde vers le haut, au-dessus du plan de coupe ; murs coupés, plafonds et luminaires visibles. Valeurs de départ à moi :
+        /// coupe à 1,2 m, profondeur 2,5 m (assez pour voir un plafond à 2,7 m). Sert aux plans d'éclairage.
+        /// </summary>
+        void AjouterPlanPlafond()
+        {
+            string[] niveaux = Niveaux();
+            if (niveaux.Length == 0) { MessageBox.Show("Crée d'abord un niveau : + Ajouter, puis Niveau.", "Plan de plafond"); return; }
+            string n = Choisir("Plan de plafond de quel niveau ?", niveaux);
+            if (n.Length == 0) return;
+            FinAjoutItem(NouveauPlanPlafond(n));
+        }
+
+        internal static Item NouveauPlanPlafond(string niveau)
+        {
+            var it = new Item { Genre = "vue", Nom = "Plafond - " + niveau };
+            it.Params["Type de vue"] = "Plan"; it.Params["Niveau"] = niveau; it.Params["Hauteur de coupe (m)"] = "1.2"; it.Params["Profondeur de vue (m)"] = "2.5"; it.Params["Style d'affichage"] = "Lignes cachées"; it.Params["Sens de vue"] = "Vers le haut";
+            return it;
+        }
+
         string Choisir(string titre, string[] options)
         {
             var f = new Window { Title = titre, Width = 340, Height = 140, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
@@ -449,7 +469,7 @@ namespace DirectBim
                 string niv = it.Valeur("Niveau");
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
                 if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
-                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it), it.Valeur("Schéma de couleurs", "Aucun"));
+                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it), it.Valeur("Schéma de couleurs", "Aucun"), it.Valeur("Sens de vue", "Vers le bas") == "Vers le haut");
                 int nm = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
                 _etat.Text = "Plan : " + it.Nom + (nm > 0 ? " · " + nm + " catégorie(s) masquée(s) par la vue" : "");
             }

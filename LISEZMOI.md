@@ -109,3 +109,6 @@ Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas véri
 **Élévations** (ruban, Vue, Créer) crée les quatre vues Nord, Sud, Est, Ouest autour du modèle ; ce sont des coupes que l'on règle ensuite dans « Plan de coupe ».
 
 **Chemins de câbles** : « Tracer CDC » trace un parcours (clic pour chaque point, clic droit ou Échap pour finir). Partir de l'extrémité d'un chemin existant reprend sa section et son altitude ; partir du milieu d'un chemin reprend son altitude et forme un té. Change l'altitude avec « Section CDC » pendant le tracé : une montée (ou descente) est posée avant de continuer. Espace coupe ou rétablit l'héritage. Les coudes, tés, croix et transitions sont posés automatiquement (nomenclature « Raccords de chemins de câbles »). « Parcours » sélectionne tout le parcours relié au chemin sélectionné et donne sa longueur.
+
+## Plan de plafond
+Ruban, groupe « Créer » : « Plan de plafond » (choisis le niveau). C'est un plan qui regarde vers le haut : la propriété « Sens de vue » vaut « Vers le haut », « Hauteur de coupe » est l'altitude du plan de coupe au-dessus du niveau et « Profondeur de vue » la hauteur visible au-dessus. Les luminaires et les plafonds du niveau apparaissent ; les plafonds sont dessinés en contour fin. Les valeurs de départ (1,2 m et 2,5 m) sont les miennes, pas celles de Revit.

@@ -414,6 +414,11 @@ namespace DirectBim
                                 note("plan de couleurs : département « " + dp1 + " » (Tertiaire), après annuler " + dp2 + " (absent), après rétablir « " + dp3 + " » (Tertiaire) ; paramètre de vue présent " + (defs.Count == 1) + " (True), valeur par défaut " + (vp == null ? "?" : vp.Valeur("Schéma de couleurs", "Aucun")) + " (Aucun)");
                                 Defaire(); Defaire(); if (_projet.Objets.Count != n0p) note("plan de couleurs : ECHEC retour à " + n0p + " objets, " + _projet.Objets.Count);
                             } catch (Exception ex) { note("ECHEC bloc département renseigné, annulable : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
+                            try {   // plan de plafond : plan de vue vers le haut, paramètre « Sens de vue » (le plan ordinaire reste vers le bas)
+                                var pl1 = NouveauPlanPlafond("Niveau test"); var def1 = Schemas.Pour("vue").Where(d => d.Cle == "Sens de vue").ToList();
+                                var pl0 = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan");
+                                note("plan de plafond : sens « " + pl1.Valeur("Sens de vue", "Vers le bas") + " » (Vers le haut), coupe " + pl1.Valeur("Hauteur de coupe (m)") + " m (1.2), profondeur " + pl1.Valeur("Profondeur de vue (m)") + " m (2.5), paramètre de vue présent " + (def1.Count == 1) + " (True), plan ordinaire « " + (pl0 == null ? "?" : pl0.Valeur("Sens de vue", "Vers le bas")) + " » (Vers le bas)");
+                            } catch (Exception ex) { note("ECHEC bloc plan de plafond : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
                             {   // intelligence des chemins de câbles : parcours, montée, transition, té, raccords automatiques
                                 double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcDernier = null; _cdcL = 0.3; _cdcH = 0.06; _cdcAlt = 3.0; double zt = ZTravail();
                                 Func<string> rac = () => string.Join(", ", _projet.Objets.Where(o => EstRaccord(o) && o.X > 79).GroupBy(o => o.Params["Famille"]).OrderBy(g => g.Key).Select(g => g.Key + "=" + g.Count()));

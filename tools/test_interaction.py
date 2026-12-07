@@ -264,6 +264,17 @@ with sync_playwright() as p:
         mu = [q for q in vs['polys'] if q['k'] == 'mur']
         ok = len(mu) == 1 and abs(min(p[0] for p in mu[0]['pts']) - 1.9) < 0.02 and abs(max(p[0] for p in mu[0]['pts']) - 2.1) < 0.02 and abs(max(p[1] for p in mu[0]['pts']) - 2.8) < 0.02
         print('coupe vectorielle :', ks, 'traits', len(vs['lines']), 'rect', [round(x, 2) for x in vs['rect']], 'OK' if ok and ks.count('sol') == 1 and ks.count('bas') >= 1 and len(vs['lines']) > 30 else 'ECHEC')
+        def luminaire(i, x, y, z): return dict(id='lu%d' % i, src='lu%d' % i, c=False, x=x, y=y, z=z, lx=0.6, ly=0.6, lz=0.1, col='#FFFFFF', cat='Appareils d\'éclairage', cx=x, cy=y, cz=z, ax=x, ay=y, az=z, parts=[dict(x=0, y=0, z=0, lx=0.6, ly=0.6, lz=0.1, col='#FFFFFF')])
+        plaf = dict(id='pf1', src='pf1', c=False, x=0, y=0, z=-4.84, lx=8, ly=6, lz=0.02, col='#E9ECF0', cat='Plafonds', cx=0, cy=0, cz=-4.83, ax=0, ay=0, az=-4.83)
+        send({"t": "patch", "objets": [luminaire(1, -1, 1, -4.92), luminaire(2, 2, -1, -4.92), plaf], "sel": []}); pg.wait_for_timeout(300)
+        send({"t": "annots", "den": 100, "l": [], "rep": []}); pg.wait_for_timeout(200)
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 2.5, "style": "cachee", "nom": "Plan normal", "haut": False}); pg.wait_for_timeout(500)
+        def lum(v): return len([q for q in v['polys'] if q['k'] == 'fam' and any(abs(sum(p[0] for p in q['pts']) / 4 - cx) < 0.01 and abs(sum(p[1] for p in q['pts']) / 4 - cy) < 0.01 for cx, cy in ((-1, 1), (2, -1)))])
+        def contour(v): return len([l for l in v['lines'] if all(abs(abs(c[0]) - 4) < 0.01 and abs(c[1]) <= 3.01 or abs(abs(c[1]) - 3) < 0.01 and abs(c[0]) <= 4.01 for c in (l['a'], l['b']))])
+        vb = json.loads(pg.evaluate("window.__vecteur()"))
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 2.5, "style": "cachee", "nom": "Plan plafond", "haut": True}); pg.wait_for_timeout(500)
+        vh = json.loads(pg.evaluate("window.__vecteur()"))
+        print('plan de plafond : luminaires en plan normal', lum(vb), '(0), en plan de plafond', lum(vh), '(2) ; traits du contour du plafond en plus', contour(vh) - contour(vb), '(4)', 'OK' if lum(vb) == 0 and lum(vh) == 2 and contour(vh) - contour(vb) == 4 else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()
