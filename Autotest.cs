@@ -292,7 +292,7 @@ namespace DirectBim
                             int nAvant = _projet.Objets.Count; FractionnerObjet(mA.Id, 43, 40); note("fractionner : +" + (_projet.Objets.Count - nAvant) + " objet, mur A fin x=" + mA.X2 + " (attendu 43)");
                             _selIds.Clear(); _selIds.Add(mB.Id); int nR = _projet.Objets.Count; ReseauSelection(2, 0, 4); note("réseau : +" + (_projet.Objets.Count - nR) + " copies (attendu 3)");
                             _selIds.Clear(); _selIds.Add(mA.Id); BasculerEpingle(); double xa = mA.X; DeplacerSelection(new[] { mA.Id }, 1, 0, 0); note("épinglé : déplacement bloqué = " + (mA.X == xa)); BasculerEpingle();
-                            Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
+                            sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Defaire(); long m5 = sw2.ElapsedMilliseconds;
@@ -301,8 +301,6 @@ namespace DirectBim
                             Objet lg2 = _projet.Objets.First(o => o.Id == lg.Id); double ax0 = lg2.X2, ay0 = lg2.Y2;
                             AlignerObjet(lg2.Id, 90, lg2.X, lg2.Y, 0, 1);
                             note("aligner : ligne tournée de 90° autour de son origine puis décalée : fin " + Math.Round(ax0, 2) + "," + Math.Round(ay0, 2) + " -> " + Math.Round(lg2.X2, 2) + "," + Math.Round(lg2.Y2, 2) + " ; Rot " + lg2.Rot);
-                            { string ifc = Ifc.Exporter(_projet, "autotest"); File.WriteAllText(Path.Combine(sortie, "test.ifc"), ifc, new System.Text.UTF8Encoding(false));
-                              note("ifc : " + ifc.Length + " octets, " + ifc.Split('\n').Length + " lignes, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCWALL\\(").Count + " murs, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCCABLECARRIERSEGMENT\\(").Count + " chemins de câbles, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCBUILDINGSTOREY\\(").Count + " niveaux"); }
                             var fams = _projet.Objets.Where(o => FamilleDe(o) != null).Take(3).ToList();
                             if (fams.Count >= 2)
                             {
@@ -318,6 +316,8 @@ namespace DirectBim
                                   if (pls != null) { pls.Params["Vues placées"] = (pls.Valeur("Vues placées") + ", " + lt.Nom).Trim(' ', ','); var pl2 = PlacementsDe(pls); var tab = TableauListe(lt);
                                     note("nomenclature sur planche : " + pl2.Count(r => r.Id == lt.Id) + " placement(s), tableau " + tab.Count + " lignes x " + tab[0].Length + " colonnes");
                                     var fp = new FenetrePlanche(this, pls); fp.ExporterPour(Path.Combine(sortie, "planche-liste.pdf")); note("planche avec nomenclature : PDF " + new FileInfo(Path.Combine(sortie, "planche-liste.pdf")).Length + " octets"); fp.Close(); } }
+                            { string ifc = Ifc.Exporter(_projet, "autotest"); File.WriteAllText(Path.Combine(sortie, "test.ifc"), ifc, new System.Text.UTF8Encoding(false));
+                              note("ifc : " + ifc.Length + " octets, " + ifc.Split('\n').Length + " lignes, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCWALL\\(").Count + " murs, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCCABLECARRIERSEGMENT\\(").Count + " chemins de câbles, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCBUILDINGSTOREY\\(").Count + " niveaux"); }
                             }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
