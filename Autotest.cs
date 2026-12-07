@@ -295,7 +295,7 @@ namespace DirectBim
                             sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();
                             MiroirSelection(22, 0, 22, 10); long m4 = sw2.ElapsedMilliseconds; sw2.Restart();
-                            Defaire(); long m5 = sw2.ElapsedMilliseconds;
+                            note("détail miroir : " + ChronoMiroir); Defaire(); long m5 = sw2.ElapsedMilliseconds;
                             var dec = _projet.Objets.FirstOrDefault(o => o.Id != lg.Id && o.Nom == "Ligne" && Math.Abs(o.X - 20) < 1e-6 && o.Y > 22.4);
                             note("temps création (ms) : mur " + m1 + " ; ligne " + m2 + " ; décalage " + m3 + " ; miroir " + m4 + " ; annuler " + m5 + " ; objets " + _projet.Objets.Count + " ; ligne décalée à y=" + (dec == null ? "absente" : Math.Round(dec.Y, 2).ToString()));
                             Objet lg2 = _projet.Objets.First(o => o.Id == lg.Id); double ax0 = lg2.X2, ay0 = lg2.Y2;

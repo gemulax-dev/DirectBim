@@ -380,7 +380,7 @@ namespace DirectBim
                 double vx = x - ax, vy = y - ay, d = vx * ux + vy * uy;
                 return new[] { Math.Round(ax + 2 * d * ux - vx, 4), Math.Round(ay + 2 * d * uy - vy, 4) };
             };
-            var pas = new List<Pas>(); var nouveaux = new List<string>();
+            var chrono = System.Diagnostics.Stopwatch.StartNew(); var pas = new List<Pas>(); var nouveaux = new List<string>();
             foreach (Objet src in sources)
             {
                 AssurerAncre(src);
@@ -403,9 +403,13 @@ namespace DirectBim
                 Diffuser(c); nouveaux.Add(c.Id);
             }
             _selIds.Clear(); _selIds.AddRange(nouveaux);
+            long t1 = chrono.ElapsedMilliseconds;
             Historiser("Miroir", pas);
+            long t2 = chrono.ElapsedMilliseconds;
             FinModification(true, true);
+            ChronoMiroir = "copie " + t1 + " ms, historique " + (t2 - t1) + " ms, fin " + (chrono.ElapsedMilliseconds - t2) + " ms";
         }
+        internal string ChronoMiroir = "";
 
         /// <summary>Aligner (AL) : rotation éventuelle de l'objet autour de (px, py) pour rendre sa face parallèle à la référence, puis décalage (dx, dy) face contre face.</summary>
         void AlignerObjet(string id, double angDeg, double px, double py, double dx, double dy)
