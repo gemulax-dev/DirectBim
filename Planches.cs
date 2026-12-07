@@ -148,7 +148,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -234,7 +234,7 @@ namespace DirectBim
             int n = 0;
             foreach (Objet o in _projet.Objets.ToList())
             {
-                if (o.EstCdc && o.Params.ContainsKey("Catégorie") && (o.Params["Catégorie"] == "Lignes" || o.Params["Catégorie"] == "Quadrillages")) continue;
+                if (o.EstCdc && o.Params.ContainsKey("Catégorie") && (o.Params["Catégorie"] == "Lignes" || o.Params["Catégorie"] == "Quadrillages" || o.Params["Catégorie"] == "Séparateurs de pièces")) continue;
                 if (deja.Contains(o.Id) || ValeurEtiquette(o, param).Length == 0) continue;
                 if (niveau.Length > 0 && o.Params.ContainsKey("Niveau") && o.Params["Niveau"] != niveau) continue;
                 if (param != "Nom" && !o.Params.ContainsKey(param)) continue;
@@ -385,16 +385,16 @@ namespace DirectBim
                 o.Type = "equipement"; o.Nom = nom; o.X = (x0 + x1) / 2; o.Y = (y0 + y1) / 2; o.Z = zb; o.LX = x1 - x0; o.LY = y1 - y0; o.LZ = ep; o.Couleur = k == "dalle" ? "#9AA3AD" : k == "plafond" ? "#E9ECF0" : "#B07B6B";
                 o.Params["Catégorie"] = cat; o.Params["Famille"] = nom; o.Params["Épaisseur (m)"] = ep.ToString("0.##", Inv);
             }
-            else if (k == "ligne" || k == "rect" || k == "cercle")
+            else if (k == "ligne" || k == "separateur" || k == "rect" || k == "cercle")
             {
-                var traits = k == "ligne" ? new[] { new[] { ax, ay, bx, by } } : k == "cercle" ? Cercle(ax, ay, Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
+                var traits = k == "ligne" || k == "separateur" ? new[] { new[] { ax, ay, bx, by } } : k == "cercle" ? Cercle(ax, ay, Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
                     : new[] { new[] { ax, ay, bx, ay }, new[] { bx, ay, bx, by }, new[] { bx, by, ax, by }, new[] { ax, by, ax, ay } };
                 var pas = new List<Pas>();
                 foreach (var t in traits)
                 {
                     if (Math.Abs(t[0] - t[2]) + Math.Abs(t[1] - t[3]) < 1e-4) continue;
-                    var l = new Objet { Dossier = _dossierSel, Type = "cdc", Nom = "Ligne", X = t[0], Y = t[1], Z = z, X2 = t[2], Y2 = t[3], Z2 = z, Largeur = 0.03, Hauteur = 0.03, Couleur = "#0B0B0D" };
-                    l.Params["Catégorie"] = "Lignes"; l.Params["Famille"] = "Ligne de détail";
+                    var l = new Objet { Dossier = _dossierSel, Type = "cdc", Nom = k == "separateur" ? "Séparateur de pièces" : "Ligne", X = t[0], Y = t[1], Z = z, X2 = t[2], Y2 = t[3], Z2 = z, Largeur = 0.03, Hauteur = 0.03, Couleur = k == "separateur" ? "#F00020" : "#0B0B0D" };
+                    l.Params["Catégorie"] = k == "separateur" ? "Séparateurs de pièces" : "Lignes"; l.Params["Famille"] = k == "separateur" ? "Séparateur de pièces" : "Ligne de détail";
                     if (niveau.Length > 0) l.Params["Niveau"] = niveau;
                     AssurerAncre(l);
                     _projet.Objets.Add(l); Diffuser(l);
@@ -402,7 +402,7 @@ namespace DirectBim
                 }
                 if (pas.Count == 0) return;
                 _selIds.Clear(); _selIds.AddRange(pas.Select(p => p.Id));
-                Historiser(k == "ligne" ? "Ligne" : k == "cercle" ? "Cercle" : "Rectangle", pas);
+                Historiser(k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "cercle" ? "Cercle" : "Rectangle", pas);
                 FinModification(true, true);
                 return;
             }

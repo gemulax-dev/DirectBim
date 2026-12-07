@@ -15,12 +15,13 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Modélisation (murs, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 48 % |
 | Familles (paramétriques, rotation, symboles de plan, portes/fenêtres hébergées) | 33 % |
 | Annotations (cotes, textes, étiquettes liées, quadrillages) | 24 % |
-| Pièces (détection par les murs, surface, étiquette) | 15 % |
+| Pièces (détection par les murs, séparateurs de pièces, surface, étiquette) | 18 % |
 | Électricité (circuits, tableaux, charges, phases, calibres, section CDC) | 17 % |
 | IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
 | **Total** | **≈ 48 %** |
 
 ## Historique
+- 2026-12-07 (nuit) : Séparateur de pièces (RS, bouton du ruban) : ligne rouge dans le plan qui ferme une zone sans mur pour la détection des pièces (concept de l'aide Autodesk « Room Separator » ; épaisseur de fermeture ≈ 5 cm, raccourci RS et couleur sont mes choix, non vérifiés dans Revit ; pas encore : affichage en 3D masqué, séparateur dans le PDF vérifié seulement via les traits du plan).
 - 2026-12-07 (soir) : section et altitude des chemins de câbles, Filtrer la sélection, jonctions d'angle en onglet (plan et PDF), export de toutes les planches en PDF, quatre élévations automatiques ; CI en deux passes (extrait natif rapide : toutes les nouvelles fonctions vérifiées sur Windows).
 - 2026-12-07 : colonne calculée « Pièce » (la pièce qui contient l'objet) dans les nomenclatures ; nomenclatures de départ (pièces, appareils par pièce, chemins de câbles).
 - 2026-12-07 : Plafond (2,70 m au-dessus du niveau, valeur de départ) et Toit plat (2,80 m) tracés comme la dalle.

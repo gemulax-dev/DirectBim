@@ -1089,7 +1089,7 @@ function decalerClic(e, p) {
   post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
 }
 function lancerOutil(k, dessin) {
-  if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : k === 'piece' ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
+  if (k === 'ligne' || k === 'separateur' || k === 'rect' || k === 'cercle' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece') { const nm = { ligne: 'Ligne', separateur: 'Séparateur de pièces', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : k === 'piece' ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
   const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', reseau: 'Réseau' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
@@ -1314,6 +1314,7 @@ function navSeq(seq) {
     case 'ar': lancerOutil('reseau'); return true;
     case 'gr': lancerOutil('grille'); return true;
     case 'rm': lancerOutil('piece'); return true;
+    case 'rs': lancerOutil('separateur'); return true;
     case 'tg': lancerOutil('etiquette'); return true;
     case 'pn': post({ t: 'epingler' }); return true;
     case 'zr': zrDebut(); return true;
@@ -1585,8 +1586,8 @@ function hachurer(pts, pas, out) {
 // ---------- Pièce (RM) : région fermée par les murs du plan, trouvée par remplissage d'une grille (la pièce s'arrête aux faces des murs)
 function pieceDepuis(p) {
   sansOuv = true; let P; try { P = prims2d(); } finally { sansOuv = false; }
-  const murs = P.polys.filter(q => q.k === 'mur');
-  if (!murs.length) { info('Pièce : aucun mur coupé par ce plan.'); return; }
+  const murs = P.polys.filter(q => q.k === 'mur'), seps = P.lines.filter(l => l.sep);
+  if (!murs.length && !seps.length) { info('Pièce : aucun mur coupé par ce plan.'); return; }
   const res = 0.025, R = 25, N = Math.round(2 * R / res), x0 = p.x - R, y0 = p.y - R, g = new Uint8Array(N * N);
   for (const q of murs) {   // murs = 1
     const pts = q.pts; let ya = 1e9, yb = -1e9, xa = 1e9, xb = -1e9;
@@ -1598,6 +1599,10 @@ function pieceDepuis(p) {
       xs.sort((u, v) => u - v);
       for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - x0) / res - 0.5)); i <= Math.min(N - 1, Math.floor((xs[k + 1] - x0) / res - 0.5)); i++) g[j * N + i] = 1;
     }
+  }
+  for (const l of seps) {   // un séparateur ferme la zone comme un mur très fin (≈ 5 cm)
+    const L = Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]), n = Math.ceil(L / (res / 2)) + 1;
+    for (let t = 0; t <= n; t++) { const x = l.a[0] + (l.b[0] - l.a[0]) * t / n, y = l.a[1] + (l.b[1] - l.a[1]) * t / n, ci = Math.floor((x - x0) / res), cj = Math.floor((y - y0) / res); for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < N && j < N) g[j * N + i] = 1; } }
   }
   const si = Math.floor((p.x - x0) / res), sj = Math.floor((p.y - y0) / res);
   if (g[sj * N + si] === 1) { info('Pièce : clique à l\'intérieur de la pièce, pas sur un mur.'); return; }
@@ -1664,6 +1669,7 @@ function prims2d() {
       for (let i = 0; i < 24; i++) { const a0 = i / 24 * 2 * Math.PI, a1 = (i + 1) / 24 * 2 * Math.PI; P.lines.push({ a: [c[0] + Math.cos(a0) * rad, c[1] + Math.sin(a0) * rad], b: [c[0] + Math.cos(a1) * rad, c[1] + Math.sin(a1) * rad], pen: 0.25 }); }
       P.texts.push({ x: c[0], y: c[1], h: 0.0035 * den, rot: 0, txt: String(o.nom || '') }); continue;
     }
+    if (o.cat === 'Séparateurs de pièces' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zc + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.35, sep: true }); continue; }   // séparateur de pièces : visible dans le plan, ferme les pièces
     if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zc + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.25 }); continue; }   // ligne de détail
     if (o.cat !== 'Murs' && o.cat !== 'Sols') continue;
     if (geo && geo.inst.get(o.src)) continue;

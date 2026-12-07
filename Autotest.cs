@@ -327,6 +327,8 @@ namespace DirectBim
               } }
                             { int ne = CreerElevations(); var ev = _projet.Items.Where(i => i.Genre == "vue" && i.Nom.StartsWith("Élévation ")).ToList();
               note("élévations : " + ne + " créée(s) (attendu 4) ; " + string.Join(" / ", ev.Select(e => e.Nom + " = " + e.Valeur("Plan de coupe (origine ; droite ; haut ; regard ; largeur min,max ; hauteur min,max ; profondeur min,max en m)")).Take(2)) + " ; 2e appel : " + CreerElevations() + " (attendu 0)"); }
+                            { int n0s = _projet.Objets.Count; Tracer("separateur", 80, 80, 84, 80, ZTravail()); var sp = _projet.Objets.Last();
+              note("séparateur de pièces : " + (_projet.Objets.Count - n0s) + " objet (attendu 1), catégorie " + sp.Params["Catégorie"] + ", famille " + sp.Params["Famille"] + ", ligne " + sp.EstCdc + " (True)"); Defaire(); note("séparateur annulé : " + (_projet.Objets.Count == n0s ? "OK" : "ECHEC")); }
                             { double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcL = 0.4; _cdcH = 0.06; _cdcAlt = 3.1; Tracer("cdc", 60, 60, 66, 60, ZTravail()); var cq = _projet.Objets.Last(); _cdcL = l0; _cdcH = h0; _cdcAlt = a0;
               note("CDC avec section : " + cq.Largeur + " x " + cq.Hauteur + " (0.4 x 0.06), z=" + Math.Round(cq.Z - ZTravail(), 2) + " (3.1), famille " + cq.Params["Famille"] + ", longueur " + Math.Round(new System.Windows.Media.Media3D.Vector3D(cq.X2 - cq.X, cq.Y2 - cq.Y, cq.Z2 - cq.Z).Length, 2) + " (6)"); }
                             sw2.Restart(); Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
