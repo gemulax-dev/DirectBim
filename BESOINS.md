@@ -25,3 +25,5 @@ DirectBIM ne doit jamais deviner ce que fait une commande de Revit. Les essais s
 
 ## Chemins de câbles : écarts avec Revit (remarque de l'utilisateur, 2026-12-07)
 L'utilisateur dit que le CDC « n'est pas du tout comme sur Revit » : détails à obtenir (pose en 2 clics avec raccords automatiques coudes/tés, largeur/hauteur/décalage depuis le type, pente, justification, étiquettes…). Rien deviné : à documenter depuis l'aide Autodesk « Cable Tray » puis enregistreur.
+
+- **Jonctions d'angle (murs et chemins de câbles)** : dans le plan, deux murs (ou deux CDC) de même largeur qui se rejoignent par leurs extrémités sont raccordés en onglet (coin extérieur comblé). Le coude réel de Revit (rayon de courbure, raccords paramétrés, jonction en T/croix) n'est pas reproduit : à enregistrer avec `outils/revit-enregistreur` (plan, niveau de détail moyen et fin) pour comparer.

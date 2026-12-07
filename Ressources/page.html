@@ -1756,6 +1756,34 @@ function prims2d() {
     const txt = a.txt && a.txt.length ? a.txt : L.toFixed(2).replace('.', ',') + ' m';
     P.texts.push({ x: (A[0] + B[0]) / 2 + nx * h * 0.9, y: (A[1] + B[1]) / 2 + ny * h * 0.9, h, rot: ang, txt });
   }
+  // jonctions d'angle : deux murs (ou deux chemins de câbles) de même largeur qui se rejoignent par leurs extrémités sont raccordés en onglet
+  // (le coin extérieur est comblé) ; hypothèse : Revit raccorde automatiquement les murs et pose un coude aux chemins de câbles
+  { const bout = new Map();
+    for (const o of lastScene.objets) {
+      if (!o.c || (o.cat !== 'Murs' && o.cat !== 'Chemins de câbles')) continue;
+      const z0 = o.z - o.h / 2, z1 = o.z + o.h / 2; if (z1 < zlo || z0 > zc) continue;
+      for (const e of [0, 1]) {
+        const x = e ? o.x2 : o.x, y = e ? o.y2 : o.y, k = o.cat + Math.round(x * 50) + ',' + Math.round(y * 50) + ',' + Math.round(o.z * 50) + ',' + Math.round(o.w * 1000);
+        const L = Math.hypot(o.x2 - o.x, o.y2 - o.y); if (L < 1e-6) continue;
+        const u = e ? [(o.x - o.x2) / L, (o.y - o.y2) / L] : [(o.x2 - o.x) / L, (o.y2 - o.y) / L];   // direction qui s'éloigne de la jonction
+        (bout.get(k) || bout.set(k, []).get(k)).push({ o, x, y, u, z0, z1 });
+      }
+    }
+    for (const l of bout.values()) {
+      if (l.length !== 2 || l[0].o === l[1].o) continue;
+      const [A, B] = l, c = A.u[0] * B.u[0] + A.u[1] * B.u[1], cr = A.u[0] * B.u[1] - A.u[1] * B.u[0];
+      if (Math.abs(cr) < 0.02) continue;   // alignés, ou repliés l'un sur l'autre : rien à combler
+      const h = A.o.w / 2, nA = [-A.u[1], A.u[0]], nB = [-B.u[1], B.u[0]];
+      const sA = (nA[0] * B.u[0] + nA[1] * B.u[1]) > 0 ? -1 : 1, sB = (nB[0] * A.u[0] + nB[1] * A.u[1]) > 0 ? -1 : 1;   // côté extérieur au virage
+      const n1 = [nA[0] * sA, nA[1] * sA], n2 = [nB[0] * sB, nB[1] * sB], d = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+      if (d < 0.05) continue;
+      const px = (A.x + B.x) / 2, py = (A.y + B.y) / 2;
+      const a1 = [px + n1[0] * h, py + n1[1] * h], a2 = [px + n2[0] * h, py + n2[1] * h], m = [px + (n1[0] + n2[0]) * h / d, py + (n1[1] + n2[1]) * h / d];
+      const cut = A.z0 <= zc && A.z1 >= zc, k = cut ? 'mur' : 'bas', pen = cut ? PLUME.murCoupe : PLUME.dessous;
+      P.polys.push({ k, pts: [[px, py], a1, m, a2] });
+      P.lines.push({ a: a1, b: m, pen }, { a: m, b: a2, pen });
+    }
+  }
   return P;
 }
 function clearDess() { while (gDess.children.length) { const c = gDess.children.pop(); c.geometry && c.geometry.dispose(); if (c.material && c.material.map) c.material.map.dispose(); } }

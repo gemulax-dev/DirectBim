@@ -200,6 +200,10 @@ with sync_playwright() as p:
         px_, py_ = pg.evaluate("window.__ecran(13,12)"); pg.mouse.click(px_, py_); pg.wait_for_timeout(400)
         pc2 = derniers('piece'); print('pièce avec porte dans un de ses murs :', [m['aire'] for m in pc2], 'OK' if pc2 and abs(pc2[0]['aire'] - 22.04) < 0.4 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.keyboard.press('Escape')
+        pts_ = [pt for q in v3['polys'] for pt in q['pts']]
+        coins_ = [(9.9, 9.9), (16.1, 9.9), (16.1, 14.1), (9.9, 14.1)]
+        ok_ = [any(abs(pt[0] - cx_) < 1e-3 and abs(pt[1] - cy_) < 1e-3 for pt in pts_) for cx_, cy_ in coins_]
+        print('jonctions d angle des murs (coins extérieurs comblés) :', ok_, 'OK' if all(ok_) else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()
