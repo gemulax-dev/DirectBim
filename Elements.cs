@@ -150,6 +150,7 @@ namespace DirectBim
                         new Def("Circuit", "Type de système", "Force", new[] { "Force", "Éclairage", "Autre" }),
                         new Def("Électricité", "Tension (V)", "230"),
                         new Def("Électricité", "Nombre de pôles", "1", new[] { "1", "2", "3" }),
+                        new Def("Électricité", "Phase", "L1", new[] { "L1", "L2", "L3", "L1-L2-L3" }),
                         new Def("Charges", "Charge apparente (VA)", "", null, true),
                         new Def("Charges", "Courant apparent (A)", "", null, true),
                         new Def("Charges", "Nombre d'éléments", "", null, true),

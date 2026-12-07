@@ -52,6 +52,11 @@ namespace DirectBim
             bool eclairage = appareils.All(o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Appareils d'éclairage");
             string type = eclairage ? "Éclairage" : "Force";
             string tension = "230", poles = "1";
+            // phase : la moins chargée du tableau (équilibrage de départ, modifiable dans les propriétés du circuit)
+            var charge = new Dictionary<string, double> { { "L1", 0 }, { "L2", 0 }, { "L3", 0 } };
+            foreach (var ci in _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == tableau && charge.ContainsKey(i.Valeur("Phase"))))
+                charge[ci.Valeur("Phase")] += Num(ci.Valeur("Charge apparente (VA)"));
+            string phase = charge.OrderBy(kv => kv.Value).First().Key;
             Modifier("Circuit " + nom, appareils, o =>
             {
                 o.Params["Circuit"] = nom; o.Params["Tableau"] = tableau; o.Params["Numéro de circuit"] = n.ToString();
@@ -59,7 +64,7 @@ namespace DirectBim
             }, true);
             var c = new Item { Genre = "circuit", Nom = nom };
             c.Params["Tableau"] = tableau; c.Params["Numéro de circuit"] = n.ToString(); c.Params["Nom de la charge"] = type + " " + n;
-            c.Params["Type de système"] = type; c.Params["Tension (V)"] = tension; c.Params["Nombre de pôles"] = poles; c.Params["Modifié par"] = _moi.Pseudo;
+            c.Params["Type de système"] = type; c.Params["Phase"] = phase; c.Params["Tension (V)"] = tension; c.Params["Nombre de pôles"] = poles; c.Params["Modifié par"] = _moi.Pseudo;
             _projet.Items.Add(c);
             RecalculerCircuits();
             DiffuserItem(c);
@@ -103,7 +108,7 @@ namespace DirectBim
         {
             var l = new Item { Genre = "liste", Nom = "Tableau " + tableau };
             l.Params["Source"] = "Tous"; l.Params["Filtres"] = "Tableau|Equal|" + tableau;
-            l.Params["Colonnes"] = "Circuit,Type de système,Tension (V),Nombre de pôles,Σ Charge apparente (VA)";
+            l.Params["Colonnes"] = "Circuit,Phase,Type de système,Tension (V),Nombre de pôles,Σ Charge apparente (VA)";
             l.Params["Regrouper par"] = "Circuit";
             return l;
         }
