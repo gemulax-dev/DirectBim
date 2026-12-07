@@ -10,8 +10,8 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Interface et vocabulaire personnalisables (nouveau projet logique) | 52 % |
 | Nomenclatures (regroupement, quantités, totaux Σ, colonne Pièce, modèles de départ) | 56 % |
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
-| Planches et export PDF (couche vectorielle, nomenclatures sur planche) | 52 % |
-| Coupes et élévations (repère de coupe dans les plans) | 39 % |
+| Planches et export PDF (couche vectorielle, nomenclatures sur planche, export de toutes les planches) | 54 % |
+| Coupes et élévations (repère de coupe dans les plans, 4 élévations automatiques) | 42 % |
 | Modélisation (murs, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 48 % |
 | Familles (paramétriques, rotation, symboles de plan, portes/fenêtres hébergées) | 33 % |
 | Annotations (cotes, textes, étiquettes liées, quadrillages) | 24 % |

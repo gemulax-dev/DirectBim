@@ -86,7 +86,7 @@ namespace DirectBim
         }
 
         /// <summary>Crée une vue Coupe à partir d'une ligne tracée dans un plan : elle regarde vers la gauche de A → B.</summary>
-        void TracerCoupe(double ax, double ay, double bx, double by, double zPlan)
+        void TracerCoupe(double ax, double ay, double bx, double by, double zPlan, double profondeur = 15, string nomVue = null, bool ouvrir = true)
         {
             double len = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
             if (len < 0.2) return;
@@ -96,19 +96,33 @@ namespace DirectBim
             double zmin = os.Count > 0 ? os.Min(o => o.Z) - 1 : zPlan - 3, zmax = os.Count > 0 ? os.Max(o => o.Z + Math.Max(0, o.LZ)) + 1 : zPlan + 5;
             Func<double, string> f = v => Math.Round(v, 3).ToString("0.###", Inv);
             int n = 1; while (_projet.Items.Any(x => x.Genre == "vue" && x.Nom == "Coupe " + n)) n++;
-            var it = new Item { Genre = "vue", Nom = "Coupe " + n };
+            var it = new Item { Genre = "vue", Nom = nomVue ?? "Coupe " + n };
             it.Params["Type de vue"] = "Coupe";
             it.Params["Échelle de la vue"] = "1:100";
             it.Params["Style d'affichage"] = "Lignes cachées";
             it.Params["Niveau de détail"] = "Élevé";
             it.Params["Modifié par"] = _moi.Pseudo;
             it.Params["Plan de coupe (origine ; droite ; haut ; regard ; largeur min,max ; hauteur min,max ; profondeur min,max en m)"] =
-                f(ax) + "," + f(ay) + "," + f(zPlan) + " ; " + f(rx) + "," + f(ry) + ",0 ; 0,0,1 ; " + f(dx) + "," + f(dy) + ",0 ; 0," + f(len) + " ; " + f(zmin - zPlan) + "," + f(zmax - zPlan) + " ; -15,0";
+                f(ax) + "," + f(ay) + "," + f(zPlan) + " ; " + f(rx) + "," + f(ry) + ",0 ; 0,0,1 ; " + f(dx) + "," + f(dy) + ",0 ; 0," + f(len) + " ; " + f(zmin - zPlan) + "," + f(zmax - zPlan) + " ; -" + f(profondeur) + ",0";
             _projet.Items.Add(it); _sale = true;
             DiffuserItem(it); RemplirArbre();
             EnvoyerAnnots();
-            OuvrirItem(it);
+            if (ouvrir) OuvrirItem(it);
             _etat.Text = it.Nom + " créée : modifie « Plan de coupe » dans les propriétés pour changer sa profondeur ou sa hauteur.";
+        }
+
+        /// <summary>Crée les quatre élévations (Nord, Sud, Est, Ouest) autour de l'emprise du modèle : chaque vue regarde la façade du côté indiqué, depuis l'extérieur (hypothèse : le nom est celui de la façade montrée).</summary>
+        internal int CreerElevations()
+        {
+            var os = _projet.Objets.Where(o => !Parasite(o)).ToList(); if (os.Count == 0) { _etat.Text = "Rien à montrer : le projet est vide."; return 0; }
+            double x0 = os.Min(o => Math.Min(o.X, o.EstCdc ? o.X2 : o.X)), x1 = os.Max(o => Math.Max(o.X, o.EstCdc ? o.X2 : o.X)), y0 = os.Min(o => Math.Min(o.Y, o.EstCdc ? o.Y2 : o.Y)), y1 = os.Max(o => Math.Max(o.Y, o.EstCdc ? o.Y2 : o.Y)), m = 1, z = ZTravail();
+            double lx = x1 - x0 + 2 * m, ly = y1 - y0 + 2 * m; int n = 0;
+            Action<string, double, double, double, double, double> faire = (nom, ax, ay, bx, by, prof) => { if (_projet.Items.Any(i => i.Genre == "vue" && i.Nom == nom)) return; TracerCoupe(ax, ay, bx, by, z, prof, nom, false); n++; };
+            faire("Élévation Nord", x1 + m, y1 + m, x0 - m, y1 + m, ly);
+            faire("Élévation Sud", x0 - m, y0 - m, x1 + m, y0 - m, ly);
+            faire("Élévation Est", x1 + m, y0 - m, x1 + m, y1 + m, lx);
+            faire("Élévation Ouest", x0 - m, y1 + m, x0 - m, y0 - m, lx);
+            _etat.Text = n + " élévation(s) créée(s) autour du modèle."; return n;
         }
 
         // ---------- modélisation native : mur, dalle, chemin de câbles tracés à la souris
