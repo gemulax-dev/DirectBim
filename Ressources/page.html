@@ -890,6 +890,7 @@ function moveDelta(e, p) {
   if (e.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }   // Maj : contraint à un axe, comme Revit
   return { dx, dy };
 }
+const estRect = k => k === 'dalle' || k === 'rect' || k === 'plafond' || k === 'toit';
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
@@ -921,13 +922,13 @@ function traceClic(e) {
   }
   if (outil.startsWith('fam:')) { post({ t: 'trace', k: outil, ax: p.x, ay: p.y, bx: p.x, by: p.y, z, rot: famRot }); return; }
   if (outil === 'texte') { post({ t: 'trace', k: 'texte', ax: p.x, ay: p.y, bx: p.x, by: p.y, z }); return; }
-  if (!outilA) { outilA = p; info((outil === 'dalle' || outil === 'rect') ? 'Clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
+  if (!outilA) { outilA = p; info(estRect(outil) ? 'Clique le coin opposé.' : 'Clique le point suivant (Échap pour finir).'); return; }
   if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.05) return;
   if (outil === 'mesure') { const d = Math.hypot(p.x - outilA.x, p.y - outilA.y); info('Distance : ' + d.toFixed(3) + ' m  (ΔX ' + Math.abs(p.x - outilA.x).toFixed(3) + ' ; ΔY ' + Math.abs(p.y - outilA.y).toFixed(3) + ')'); outilA = null; traceVider(); return; }
   if (outil === 'grille') { post({ t: 'trace', k: 'grille', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Quadrillage créé. Clique le premier point du suivant ou Échap pour finir.'); return; }
   if (outil === 'cercle') { post({ t: 'trace', k: 'cercle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cercle créé. Clique le centre du suivant ou Échap pour finir.'); return; }
   if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
-  else if (outil === 'dalle' || outil === 'rect') { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
+  else if (estRect(outil)) { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
 }
 // ---------- Aligner (AL), Décalage (OF) : outils à la Revit
@@ -1126,12 +1127,12 @@ function traceBouge(e) {
   traceVider();
   const z = traceZ() + 0.02;
   const pts = outil === 'cercle' ? Array.from({ length: 49 }, (_, i) => { const r = Math.hypot(p.x - outilA.x, p.y - outilA.y), a = i / 48 * 2 * Math.PI; return V3(outilA.x + r * Math.cos(a), outilA.y + r * Math.sin(a), z); })
-    : (outil === 'dalle' || outil === 'rect')
+    : estRect(outil)
     ? [V3(outilA.x, outilA.y, z), V3(p.x, outilA.y, z), V3(p.x, p.y, z), V3(outilA.x, p.y, z), V3(outilA.x, outilA.y, z)]
     : [V3(outilA.x, outilA.y, z), V3(p.x, p.y, z)];
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), traceMat);
   l.renderOrder = 999; gTrace.add(l);
-  info((outil === 'dalle' || outil === 'rect') ? (outil === 'rect' ? 'Rectangle : ' : 'Dalle : ') + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
+  info(estRect(outil) ? (outil === 'rect' ? 'Rectangle : ' : 'Dalle : ') + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
   wake(800);
 }
 function traceFin(tout) { clearGroup(gSnap); lastSnap = null; coin = null; al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }

@@ -134,7 +134,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "reseau" ? "Réseau" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -302,11 +302,13 @@ namespace DirectBim
             }
             var o = new Objet { Dossier = _dossierSel };
             string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : (_selItem != null && _selItem.Genre == "niveau" ? _selItem.Nom : "");
-            if (k == "dalle")
+            if (k == "dalle" || k == "plafond" || k == "toit")
             {
-                double x0 = Math.Min(ax, bx), x1 = Math.Max(ax, bx), y0 = Math.Min(ay, by), y1 = Math.Max(ay, by), ep = 0.2;
-                o.Type = "equipement"; o.Nom = "Dalle"; o.X = (x0 + x1) / 2; o.Y = (y0 + y1) / 2; o.Z = z - ep; o.LX = x1 - x0; o.LY = y1 - y0; o.LZ = ep; o.Couleur = "#9AA3AD";
-                o.Params["Catégorie"] = "Sols"; o.Params["Famille"] = "Dalle"; o.Params["Épaisseur (m)"] = "0.2";
+                // dalle : sous le niveau ; plafond : à 2,70 m au-dessus du niveau (valeur de départ, mon choix) ; toit plat : au-dessus des murs (2,80 m)
+                double x0 = Math.Min(ax, bx), x1 = Math.Max(ax, bx), y0 = Math.Min(ay, by), y1 = Math.Max(ay, by), ep = k == "plafond" ? 0.02 : 0.2, zb = k == "dalle" ? z - ep : k == "plafond" ? z + 2.7 - ep : z + 2.8;
+                string cat = k == "dalle" ? "Sols" : k == "plafond" ? "Plafonds" : "Toits", nom = k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : "Toit";
+                o.Type = "equipement"; o.Nom = nom; o.X = (x0 + x1) / 2; o.Y = (y0 + y1) / 2; o.Z = zb; o.LX = x1 - x0; o.LY = y1 - y0; o.LZ = ep; o.Couleur = k == "dalle" ? "#9AA3AD" : k == "plafond" ? "#E9ECF0" : "#B07B6B";
+                o.Params["Catégorie"] = cat; o.Params["Famille"] = nom; o.Params["Épaisseur (m)"] = ep.ToString("0.##", Inv);
             }
             else if (k == "ligne" || k == "rect" || k == "cercle")
             {
