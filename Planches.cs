@@ -274,6 +274,23 @@ namespace DirectBim
             return t.ToArray();
         }
 
+        // Section et altitude des prochains chemins de câbles (équivalent de la barre d'options de Revit : largeur, hauteur, altitude).
+        double _cdcL = 0.3, _cdcH = 0.06, _cdcAlt = 2.5;
+
+        void SectionCdc()
+        {
+            string[] tailles = { "100 x 50", "200 x 60", "300 x 60", "400 x 60", "500 x 100", "600 x 100", "Autre…" };
+            string c = Choisir("Section du chemin de câbles (largeur x hauteur, mm)", tailles); if (string.IsNullOrEmpty(c)) return;
+            if (c == "Autre…") c = Demander("Section en mm (largeur x hauteur), ex. 300 x 80"); if (string.IsNullOrWhiteSpace(c)) return;
+            var m = System.Text.RegularExpressions.Regex.Match(c, @"(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)");
+            if (!m.Success) { _etat.Text = "Section non reconnue : écris par exemple 300 x 60."; return; }
+            double l = double.Parse(m.Groups[1].Value.Replace(',', '.'), Inv) / 1000, h = double.Parse(m.Groups[2].Value.Replace(',', '.'), Inv) / 1000;
+            string a = Demander("Altitude du centre au-dessus du niveau (m), actuellement " + _cdcAlt.ToString("0.##", Inv)); double alt;
+            if (!string.IsNullOrWhiteSpace(a) && double.TryParse(a.Replace(',', '.'), System.Globalization.NumberStyles.Float, Inv, out alt)) _cdcAlt = alt;
+            _cdcL = l; _cdcH = h;
+            _etat.Text = "Prochains chemins de câbles : " + (l * 1000).ToString("0") + " x " + (h * 1000).ToString("0") + " mm à " + _cdcAlt.ToString("0.##", Inv) + " m.";
+        }
+
         /// <summary>Filtrer la sélection (comme le bouton « Filtre » de Revit) : ne garde dans la sélection que les objets d'une catégorie, choisie parmi celles présentes.</summary>
         void FiltrerSelection()
         {
@@ -365,8 +382,10 @@ namespace DirectBim
             }
             else
             {
-                o.Type = "cdc"; o.Nom = "CDC"; o.X = ax; o.Y = ay; o.Z = z + 2.5; o.X2 = bx; o.Y2 = by; o.Z2 = z + 2.5; o.Couleur = "#E8A33D";
-                o.Params["Catégorie"] = "Chemins de câbles";
+                o.Type = "cdc"; o.Nom = "CDC"; o.X = ax; o.Y = ay; o.Z = z + _cdcAlt; o.X2 = bx; o.Y2 = by; o.Z2 = z + _cdcAlt; o.Couleur = "#E8A33D";
+                o.Largeur = _cdcL; o.Hauteur = _cdcH;
+                o.Params["Catégorie"] = "Chemins de câbles"; o.Params["Famille"] = "Chemin de câbles à échelle";
+                o.Params["Largeur (m)"] = _cdcL.ToString("0.###", Inv); o.Params["Hauteur (m)"] = _cdcH.ToString("0.###", Inv); o.Params["Altitude (m)"] = _cdcAlt.ToString("0.##", Inv);
             }
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
             AjouterObjet(o);

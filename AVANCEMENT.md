@@ -12,11 +12,11 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle, nomenclatures sur planche) | 52 % |
 | Coupes et élévations (repère de coupe dans les plans) | 39 % |
-| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, Tab, sélection à la Revit) | 47 % |
+| Modélisation (murs, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 48 % |
 | Familles (paramétriques, rotation, symboles de plan, portes/fenêtres hébergées) | 33 % |
 | Annotations (cotes, textes, étiquettes liées, quadrillages) | 24 % |
 | Pièces (détection par les murs, surface, étiquette) | 15 % |
-| Électricité (circuits, tableaux, charges, phases, calibres) | 16 % |
+| Électricité (circuits, tableaux, charges, phases, calibres, section CDC) | 17 % |
 | IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
 | **Total** | **≈ 47 %** |
 

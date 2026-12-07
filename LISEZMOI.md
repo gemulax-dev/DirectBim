@@ -87,3 +87,5 @@ Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas véri
 **Électricité** : sélectionne des appareils → ⚡ Circuit (tableau, numéro, phase, calibre, charge et courant calculés) → 📋 Tableau (nomenclature) / Σ Bilan phases ; ＋ Au circuit, － Hors circuit, ◉ Circuit ?.
 **Planches** : une nomenclature se place sur une planche avec « Placer sur une planche » (dans la fenêtre de la nomenclature).
 **IFC** : Fichier → Exporter IFC.
+
+**Chemins de câbles** : « Section CDC » (ruban, Créer) fixe la largeur x hauteur (mm) et l'altitude du centre pour les prochains tracés (Tracer CDC). Les valeurs restent modifiables ensuite dans les propriétés ; la famille « Chemin de câbles à échelle » et les paramètres Largeur/Hauteur/Altitude servent aux nomenclatures. **Filtrer** (ruban, Modifier) ne garde dans la sélection qu'une catégorie.
