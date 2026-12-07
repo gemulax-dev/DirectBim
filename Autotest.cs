@@ -266,6 +266,12 @@ namespace DirectBim
                         string fj = Path.Combine(sortie, "jeu-planches.pdf"); string tj = File.Exists(fj) ? File.ReadAllText(fj, Encoding.Latin1) : "";
                         int pj = System.Text.RegularExpressions.Regex.Matches(tj, "/Type /Page /Parent").Count, kj = System.Text.RegularExpressions.Regex.Match(tj, "/Kids \\[([^\\]]*)\\]").Groups[1].Value.Split(new[] { 'R' }, StringSplitOptions.RemoveEmptyEntries).Length;
                         note("jeu de planches en un seul PDF : " + (_tJeu.IsCompleted ? _tJeu.Result : -1) + " page(s) demandée(s), " + pj + " page(s) écrite(s), " + kj + " dans l'arbre des pages, " + (File.Exists(fj) ? new FileInfo(fj).Length : 0) + " octets, en-tête " + tj.StartsWith("%PDF-1.4") + ", fin " + tj.TrimEnd().EndsWith("%%EOF") + " (planches du projet : " + _projet.Items.Count(i => i.Genre == "planche") + ")");
+                        note("liens du PDF du jeu de planches : " + System.Text.RegularExpressions.Regex.Matches(tj, "/Subtype /Link").Count + " zone(s) cliquable(s) (têtes de coupe sur une planche citée)");
+                        {   // PdfMini : un lien vers une page nommée est écrit, un lien vers une page inconnue est ignoré
+                            var lp = new PdfMini(100, 100); lp.NomPage("A1"); lp.Lien(10, 10, 5, 5, "B2"); lp.Lien(20, 20, 5, 5, "ZZ"); lp.NouvellePage(100, 100); lp.NomPage("B2");
+                            string tl = Encoding.Latin1.GetString(lp.Octets()); int nl = System.Text.RegularExpressions.Regex.Matches(tl, "/Subtype /Link").Count;
+                            note("lien PDF vers une page nommée : " + nl + " zone(s) écrite(s) (attendu 1), /Annots " + tl.Contains("/Annots [") + " (True) " + (nl == 1 && tl.Contains("/Annots [") ? "OK" : "ECHEC"));
+                        }
                         note("FIN OK"); Fin(t);
                     }
                     else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }

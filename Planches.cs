@@ -358,6 +358,7 @@ namespace DirectBim
                     var w = new FenetrePlanche(this, p); await w.Actualiser();
                     double[] f = FormatPlanche(p);
                     if (pdf == null) pdf = new PdfMini(f[0], f[1]); else pdf.NouvellePage(f[0], f[1]);
+                    pdf.NomPage(p.Valeur("Numéro").Length > 0 ? p.Valeur("Numéro") : p.Nom);   // même clé que « fol » des repères de coupe
                     w.DessinerPdf(pdf); w.Close(); n++;
                 }
                 catch (Exception ex) { _etat.Text = "Planche « " + p.Nom + " » ignorée : " + ex.Message; }
@@ -770,6 +771,13 @@ namespace DirectBim
                     pdf.TexteCentre(tx, ty, t.GetProperty("h").GetDouble() * sx * 0.9, t.GetProperty("rot").GetDouble(), t.GetProperty("txt").GetString());
                 }
                 pdf.ClipFin();
+                System.Text.Json.JsonElement lns;
+                if (R.TryGetProperty("liens", out lns))   // têtes de coupe : zone cliquable vers la planche citée (PDF d'un jeu de planches)
+                    foreach (var q in lns.EnumerateArray())
+                    {
+                        double rr = q.GetProperty("r").GetDouble(), cx = x + (q.GetProperty("x").GetDouble() - x0) * sx, cy = y + (q.GetProperty("y").GetDouble() - y0) * sy;
+                        pdf.Lien(cx - rr * sx, cy - rr * sy, 2 * rr * sx, 2 * rr * sy, q.GetProperty("fol").GetString());
+                    }
             }
         }
 

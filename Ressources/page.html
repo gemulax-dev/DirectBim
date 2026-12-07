@@ -1661,7 +1661,7 @@ function valeursPieces() { return [...new Set(lastScene.objets.filter(q => q.cat
 function couleurPiece(o) { return PALETTE_PIECES[valeursPieces().indexOf(clePiece(o)) % PALETTE_PIECES.length]; }
 let sansOuv = false;   // vrai : les murs sont pleins (détection des pièces)
 function prims2d() {
-  const P = { polys: [], lines: [], texts: [], den: annots.den || 100 };
+  const P = { polys: [], lines: [], texts: [], liens: [], den: annots.den || 100 };
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
   const zc = planM.z + planM.cut, dep = Math.max(0.1, planM.depth), zlo = planM.haut ? zc : zc - dep, zhi = planM.haut ? zc + dep : zc, den = P.den;
   const ouvrages = sansOuv ? [] : lastScene.objets.filter(q => q.cat === 'Portes' || q.cat === 'Fenêtres');
@@ -1767,6 +1767,7 @@ function prims2d() {
       P.lines.push({ a: [c[0] - rad, c[1]], b: [c[0] + rad, c[1]], pen: 0.18 });
       P.texts.push({ x: c[0], y: c[1] + rad * 0.5, h: hh * 0.9, rot: 0, txt: String(s.det) });
       P.texts.push({ x: c[0], y: c[1] - rad * 0.5, h: hh * 0.7, rot: 0, txt: String(s.fol || '') });
+      if (s.fol) P.liens.push({ x: c[0], y: c[1], r: rad, fol: String(s.fol) });   // zone cliquable dans le PDF d'un jeu de planches (renvoi vers la planche)
     } else P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(s.num) });
   }
   // annotations : cotes et textes
