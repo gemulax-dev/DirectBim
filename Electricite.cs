@@ -86,6 +86,12 @@ namespace DirectBim
                 double va = os.Sum(o => Num(o.Params.ContainsKey("Charge apparente (VA)") ? o.Params["Charge apparente (VA)"] : "0"));
                 double u = Math.Max(1, Num(c.Valeur("Tension (V)", "230"))), a = va / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
                 string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2), ne = os.Count.ToString();
+                // calibre : à la création, plus petit calibre normalisé ≥ courant (série de départ à moi, modifiable) ; contrôle = calibre ≥ courant
+                double[] serie = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
+                if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = (serie.FirstOrDefault(s => s >= a) > 0 ? serie.First(s => s >= a) : Math.Ceiling(a)).ToString("0", Inv2);
+                double cal = Num(c.Valeur("Calibre (A)"));
+                string ctrl = a <= 0 ? "" : cal >= a ? "OK" : "Calibre insuffisant";
+                if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
                 if (c.Valeur("Charge apparente (VA)") != sva || c.Valeur("Courant apparent (A)") != sa || c.Valeur("Nombre d'éléments") != ne)
                 {
                     c.Params["Charge apparente (VA)"] = sva; c.Params["Courant apparent (A)"] = sa; c.Params["Nombre d'éléments"] = ne;
@@ -108,7 +114,7 @@ namespace DirectBim
         {
             var l = new Item { Genre = "liste", Nom = "Tableau " + tableau };
             l.Params["Source"] = "Tous"; l.Params["Filtres"] = "Tableau|Equal|" + tableau;
-            l.Params["Colonnes"] = "Circuit,Phase,Type de système,Tension (V),Nombre de pôles,Σ Charge apparente (VA)";
+            l.Params["Colonnes"] = "Circuit,Phase,Type de système,Tension (V),Nombre de pôles,Calibre (A),Contrôle,Σ Charge apparente (VA)";
             l.Params["Regrouper par"] = "Circuit";
             return l;
         }

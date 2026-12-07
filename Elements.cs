@@ -154,6 +154,8 @@ namespace DirectBim
                         new Def("Charges", "Charge apparente (VA)", "", null, true),
                         new Def("Charges", "Courant apparent (A)", "", null, true),
                         new Def("Charges", "Nombre d'éléments", "", null, true),
+                        new Def("Protection", "Calibre (A)", ""),
+                        new Def("Protection", "Contrôle", "", null, true),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "annotation":
