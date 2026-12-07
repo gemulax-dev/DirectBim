@@ -289,6 +289,7 @@ namespace DirectBim
                             Tracer("mur", 40, 40, 44, 40, ZTravail()); var mA = _projet.Objets.Last(); Tracer("mur", 46, 36, 46, 39, ZTravail()); var mB = _projet.Objets.Last();
                             CoinObjets(mA.Id, 41, 40, mB.Id, 46, 38);
                             note("coin : mur A fin (" + mA.X2 + ";" + mA.Y2 + ") attendu (46;40), mur B début (" + mB.X + ";" + mB.Y + ") fin (" + mB.X2 + ";" + mB.Y2 + ") attendu (46;36)->(46;40)");
+                            int nAvant = _projet.Objets.Count; FractionnerObjet(mA.Id, 43, 40); note("fractionner : +" + (_projet.Objets.Count - nAvant) + " objet, mur A fin x=" + mA.X2 + " (attendu 43)");
                             _selIds.Clear(); _selIds.Add(mA.Id); BasculerEpingle(); double xa = mA.X; DeplacerSelection(new[] { mA.Id }, 1, 0, 0); note("épinglé : déplacement bloqué = " + (mA.X == xa)); BasculerEpingle();
                             Tracer("ligne", 20, 22, 24, 22, ZTravail()); long m2 = sw2.ElapsedMilliseconds; sw2.Restart();
                             Objet lg = _projet.Objets.Last(); DecalerObjet(lg.Id, 0.5); long m3 = sw2.ElapsedMilliseconds; sw2.Restart();

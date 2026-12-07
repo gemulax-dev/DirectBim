@@ -216,6 +216,27 @@ namespace DirectBim
             Modifier("Déplacer", libres, o => Translater(o, dx, dy, dz), true);
         }
 
+        /// <summary>SL (Fractionner l'élément) : coupe un mur ou un chemin en deux au point cliqué (projeté sur l'axe). D'après l'aide Autodesk « Split Element ».</summary>
+        void FractionnerObjet(string id, double px, double py)
+        {
+            Objet a = Trouver(id);
+            if (a == null || !a.EstCdc) { _etat.Text = "Fractionner : clique un mur ou un chemin de câbles."; return; }
+            if (Epingle(a)) { _etat.Text = "Objet épinglé."; return; }
+            double dx = a.X2 - a.X, dy = a.Y2 - a.Y, l2 = dx * dx + dy * dy; if (l2 < 1e-9) return;
+            double t = ((px - a.X) * dx + (py - a.Y) * dy) / l2;
+            if (t < 0.01 || t > 0.99) { _etat.Text = "Fractionner : clique à l'intérieur de l'élément."; return; }
+            AssurerAncre(a);
+            Objet avant = Cloner(a), b = Cloner(a); b.Id = NouvelId();
+            if (string.IsNullOrEmpty(b.Source)) b.Source = a.Id;
+            double ix = Math.Round(a.X + t * dx, 4), iy = Math.Round(a.Y + t * dy, 4), iz = Math.Round(a.Z + t * (a.Z2 - a.Z), 4);
+            b.X = ix; b.Y = iy; b.Z = iz;
+            a.X2 = ix; a.Y2 = iy; a.Z2 = iz;
+            _projet.Objets.Add(b); Diffuser(a); Diffuser(b);
+            _selIds.Clear(); _selIds.Add(b.Id);
+            Historiser("Fractionner", new List<Pas> { new Pas { Id = a.Id, Avant = avant, Apres = Cloner(a) }, new Pas { Id = b.Id, Avant = null, Apres = Cloner(b) } });
+            FinModification(true, true);
+        }
+
         static bool Epingle(Objet o) { string v; return o.Params.TryGetValue("Épinglé", out v) && v == "Oui"; }
 
         /// <summary>PN : épingle / désépingle la sélection (un objet épinglé ne se déplace, ne tourne et ne se supprime plus).</summary>

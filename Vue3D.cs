@@ -102,6 +102,9 @@ namespace DirectBim
                         case "coin":
                             CoinObjets(r.GetProperty("a").GetString(), r.GetProperty("pax").GetDouble(), r.GetProperty("pay").GetDouble(), r.GetProperty("b").GetString(), r.GetProperty("pbx").GetDouble(), r.GetProperty("pby").GetDouble());
                             break;
+                        case "fractionner":
+                            FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
+                            break;
                         case "epingler":
                             BasculerEpingle();
                             break;
