@@ -92,6 +92,12 @@ Les raccourcis marqués ◆ suivent un nom de commande Revit ; je n'ai pas véri
 
 **Exporter planches** (ruban, Fichier) écrit un PDF par planche du projet dans le dossier choisi.
 
+**Plan de couleurs** (ruban, à côté de Pièce) colore les pièces du plan ouvert par nom ou par département (paramètre de vue « Schéma de couleurs ») et dessine la légende ; le bouton **Département** renseigne le département des pièces sélectionnées. Le PDF reprend les couleurs.
+
+**Révisions** (ruban, Annoter) : **Révision** crée une révision (numéro, date, description), **Nuage de révision** dessine un rectangle dans un plan (deux clics) rattaché à la révision en cours, **Émettre** marque les révisions en cours comme émises (le prochain nuage demandera une nouvelle révision). Le tableau de révisions s'affiche au-dessus du cartouche de la planche (réglage « Révisions affichées » : nuages des vues, toutes, aucune) et dans le PDF. La nomenclature « Liste des planches » (ruban Nomenclature) donne une ligne par planche avec sa dernière révision.
+
+**Murs** (ruban) : « Type de mur » fixe l'épaisseur et la hauteur, « Justification » choisit la ligne de justification (axe, face extérieure, face intérieure) pour les prochains tracés.
+
 **Élévations** (ruban, Vue, Créer) crée les quatre vues Nord, Sud, Est, Ouest autour du modèle ; ce sont des coupes que l'on règle ensuite dans « Plan de coupe ».
 
 **Chemins de câbles** : « Tracer CDC » trace un parcours (clic pour chaque point, clic droit ou Échap pour finir). Partir de l'extrémité d'un chemin existant reprend sa section et son altitude ; partir du milieu d'un chemin reprend son altitude et forme un té. Change l'altitude avec « Section CDC » pendant le tracé : une montée (ou descente) est posée avant de continuer. Espace coupe ou rétablit l'héritage. Les coudes, tés, croix et transitions sont posés automatiquement (nomenclature « Raccords de chemins de câbles »). « Parcours » sélectionne tout le parcours relié au chemin sélectionné et donne sa longueur.

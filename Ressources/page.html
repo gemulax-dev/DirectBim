@@ -929,7 +929,7 @@ function moveDelta(e, p) {
   if (e.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }   // Maj : contraint à un axe, comme Revit
   return { dx, dy };
 }
-const estRect = k => k === 'dalle' || k === 'rect' || k === 'plafond' || k === 'toit';
+const estRect = k => k === 'dalle' || k === 'rect' || k === 'plafond' || k === 'toit' || k === 'nuage';
 function traceClic(e) {
   const p = tracePoint(e); if (!p) return;
   const z = traceZ();
@@ -967,7 +967,7 @@ function traceClic(e) {
   if (outil === 'grille') { post({ t: 'trace', k: 'grille', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Quadrillage créé. Clique le premier point du suivant ou Échap pour finir.'); return; }
   if (outil === 'cercle') { post({ t: 'trace', k: 'cercle', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cercle créé. Clique le centre du suivant ou Échap pour finir.'); return; }
   if (outil === 'cote') { post({ t: 'trace', k: 'cote', ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info('Cote créée. Clique le premier point de la suivante ou Échap pour finir.'); }
-  else if (estRect(outil)) { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
+  else if (estRect(outil)) { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = null; traceVider(); info((outil === 'rect' ? 'Rectangle' : outil === 'nuage' ? 'Nuage' : 'Dalle') + ' créé. Clique un nouveau coin ou Échap pour finir.'); }
   else { post({ t: 'trace', k: outil, ax: outilA.x, ay: outilA.y, bx: p.x, by: p.y, z }); outilA = p; }
 }
 // ---------- Aligner (AL), Décalage (OF) : outils à la Revit
@@ -1171,7 +1171,7 @@ function traceBouge(e) {
     : [V3(outilA.x, outilA.y, z), V3(p.x, p.y, z)];
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), traceMat);
   l.renderOrder = 999; gTrace.add(l);
-  info(estRect(outil) ? (outil === 'rect' ? 'Rectangle : ' : 'Dalle : ') + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
+  info(estRect(outil) ? (outil === 'rect' ? 'Rectangle : ' : outil === 'nuage' ? 'Nuage : ' : 'Dalle : ') + Math.abs(p.x - outilA.x).toFixed(2) + ' × ' + Math.abs(p.y - outilA.y).toFixed(2) + ' m' : 'Longueur : ' + Math.hypot(p.x - outilA.x, p.y - outilA.y).toFixed(2) + ' m');
   wake(800);
 }
 function traceFin(tout) { clearGroup(gSnap); lastSnap = null; coin = null; al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
@@ -1648,6 +1648,11 @@ function pieceDepuis(p) {
   post({ t: 'piece', x: p.x, y: p.y, contour: poly.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000]), aire: Math.round(aire * 100) / 100, z: traceZ() });
   info('Pièce créée : ' + aire.toFixed(2).replace('.', ',') + ' m².');
 }
+// plan de couleurs des pièces (comme les schémas de couleurs de Revit : une couleur par valeur de « Nom » ou de « Département »)
+const PALETTE_PIECES = ['#8ecae6', '#ffb703', '#a7c957', '#f4a6a6', '#b8a1e3', '#90dbc0', '#f4d58d', '#9ec1cf', '#e5989b', '#b5c99a', '#ffcf9e', '#c1a5a9'];
+function clePiece(o) { return planM.couleurs === 'Département' ? (o.dep || '(sans département)') : (o.nom || '(sans nom)'); }
+function valeursPieces() { return [...new Set(lastScene.objets.filter(q => q.cat === 'Pièces').map(clePiece))].sort((a, b) => a.localeCompare(b, 'fr')); }
+function couleurPiece(o) { return PALETTE_PIECES[valeursPieces().indexOf(clePiece(o)) % PALETTE_PIECES.length]; }
 let sansOuv = false;   // vrai : les murs sont pleins (détection des pièces)
 function prims2d() {
   const P = { polys: [], lines: [], texts: [], den: annots.den || 100 };
@@ -1658,6 +1663,7 @@ function prims2d() {
     if (o.cat === 'Pièces') {   // contour fin + nom, numéro et surface au centre
       if (o.z < zlo - 0.01 || o.z > zc + 0.01 || !o.contour) continue;
       const c = o.contour.split(';').map(s => s.split(',').map(Number));
+      if (planM.couleurs && planM.couleurs !== 'Aucun') P.polys.push({ k: 'coul', pts: c, col: couleurPiece(o) });
       for (let i = 0; i < c.length; i++) P.lines.push({ a: c[i], b: c[(i + 1) % c.length], pen: 0.13 });
       P.texts.push({ x: o.cx, y: o.cy + 0.0035 * den, h: 0.0032 * den, rot: 0, txt: o.nom || '' });
       if (o.sub) P.texts.push({ x: o.cx, y: o.cy - 0.0025 * den, h: 0.0025 * den, rot: 0, txt: o.sub });
@@ -1752,6 +1758,22 @@ function prims2d() {
   // annotations : cotes et textes
   const h = 0.0025 * den;
   for (const a of annots.l) {
+    if (a.k === 'nuage') {   // nuage de révision : boucles autour du rectangle, repère triangulaire avec le numéro de la révision (Revit : « Nuage et repère », « Repère », « Aucun »)
+      const x0 = Math.min(a.x1, a.x2), x1 = Math.max(a.x1, a.x2), y0 = Math.min(a.y1, a.y2), y1 = Math.max(a.y1, a.y2), aff = a.aff || 'Nuage et repère', pen = PLUME.cote;
+      if (aff === 'Aucun') continue;
+      if (aff === 'Nuage et repère') {
+        const boucle = 0.008 * den, c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+        for (let e = 0; e < 4; e++) {   // sens anti-horaire : le renflement est à droite du trait, donc à l'extérieur
+          const A = c[e], B = c[(e + 1) % 4], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 1e-6) continue;
+          const n = Math.max(1, Math.round(L / boucle)), nx = dy / L, ny = -dx / L, bomb = L / n * 0.35; let prev = A;
+          for (let i = 0; i < n; i++) for (let j = 1; j <= 8; j++) { const t = (i + j / 8) / n, s = Math.sin(Math.PI * j / 8) * bomb, q = [A[0] + dx * t + nx * s, A[1] + dy * t + ny * s]; P.lines.push({ a: prev, b: q, pen }); prev = q; }
+        }
+      }
+      const ts = 0.007 * den, cx = (x0 + x1) / 2, by = y1 + 0.004 * den, T = [[cx - ts / 2, by], [cx + ts / 2, by], [cx, by + ts * 0.87]];
+      for (let i = 0; i < 3; i++) P.lines.push({ a: T[i], b: T[(i + 1) % 3], pen });
+      P.texts.push({ x: cx, y: by + ts * 0.3, h: ts * 0.5, rot: 0, txt: String(a.txt || '') });
+      continue;
+    }
     if (a.k === 'texte') { P.texts.push({ x: a.x1, y: a.y1, h: h * 1.2, rot: 0, txt: a.txt }); continue; }
     if (a.k === 'etiq') { if (!a.txt) continue; if (Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > h * 2) P.lines.push({ a: [a.x2, a.y2], b: [a.x1, a.y1], pen: PLUME.cote }); P.texts.push({ x: a.x1 + h * 2, y: a.y1, h: h * 1.1, rot: 0, txt: a.txt }); continue; }
     const dx = a.x2 - a.x1, dy = a.y2 - a.y1, L = Math.hypot(dx, dy); if (L < 1e-6) continue;
@@ -1765,6 +1787,21 @@ function prims2d() {
     let ang = Math.atan2(uy, ux); if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
     const txt = a.txt && a.txt.length ? a.txt : L.toFixed(2).replace('.', ',') + ' m';
     P.texts.push({ x: (A[0] + B[0]) / 2 + nx * h * 0.9, y: (A[1] + B[1]) / 2 + ny * h * 0.9, h, rot: ang, txt });
+  }
+  // légende du plan de couleurs : un carré de couleur et la valeur, au-dessus à gauche des pièces
+  if (planM.couleurs && planM.couleurs !== 'Aucun') {
+    const ps = lastScene.objets.filter(q => q.cat === 'Pièces' && q.contour && q.z >= zlo - 0.01 && q.z <= zc + 0.01), vals = valeursPieces().filter(v => ps.some(q => clePiece(q) === v));
+    if (ps.length) {
+      let x0 = Infinity, y1 = -Infinity; for (const q of ps) for (const c of q.contour.split(';')) { const [x, y] = c.split(',').map(Number); x0 = Math.min(x0, x); y1 = Math.max(y1, y); }
+      const sq = 0.005 * den, h = 0.0032 * den, pas = 0.0075 * den, top = y1 + 0.012 * den + vals.length * pas;
+      P.texts.push({ x: x0 + 0.0017 * den * 9, y: top + pas, h: 0.0035 * den, rot: 0, txt: 'Plan de couleurs : ' + planM.couleurs });
+      vals.forEach((v, i) => {
+        const y = top - i * pas;
+        P.polys.push({ k: 'coul', pts: [[x0, y - sq / 2], [x0 + sq, y - sq / 2], [x0 + sq, y + sq / 2], [x0, y + sq / 2]], col: PALETTE_PIECES[valeursPieces().indexOf(v) % PALETTE_PIECES.length] });
+        for (let j = 0; j < 4; j++) { const a = [[x0, y - sq / 2], [x0 + sq, y - sq / 2], [x0 + sq, y + sq / 2], [x0, y + sq / 2]]; P.lines.push({ a: a[j], b: a[(j + 1) % 4], pen: 0.1 }); }
+        P.texts.push({ x: x0 + sq * 1.6 + 0.55 * h * v.length / 2, y, h, rot: 0, txt: v });
+      });
+    }
   }
   // jonctions d'angle : deux murs (ou deux chemins de câbles) de même largeur qui se rejoignent par leurs extrémités sont raccordés en onglet
   // (le coin extérieur est comblé) ; hypothèse : Revit raccorde automatiquement les murs et pose un coude aux chemins de câbles
@@ -1804,9 +1841,16 @@ function drawPlan2D() {
   if (!P.polys.length && !P.lines.length && !P.texts.length) return;
   const zc = planM.z + planM.cut, den = P.den;
   const fills = { mur: [0x17171a, 520, []], sol: [0xffffff, 518, []], bas: [0xe9ecf0, 510, []], fam: [0xf8f8fa, 525, []] };
+  const coul = new Map();   // plan de couleurs : une maille par couleur, à moitié transparente
   for (const q of P.polys) {
+    if (q.k === 'coul') { const a = coul.get(q.col) || coul.set(q.col, []).get(q.col), p = q.pts; for (let i = 1; i < p.length - 1; i++) a.push(p[0][0], p[0][1], 0, p[i][0], p[i][1], 0, p[i + 1][0], p[i + 1][1], 0); continue; }
     const arr = fills[q.k][2], p = q.pts;
     for (let i = 1; i < p.length - 1; i++) arr.push(p[0][0], p[0][1], 0, p[i][0], p[i][1], 0, p[i + 1][0], p[i + 1][1], 0);
+  }
+  for (const [col, arr] of coul) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(col), transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
+    m.position.z = zc - 0.011; m.renderOrder = 505; gDess.add(m);
   }
   for (const k in fills) {
     const [col, ro, arr] = fills[k]; if (!arr.length) continue;
@@ -2209,7 +2253,7 @@ window.chrome.webview.addEventListener('message', async ev => {
           if (!selIds.length) { info('Sélectionne d\'abord un ou plusieurs objets, puis Déplacer.'); outil = ''; setOutilChip({}); dom.style.cursor = ''; }
           else { mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); info('Déplacer : clique le point de départ.'); }
         } else if (outil.startsWith('fam:')) info('Pose : ' + (m.nom || '') + ' — clique pour poser (autant de fois que voulu), Espace tourne, Échap ou clic droit termine.');
-        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
+        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'nuage' ? 'Nuage de révision' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
         break;
       }
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }

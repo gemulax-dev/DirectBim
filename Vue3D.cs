@@ -184,7 +184,7 @@ namespace DirectBim
             {
                 id = o.Id, src = string.IsNullOrEmpty(o.Source) ? o.Id : o.Source, c = o.EstCdc,
                 x = o.X, y = o.Y, z = o.Z, lx = o.LX, ly = o.LY, lz = o.LZ, x2 = o.X2, y2 = o.Y2, z2 = o.Z2, w = o.Largeur, h = o.Hauteur,
-                col = o.Couleur, cat = Cat(o), nom = Cat(o) == "Quadrillages" || Cat(o) == "Pièces" ? o.Nom : null, contour = Cat(o) == "Pièces" ? (o.Params.ContainsKey("Contour") ? o.Params["Contour"] : null) : null, sub = Cat(o) == "Pièces" ? (o.Params.ContainsKey("Numéro") ? o.Params["Numéro"] + "  ·  " : "") + (o.Params.ContainsKey("Surface (m²)") ? o.Params["Surface (m²)"].Replace(".", ",") + " m²" : "") : null, cx = c.X, cy = c.Y, cz = c.Z, rot = o.Rot, flip = o.Flip, parts = PartiesPourScene(o),
+                col = o.Couleur, cat = Cat(o), nom = Cat(o) == "Quadrillages" || Cat(o) == "Pièces" ? o.Nom : null, dep = Cat(o) == "Pièces" && o.Params.ContainsKey("Département") ? o.Params["Département"] : null, contour = Cat(o) == "Pièces" ? (o.Params.ContainsKey("Contour") ? o.Params["Contour"] : null) : null, sub = Cat(o) == "Pièces" ? (o.Params.ContainsKey("Numéro") ? o.Params["Numéro"] + "  ·  " : "") + (o.Params.ContainsKey("Surface (m²)") ? o.Params["Surface (m²)"].Replace(".", ",") + " m²" : "") : null, cx = c.X, cy = c.Y, cz = c.Z, rot = o.Rot, flip = o.Flip, parts = PartiesPourScene(o),
                 ax = o.AncreOk ? o.AX : c.X, ay = o.AncreOk ? o.AY : c.Y, az = o.AncreOk ? o.AZ : c.Z
             };
         }
@@ -280,9 +280,9 @@ namespace DirectBim
 
         void EnvoyerSelection() { Envoyer(JsonSerializer.Serialize(new { t = "sel", ids = _selIds.ToList() })); }
 
-        void EnvoyerPlan(double z, double coupe, double profondeur, string style, string nom, double[] zone = null)
+        void EnvoyerPlan(double z, double coupe, double profondeur, string style, string nom, double[] zone = null, string couleurs = null)
         {
-            Envoyer(JsonSerializer.Serialize(new { t = "plan", z, cut = coupe, depth = profondeur, style, nom, crop = zone }));
+            Envoyer(JsonSerializer.Serialize(new { t = "plan", z, cut = coupe, depth = profondeur, style, nom, crop = zone, couleurs = couleurs ?? "Aucun" }));
         }
 
         void EnvoyerStyle(string style) { Envoyer(JsonSerializer.Serialize(new { t = "style", s = style })); }

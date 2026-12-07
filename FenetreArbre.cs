@@ -298,7 +298,7 @@ namespace DirectBim
             foreach (string code in Lexique.Codes)
             {
                 string c = code;
-                if (c == "commentaire" || c == "lentille" || c == "annotation") continue;   // créés depuis leur propre bouton
+                if (c == "commentaire" || c == "lentille" || c == "annotation" || c == "revision") continue;   // créés depuis leur propre bouton
                 Mot mot = Lexique.De(c);
                 ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " 3D (depuis ma position)" : ""), () => AjouterItem(c));
                 if (c == "vue") ajout("📐 Plan de niveau…", AjouterPlan);
@@ -449,7 +449,7 @@ namespace DirectBim
                 string niv = it.Valeur("Niveau");
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
                 if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
-                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it));
+                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it), it.Valeur("Schéma de couleurs", "Aucun"));
                 int nm = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
                 _etat.Text = "Plan : " + it.Nom + (nm > 0 ? " · " + nm + " catégorie(s) masquée(s) par la vue" : "");
             }
@@ -665,7 +665,7 @@ namespace DirectBim
             _maj = true;
             _colonnes = _liste.Valeur("Colonnes", "Nom,Dossier,X,Y,Z").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             string source = _liste.Valeur("Source", "Équipements");
-            IEnumerable<Objet> objets = _projet.Objets.Where(o => !Fenetre.Parasite(o));
+            IEnumerable<Objet> objets = source == "Planches" ? Fenetre.PlanchesEnObjets(_projet) : _projet.Objets.Where(o => !Fenetre.Parasite(o));
             string catRevit = _liste.Valeur("Catégorie Revit", "");
             if (catRevit.Length > 0) objets = objets.Where(o => string.Equals(Val(o, "Catégorie"), catRevit, StringComparison.CurrentCultureIgnoreCase));
             // filtres issus de Revit (« Champ|Opérateur|Valeur » séparés par « ; »)
@@ -719,7 +719,7 @@ namespace DirectBim
             for (int i = 0; i < _colonnes.Count; i++)
             {
                 string c = _colonnes[i];
-                bool modifiable = !groupe && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
+                bool modifiable = !groupe && source != "Planches" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
                 _vue.Columns.Add(new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable });
             }
             _vue.ItemsSource = _lignes;

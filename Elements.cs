@@ -65,6 +65,7 @@ namespace DirectBim
                         new Def("Plan", "Niveau", "", new string[0]),
                         new Def("Plan", "Hauteur de coupe (m)", "3.5"),
                         new Def("Plan", "Profondeur de vue (m)", "4.5"),
+                        new Def("Plan", "Schéma de couleurs", "Aucun", new[] { "Aucun", "Nom", "Département" }),
                         new Def("Caméra", "Position X (m)", "0"), new Def("Caméra", "Position Y (m)", "0"), new Def("Caméra", "Position Z (m)", "1.7"),
                         new Def("Caméra", "Azimut (°)", "0"), new Def("Caméra", "Inclinaison (°)", "0"), new Def("Caméra", "Angle de vue (°)", "60"),
                         new Def(Ident, "Gabarit de vue", "<Aucun>", new[] { "<Aucun>", "Électricité", "Coordination" }),
@@ -85,7 +86,7 @@ namespace DirectBim
                 case "liste":
                     return new List<Def>
                     {
-                        new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous" }),
+                        new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous", "Planches" }),
                         new Def("Contenu", "Dossier d'arborescence", ""),
                         new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
                         new Def("Contenu", "Filtre (clé=valeur)", ""),
@@ -104,7 +105,8 @@ namespace DirectBim
                         new Def("Cartouche", "Indice", "A"),
                         new Def("Cartouche", "Statut", "En cours", new[] { "En cours", "Pour diffusion", "Pour exécution" }),
                         new Def("Cartouche", "Date", ""),
-                        new Def("Cartouche", "Approuvé par", "")
+                        new Def("Cartouche", "Approuvé par", ""),
+                        new Def("Cartouche", "Révisions affichées", "Nuages des vues", new[] { "Nuages des vues", "Toutes", "Aucune" })
                     };
                 case "bloc":
                     return new List<Def>
@@ -158,10 +160,23 @@ namespace DirectBim
                         new Def("Protection", "Contrôle", "", null, true),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
+                case "revision":
+                    return new List<Def>
+                    {
+                        new Def(Ident, "Numéro", "", null, true),
+                        new Def("Révision", "Date", ""),
+                        new Def("Révision", "Description", ""),
+                        new Def("Révision", "Émise à", ""),
+                        new Def("Révision", "Émise par", ""),
+                        new Def("Révision", "Émise", "Non", new[] { "Non", "Oui" }),
+                        new Def("Révision", "Affichage", "Nuage et repère", new[] { "Nuage et repère", "Repère", "Aucun" }),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
                 case "annotation":
                     return new List<Def>
                     {
                         new Def("Annotation", "Type", "", null, true),
+                        new Def("Nuage de révision", "Révision", ""),
                         new Def("Annotation", "Texte", "", null, false, true),
                         new Def("Annotation", "Vue", "", null, true),
                         new Def("Étiquette", "Paramètre affiché", ""),

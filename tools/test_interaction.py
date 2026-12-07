@@ -232,6 +232,21 @@ with sync_playwright() as p:
         riser = [(35.97, 13.85), (36.03, 13.85), (36.03, 14.15), (35.97, 14.15)]
         coin_c = any(abs(pt[0] - 36.15) < 1e-3 and abs(pt[1] - 9.85) < 1e-3 for q in v4['polys'] for pt in q['pts'])
         print('CDC dessinés dans le plan (tronçon, montée, coude en onglet) :', poly_a(tr1, 0, 0, 0, 0), poly_a(riser, 0, 0, 0, 0), coin_c, 'OK' if poly_a(tr1, 0, 0, 0, 0) and poly_a(riser, 0, 0, 0, 0) and coin_c else 'ECHEC')
+        def piece4(i, nom, dep, x0, y0, x1, y1): return dict(id='pc%d' % i, src='pc%d' % i, c=False, x=(x0 + x1) / 2, y=(y0 + y1) / 2, z=-7.52, lx=0, ly=0, lz=0, col='#ffffff', cat='Pièces', nom=nom, dep=dep, contour='%s,%s;%s,%s;%s,%s;%s,%s' % (x0, y0, x1, y0, x1, y1, x0, y1), sub='1  ·  8 m²', cx=(x0 + x1) / 2, cy=(y0 + y1) / 2, cz=-7.52, ax=(x0 + x1) / 2, ay=(y0 + y1) / 2, az=-7.52)
+        send({"t": "patch", "objets": [piece4(1, 'Bureau', 'Tertiaire', 50, 10, 54, 14), piece4(2, 'Salle', 'Tertiaire', 55, 10, 59, 14), piece4(3, 'Local TGBT', 'Technique', 60, 10, 64, 14)], "sel": []}); pg.wait_for_timeout(300)
+        v5 = json.loads(pg.evaluate("window.__vecteur()")); n5 = len([q for q in v5['polys'] if q['k'] == 'coul'])
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 4.5, "style": "cachee", "nom": "Plan couleurs", "couleurs": "Département"}); pg.wait_for_timeout(600)
+        v6 = json.loads(pg.evaluate("window.__vecteur()")); cl = [q for q in v6['polys'] if q['k'] == 'coul']; cols = sorted(set(q['col'] for q in cl))
+        tx = [t['txt'] for t in v6['texts']]
+        print('plan de couleurs par département : sans schéma', n5, 'polygone(s) ; avec schéma', len(cl), '(3 pièces + 2 carrés de légende) ; couleurs', len(cols), '(2 attendues) ; légende', 'Tertiaire' in tx, 'Technique' in tx, 'OK' if n5 == 0 and len(cl) == 5 and len(cols) == 2 and 'Tertiaire' in tx and 'Technique' in tx else 'ECHEC')
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 4.5, "style": "cachee", "nom": "Plan couleurs", "couleurs": "Nom"}); pg.wait_for_timeout(600)
+        v7 = json.loads(pg.evaluate("window.__vecteur()")); print('plan de couleurs par nom :', len(set(q['col'] for q in v7['polys'] if q['k'] == 'coul')), 'couleurs (3 attendues)', 'OK' if len(set(q['col'] for q in v7['polys'] if q['k'] == 'coul')) == 3 else 'ECHEC')
+        send({"t": "annots", "den": 100, "l": [dict(id='n1', k='nuage', x1=30, y1=10, x2=34, y2=13, txt='2', aff='Nuage et repère'), dict(id='n2', k='nuage', x1=40, y1=10, x2=44, y2=13, txt='3', aff='Repère'), dict(id='n3', k='nuage', x1=50, y1=20, x2=54, y2=23, txt='4', aff='Aucun')], "rep": []}); pg.wait_for_timeout(500)
+        v8 = json.loads(pg.evaluate("window.__vecteur()")); tn = [t['txt'] for t in v8['texts']]
+        nl = len(v8['lines'])
+        send({"t": "annots", "den": 100, "l": [], "rep": []}); pg.wait_for_timeout(400)
+        v9 = json.loads(pg.evaluate("window.__vecteur()")); nl0 = len(v9['lines'])
+        print('nuages de révision : repères', [x for x in tn if x in ('2', '3', '4')], '(2 et 3 attendus, 4 masqué), traits ajoutés', nl - nl0, '(> 100 : boucles + 2 triangles)', 'OK' if '2' in tn and '3' in tn and '4' not in tn and nl - nl0 > 100 else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

@@ -136,6 +136,7 @@ namespace DirectBim
         void ChoisirOutil(string k)
         {
             _cdcDernier = null; _murDernier = null;
+            if (k == "nuage" && RevisionCourante() == null) { _etat.Text = "Nuage de révision : crée d'abord une révision (bouton Révision)."; return; }
             try { _web.Focus(); } catch { }
             if (k.StartsWith("fam:"))
             {
@@ -178,6 +179,11 @@ namespace DirectBim
             Item v = _ongletActif;
             var l = v == null ? new List<object>() : _projet.Items.Where(x => x.Genre == "annotation" && x.Valeur("Vue") == v.Id).Select(a =>
             {
+                if (a.Valeur("Type") == "Nuage")
+                {
+                    Item rv = Revisions().FirstOrDefault(r => r.Valeur("Numéro") == a.Valeur("Révision"));
+                    return (object)new { id = a.Id, k = "nuage", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Révision"), aff = rv == null ? "Nuage et repère" : rv.Valeur("Affichage", "Nuage et repère") };
+                }
                 if (a.Valeur("Type") != "Étiquette") return (object)new
                 {
                     id = a.Id, k = a.Valeur("Type") == "Cote" ? "cote" : "texte",
@@ -365,6 +371,7 @@ namespace DirectBim
         void Tracer(string k, double ax, double ay, double bx, double by, double z, string texte = null, int rot = 0)
         {
             if (k.StartsWith("fam:")) { PlacerFamille(k.Substring(4), ax, ay, z, rot); return; }
+            if (k == "nuage") { CreerNuage(_ongletActif, ax, ay, bx, by); return; }
             if (k == "cote" || k == "texte")
             {
                 if (_ongletActif == null || _ongletActif.Valeur("Type de vue") == "3D") { _etat.Text = "Les annotations se posent dans un plan : ouvre un plan d'abord."; return; }
@@ -565,7 +572,7 @@ namespace DirectBim
                 Deplacable(cadreV, r);
                 _feuille.Children.Add(cadreV);
             }
-            Cartouche();
+            Cartouche(); TableauRevisions();
             _etat.Text = _fmt[0].ToString("0") + " × " + _fmt[1].ToString("0") + " mm  ·  " + _pl.Count + " vue(s) placée(s)  ·  glisse une vue pour la déplacer, Ctrl + molette pour la redimensionner";
         }
 
@@ -603,6 +610,23 @@ namespace DirectBim
             {
                 var t = new TextBlock { Text = c[0] + " : " + c[1], FontSize = 3.6, Foreground = Brushes.Black };
                 Canvas.SetLeft(t, x + 3); Canvas.SetTop(t, yy); _feuille.Children.Add(t); yy += 5.2;
+            }
+        }
+
+        /// <summary>Tableau de révisions, au-dessus du cartouche : la première révision en bas, comme dans Revit.</summary>
+        void TableauRevisions()
+        {
+            var rv = _f.LignesRevisions(_p); if (rv.Count == 0) return;
+            if (rv.Count > 12) rv = rv.Skip(rv.Count - 12).ToList();
+            double l = 120, rh = 5.2, h = (rv.Count + 1) * rh, x = _fmt[0] - 5 - l, y = _fmt[1] - 5 - 30 - h;
+            var r = new Rectangle { Width = l, Height = h, Stroke = Brushes.Black, StrokeThickness = 0.5, Fill = Brushes.White };
+            Canvas.SetLeft(r, x); Canvas.SetTop(r, y); _feuille.Children.Add(r);
+            var t0 = new TextBlock { Text = "Révisions", FontSize = 3.4, FontWeight = FontWeights.Bold }; Canvas.SetLeft(t0, x + 3); Canvas.SetTop(t0, y + 1); _feuille.Children.Add(t0);
+            for (int i = 0; i < rv.Count; i++)
+            {
+                string d = rv[i][2]; if (d.Length > 48) d = d.Substring(0, 48) + "…";
+                var t = new TextBlock { Text = rv[i][0] + "    " + rv[i][1] + "    " + d, FontSize = 3.2 };
+                Canvas.SetLeft(t, x + 3); Canvas.SetTop(t, y + h - (i + 1) * rh + 1); _feuille.Children.Add(t);
             }
         }
 
@@ -659,6 +683,12 @@ namespace DirectBim
                 double sx = w / (x1 - x0), sy = h / (y1 - y0);
                 Func<System.Text.Json.JsonElement, double[]> pt = e => new[] { x + (e[0].GetDouble() - x0) * sx, y + (e[1].GetDouble() - y0) * sy };
                 pdf.ClipDebut(x, y, w, h);
+                foreach (var q in R.GetProperty("polys").EnumerateArray())
+                {
+                    if (q.GetProperty("k").GetString() != "coul") continue;
+                    string hx = q.GetProperty("col").GetString().TrimStart('#'); if (hx.Length != 6) continue;
+                    pdf.PolygoneCouleur(q.GetProperty("pts").EnumerateArray().Select(pt).ToList(), Convert.ToInt32(hx.Substring(0, 2), 16) / 255.0, Convert.ToInt32(hx.Substring(2, 2), 16) / 255.0, Convert.ToInt32(hx.Substring(4, 2), 16) / 255.0);
+                }
                 foreach (var order in new[] { "bas", "fam", "sol", "mur" })
                     foreach (var q in R.GetProperty("polys").EnumerateArray())
                     {
@@ -734,6 +764,15 @@ namespace DirectBim
                 pdf.Rectangle(cx, cy, cl, ch, 0.5);
                 double ty = cy + ch - 6;
                 foreach (string[] c in LignesCartouche()) { pdf.Texte(cx + 3, ty, 3.4, c[0] + " : " + c[1]); ty -= 5.2; }
+                var rvs = _f.LignesRevisions(_p);
+                if (rvs.Count > 0)
+                {
+                    if (rvs.Count > 12) rvs = rvs.Skip(rvs.Count - 12).ToList();
+                    double rh = 5.2, by0 = cy + ch;
+                    pdf.Rectangle(cx, by0, cl, (rvs.Count + 1) * rh, 0.5);
+                    pdf.Texte(cx + 3, by0 + rvs.Count * rh + 1.5, 3.4, "Révisions");
+                    for (int i = 0; i < rvs.Count; i++) { string d = rvs[i][2]; if (d.Length > 48) d = d.Substring(0, 48); pdf.Texte(cx + 3, by0 + i * rh + 1.5, 3.2, rvs[i][0] + "    " + rvs[i][1] + "    " + d); }
+                }
                 File.WriteAllBytes(chemin, pdf.Octets());
                 _etat.Text = "PDF écrit : " + chemin;
             }
@@ -753,6 +792,15 @@ namespace DirectBim
         public void ClipDebut(double x, double y, double l, double h) { _c.Append("q " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re W n\n"); }
         public void ClipFin() { _c.Append("Q\n"); }
         public void Ligne(double x1, double y1, double x2, double y2, double ep) { _c.Append(N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S\n"); }
+        /// <summary>Polygone coloré à moitié transparent (plan de couleurs des pièces) : la maquette reste lisible dessous.</summary>
+        public void PolygoneCouleur(IList<double[]> p, double r, double g, double b)
+        {
+            if (p.Count < 3) return;
+            var sb = new StringBuilder("q /GS5 gs " + N(r) + " " + N(g) + " " + N(b) + " rg ");
+            for (int i = 0; i < p.Count; i++) sb.Append(N(p[i][0] * MM) + " " + N(p[i][1] * MM) + (i == 0 ? " m " : " l "));
+            _c.Append(sb + "f Q\n");
+        }
+
         public void Polygone(IList<double[]> p, double gris)
         {
             if (p.Count < 3) return;
@@ -791,7 +839,7 @@ namespace DirectBim
             string xobj = string.Join(" ", Enumerable.Range(1, nIm).Select(i => "/Im" + i + " " + (5 + i) + " 0 R"));
             debut(1); e("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
             debut(2); e("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
-            debut(3); e("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + N(_l) + " " + N(_h) + "] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /XObject << " + xobj + " >> >> >>\nendobj\n");
+            debut(3); e("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + N(_l) + " " + N(_h) + "] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /ExtGState << /GS5 << /ca 0.5 /CA 0.5 >> >> /XObject << " + xobj + " >> >> >>\nendobj\n");
             byte[] flux = latin.GetBytes(_c.ToString());
             debut(4); e("<< /Length " + flux.Length + " >>\nstream\n"); ms.Write(flux, 0, flux.Length); e("\nendstream\nendobj\n");
             debut(5); e("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");

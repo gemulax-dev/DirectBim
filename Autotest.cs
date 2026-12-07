@@ -341,6 +341,30 @@ namespace DirectBim
                                 _murJust = "Axe du mur"; Tracer("mur", 110, 100, 116, 100, zm); var murC = _projet.Objets.Last(); note("mur sur l'axe : y=" + Math.Round(murC.Y, 3) + " (attendu 100)");
                                 _murDernier = null; _murEp = e0; _murH = h0; _murJust = j0;
                             }
+                            {   // révisions : nuages, tableau de révisions de la planche, liste des planches
+                                var vr = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan");
+                                int nRev0 = Revisions().Count, nAn0 = _projet.Items.Count(i => i.Genre == "annotation");
+                                var sans = CreerNuage(vr, 1, 1, 3, 3);
+                                var r1 = CreerRevision("Modification de l'implantation"); var cn1 = CreerNuage(vr, 10, 10, 14, 13);
+                                int ne = EmettreRevisions(); var r2 = CreerRevision("Ajout des prises"); var cn2 = CreerNuage(vr, 20, 10, 22, 12);
+                                var pq = new Item { Genre = "planche", Nom = "Test révisions" }; pq.Params["Numéro"] = "999"; pq.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] = vr.Id + "|200|150|300|200";
+                                _projet.Items.Add(pq); var t1 = LignesRevisions(pq); pq.Params["Révisions affichées"] = "Toutes"; var t2 = LignesRevisions(pq); pq.Params["Révisions affichées"] = "Aucune"; var t3 = LignesRevisions(pq); pq.Params["Révisions affichées"] = "Nuages des vues";
+                                note("révisions : nuage sans révision refusé " + (sans == null) + " (True) ; révisions créées " + (Revisions().Count - nRev0) + " (2) ; nuages " + (cn1 != null && cn2 != null && cn1.Valeur("Révision") == "1" && cn2.Valeur("Révision") == "2") + " (True, rattachés à 1 puis 2) ; émises " + ne + " (1) ; tableau de la planche " + t1.Count + " ligne(s) (2) : " + string.Join(" / ", t1.Select(l => l[0] + " " + l[2])) + " ; toutes " + t2.Count + " (2) ; aucune " + t3.Count + " (0)");
+                                var lpl = new Item { Genre = "liste", Nom = "Liste des planches test" }; lpl.Params["Source"] = "Planches"; lpl.Params["Colonnes"] = "Numéro,Nom,Format,Vues,Dernière révision"; lpl.Params["Trier par"] = "Numéro";
+                                var tpl = new FenetreListe(_projet, lpl).Tableau(); var lgp = tpl.FirstOrDefault(r => r.Contains("999"));
+                                note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
+                                _projet.Items.Remove(pq); _projet.Items.RemoveAll(i => i.Genre == "revision" || (i.Genre == "annotation" && i.Valeur("Type") == "Nuage")); RemplirArbre();
+                                if (_projet.Items.Count(i => i.Genre == "annotation") != nAn0) note("révisions : ECHEC nettoyage des nuages");
+                            }
+                            {   // plan de couleurs des pièces : département renseigné, annulable
+                                int n0p = _projet.Objets.Count; CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 120.0, 100.0 }, new[] { 124.0, 100.0 }, new[] { 124.0, 104.0 }, new[] { 120.0, 104.0 } }, 16, ZTravail());
+                                var pc = _projet.Objets.Last(); DefinirDepartement(new System.Collections.Generic.List<Objet> { pc }, "Tertiaire");
+                                string dp1 = pc.Params.ContainsKey("Département") ? pc.Params["Département"] : "(absent)"; Defaire(); string dp2 = _projet.Objets.First(o => o.Id == pc.Id).Params.ContainsKey("Département") ? "présent" : "absent"; Refaire();
+                                string dp3 = _projet.Objets.First(o => o.Id == pc.Id).Params.ContainsKey("Département") ? _projet.Objets.First(o => o.Id == pc.Id).Params["Département"] : "(absent)";
+                                var vp = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan"); var defs = Schemas.Pour("vue").Where(d => d.Cle == "Schéma de couleurs").ToList();
+                                note("plan de couleurs : département « " + dp1 + " » (Tertiaire), après annuler " + dp2 + " (absent), après rétablir « " + dp3 + " » (Tertiaire) ; paramètre de vue présent " + (defs.Count == 1) + " (True), valeur par défaut " + (vp == null ? "?" : vp.Valeur("Schéma de couleurs", "Aucun")) + " (Aucun)");
+                                Defaire(); Defaire(); if (_projet.Objets.Count != n0p) note("plan de couleurs : ECHEC retour à " + n0p + " objets, " + _projet.Objets.Count);
+                            }
                             {   // intelligence des chemins de câbles : parcours, montée, transition, té, raccords automatiques
                                 double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcDernier = null; _cdcL = 0.3; _cdcH = 0.06; _cdcAlt = 3.0; double zt = ZTravail();
                                 Func<string> rac = () => string.Join(", ", _projet.Objets.Where(o => EstRaccord(o) && o.X > 79).GroupBy(o => o.Params["Famille"]).OrderBy(g => g.Key).Select(g => g.Key + "=" + g.Count()));

@@ -8,19 +8,20 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Import d'une maquette Revit | 60 % |
 | Équipe en direct (Liveswarm), en local seulement | 50 % |
 | Interface et vocabulaire personnalisables (nouveau projet logique) | 52 % |
-| Nomenclatures (regroupement, quantités, totaux Σ, colonne Pièce, modèles de départ) | 56 % |
-| Plans (dessin 2D : poché, hachures, plumes) | 50 % |
-| Planches et export PDF (couche vectorielle, nomenclatures sur planche, export de toutes les planches) | 54 % |
+| Nomenclatures (regroupement, quantités, totaux Σ, colonne Pièce, modèles de départ, liste des planches) | 58 % |
+| Plans (dessin 2D : poché, hachures, plumes, plan de couleurs des pièces) | 51 % |
+| Planches et export PDF (couche vectorielle, nomenclatures sur planche, export de toutes les planches, tableau de révisions) | 57 % |
 | Coupes et élévations (repère de coupe dans les plans, 4 élévations automatiques) | 42 % |
-| Modélisation (murs, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 48 % |
+| Modélisation (murs avec type et ligne de justification, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 50 % |
 | Familles (paramétriques, rotation, symboles de plan, portes/fenêtres hébergées) | 33 % |
-| Annotations (cotes, textes, étiquettes liées, quadrillages) | 24 % |
-| Pièces (détection par les murs, séparateurs de pièces, surface, étiquette) | 18 % |
+| Annotations (cotes, textes, étiquettes liées, quadrillages, révisions et nuages de révision) | 29 % |
+| Pièces (détection par les murs, séparateurs de pièces, surface, étiquette, plan de couleurs par nom ou département) | 22 % |
 | Électricité (circuits, tableaux, charges, phases, calibres, CDC en parcours avec raccords automatiques) | 22 % |
-| IFC (export IFC4 en volumes extrudés + propriétés, pièces IfcSpace, portes/fenêtres avec ouvertures ; pas d'import, pas de maillage) | 22 % |
-| **Total** | **≈ 43 %** |
+| IFC (export IFC4 en volumes extrudés + propriétés, pièces IfcSpace, portes/fenêtres avec ouvertures ; pas d'import, pas de maillage ; chemins de câbles sur leur axe 3D avec raccords) | 24 % |
+| **Total** | **≈ 45 %** |
 
 ## Historique
+- 2026-12-07 (soir, suite) : plan de couleurs des pièces (par nom ou département, légende, PDF), révisions (nuage de révision, tableau sur la planche et dans le PDF, émission), liste des planches, murs avec type et ligne de justification, IFC des chemins de câbles sur leur axe avec raccords. Total recalculé : 626 / 14 = 44,7 %.
 - 2026-12-07 (nuit) : CDC intelligents (parcours, héritage section/altitude, montée, té, coude, croix, transition, nomenclature des raccords, sélection d'un parcours) ; les CDC sont dessinés dans le plan et le PDF.
 - 2026-12-07 (après-midi) : export IFC : pièces → IfcSpace (contour extrudé sur 2,70 m, valeur de départ), portes/fenêtres → IfcDoor/IfcWindow, ouverture IfcOpeningElement dans le mur hôte (IfcRelVoidsElement + IfcRelFillsElement), d'après la structure du schéma IFC4 (non comparé à un export Revit, non ouvert dans un visualiseur IFC). Vérifié sur Windows (CI) : comptes et zéro référence cassée. Correction du total : la moyenne simple du tableau est ≈ 43 % (le « 48 % » précédent ne correspondait pas aux lignes).
 - 2026-12-07 (nuit) : Séparateur de pièces (RS, bouton du ruban) : ligne rouge dans le plan qui ferme une zone sans mur pour la détection des pièces (concept de l'aide Autodesk « Room Separator » ; épaisseur de fermeture ≈ 5 cm, raccourci RS et couleur sont mes choix, non vérifiés dans Revit ; pas encore : affichage en 3D masqué, séparateur dans le PDF vérifié seulement via les traits du plan).
