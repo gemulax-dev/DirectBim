@@ -301,6 +301,8 @@ namespace DirectBim
                             Objet lg2 = _projet.Objets.First(o => o.Id == lg.Id); double ax0 = lg2.X2, ay0 = lg2.Y2;
                             AlignerObjet(lg2.Id, 90, lg2.X, lg2.Y, 0, 1);
                             note("aligner : ligne tournée de 90° autour de son origine puis décalée : fin " + Math.Round(ax0, 2) + "," + Math.Round(ay0, 2) + " -> " + Math.Round(lg2.X2, 2) + "," + Math.Round(lg2.Y2, 2) + " ; Rot " + lg2.Rot);
+                            { string ifc = Ifc.Exporter(_projet, "autotest"); File.WriteAllText(Path.Combine(sortie, "test.ifc"), ifc, new System.Text.UTF8Encoding(false));
+                              note("ifc : " + ifc.Length + " octets, " + ifc.Split('\n').Length + " lignes, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCWALL\\(").Count + " murs, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCCABLECARRIERSEGMENT\\(").Count + " chemins de câbles, " + System.Text.RegularExpressions.Regex.Matches(ifc, "IFCBUILDINGSTOREY\\(").Count + " niveaux"); }
                             var fams = _projet.Objets.Where(o => FamilleDe(o) != null).Take(3).ToList();
                             if (fams.Count >= 2)
                             {

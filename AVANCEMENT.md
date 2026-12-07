@@ -16,10 +16,11 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | Électricité (circuits, tableaux, charges, phases, calibres) | 16 % |
-| IFC | 0 % |
-| **Total** | **≈ 41 %** |
+| IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
+| **Total** | **≈ 42 %** |
 
 ## Historique
+- 2026-12-07 : export IFC4 (Ifc.cs) : projet, site, bâtiment, niveaux, éléments en boîtes extrudées, classes IFC selon la catégorie, paramètres en jeu de propriétés. Structure vérifiée (références, nombre d'attributs d'après le schéma IFC4), pas ouvert dans un visualiseur IFC.
 - 2026-12-07 : Réseau linéaire (AR, option « 2e » de l'aide Autodesk « Array »), circuits : ajouter/retirer/sélectionner ; les copies ne gardent plus le circuit.
 - 2026-12-07 : points d'accroche à la Revit (extrémité, milieu, intersection, centre, plus proche ; SO pour désactiver) ; TR/SL/OF/MM visent l'axe des murs et chemins même sous un nuage de points (bug trouvé sur la vraie maquette : TR ne marchait pas sur les chemins de câbles).
 - 2026-12-07 : Fractionner (SL, d'après l'aide Autodesk « Split Element »).

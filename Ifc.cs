@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace DirectBim
+{
+    /// <summary>Export IFC4 (ISO 10303-21, schéma IFC4) : projet, site, bâtiment, niveaux, éléments en volumes extrudés (boîte de chaque objet ; la géométrie
+    /// maillée importée n'est pas encore exportée, seulement son emprise) et leurs paramètres en jeu de propriétés « DirectBIM ».
+    /// Classes : Murs → IfcWall, Sols → IfcSlab, Chemins de câbles → IfcCableCarrierSegment, Appareils d'éclairage → IfcLightFixture,
+    /// Équipements électriques → IfcElectricDistributionBoard, le reste → IfcBuildingElementProxy.</summary>
+    public static class Ifc
+    {
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        static string R(double v) { string s = v.ToString("0.#####", Inv); if (s == "-0") s = "0"; return s.Contains('.') ? s : s + "."; }
+
+        /// <summary>Chaîne STEP : apostrophes doublées, caractères non ASCII en \X2\…\X0\.</summary>
+        static string T(string s)
+        {
+            if (s == null) return "$";
+            var sb = new StringBuilder("'"); var u = new StringBuilder();
+            Action vide = () => { if (u.Length > 0) { sb.Append("\\X2\\").Append(u).Append("\\X0\\"); u.Clear(); } };
+            foreach (char c in s)
+            {
+                if (c < 32 || c > 126) { u.Append(((int)c).ToString("X4")); continue; }
+                vide(); if (c == '\'') sb.Append("''"); else if (c == '\\') sb.Append("\\\\"); else sb.Append(c);
+            }
+            vide(); return sb.Append('\'').ToString();
+        }
+
+        static string Guid22()
+        {
+            const string a = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
+            var b = Guid.NewGuid().ToByteArray(); var n = new System.Numerics.BigInteger(b.Concat(new byte[] { 0 }).ToArray());
+            var sb = new StringBuilder();
+            for (int i = 0; i < 22; i++) { sb.Insert(0, a[(int)(n % 64)]); n /= 64; }
+            if (sb[0] > '3') sb[0] = '3';
+            return sb.ToString();
+        }
+
+        static string Classe(Objet o)
+        {
+            string c; o.Params.TryGetValue("Catégorie", out c); c = c ?? "";
+            if (c == "Murs") return "IFCWALL";
+            if (c == "Sols") return "IFCSLAB";
+            if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
+            if (c == "Conduits") return "IFCDUCTSEGMENT";
+            if (c == "Appareils d'éclairage") return "IFCLIGHTFIXTURE";
+            if (c == "Équipements électriques") return "IFCELECTRICDISTRIBUTIONBOARD";
+            return "IFCBUILDINGELEMENTPROXY";
+        }
+
+        public static string Exporter(Projet p, string nomProjet)
+        {
+            var sb = new StringBuilder(); int n = 0;
+            Func<string, int> e = s => { n++; sb.Append('#').Append(n).Append('=').Append(s).Append(";\n"); return n; };
+            Func<int, string> ref_ = i => "#" + i;
+
+            int pt0 = e("IFCCARTESIANPOINT((0.,0.,0.))"), dz = e("IFCDIRECTION((0.,0.,1.))"), dx = e("IFCDIRECTION((1.,0.,0.))");
+            int ax0 = e("IFCAXIS2PLACEMENT3D(" + ref_(pt0) + "," + ref_(dz) + "," + ref_(dx) + ")");
+            int ctx = e("IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05," + ref_(ax0) + ",$)");
+            int sub = e("IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*," + ref_(ctx) + ",$,.MODEL_VIEW.,$)");
+            int uL = e("IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)"), uA = e("IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)"), uV = e("IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)"), uP = e("IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)");
+            int unites = e("IFCUNITASSIGNMENT((" + string.Join(",", new[] { uL, uA, uV, uP }.Select(ref_)) + "))");
+            int proj = e("IFCPROJECT('" + Guid22() + "',$," + T(nomProjet) + ",$,$,$,$,(" + ref_(ctx) + ")," + ref_(unites) + ")");
+            int plSite = e("IFCLOCALPLACEMENT($," + ref_(ax0) + ")");
+            int site = e("IFCSITE('" + Guid22() + "',$,'Site',$,$," + ref_(plSite) + ",$,$,.ELEMENT.,$,$,$,$,$)");
+            int plBat = e("IFCLOCALPLACEMENT(" + ref_(plSite) + "," + ref_(ax0) + ")");
+            int bat = e("IFCBUILDING('" + Guid22() + "',$," + T(nomProjet) + ",$,$," + ref_(plBat) + ",$,$,.ELEMENT.,$,$,$)");
+            var rel = new List<string>();
+            rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(proj) + ",(" + ref_(site) + "))");
+            rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(site) + ",(" + ref_(bat) + "))");
+
+            // niveaux : élévation = Z du niveau si renseigné, sinon 0
+            var niveaux = p.Items.Where(i => i.Genre == "niveau").ToList();
+            var parNiveau = p.Objets.GroupBy(o => o.Params.ContainsKey("Niveau") ? o.Params["Niveau"] : "").ToList();
+            var storeys = new Dictionary<string, int>(); var contenu = new Dictionary<string, List<int>>();
+            Func<string, int> storey = nom =>
+            {
+                int s; if (storeys.TryGetValue(nom, out s)) return s;
+                double elev = 0; var it = niveaux.FirstOrDefault(x => x.Nom == nom);
+                if (it != null) { double.TryParse((it.Valeur("Altitude (m)", "0") ?? "0").Replace(',', '.'), NumberStyles.Float, Inv, out elev); }
+                int pt = e("IFCCARTESIANPOINT((0.,0.," + R(elev) + "))"), ax = e("IFCAXIS2PLACEMENT3D(" + ref_(pt) + ",$,$)");
+                int pl = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(ax) + ")");
+                s = e("IFCBUILDINGSTOREY('" + Guid22() + "',$," + T(nom.Length > 0 ? nom : "Sans niveau") + ",$,$," + ref_(pl) + ",$,$,.ELEMENT.," + R(elev) + ")");
+                storeys[nom] = s; contenu[nom] = new List<int>(); return s;
+            };
+
+            int compte = 0;
+            foreach (Objet o in p.Objets)
+            {
+                string niv = o.Params.ContainsKey("Niveau") ? o.Params["Niveau"] : "";
+                storey(niv);
+                double ox, oy, oz, lx, ly, lz, ang;
+                if (o.EstCdc)
+                {
+                    double ddx = o.X2 - o.X, ddy = o.Y2 - o.Y, ddz = o.Z2 - o.Z, len = Math.Sqrt(ddx * ddx + ddy * ddy);
+                    if (len < 1e-6) continue;
+                    ox = (o.X + o.X2) / 2; oy = (o.Y + o.Y2) / 2; oz = (o.Z + o.Z2) / 2 - o.Hauteur / 2; lx = len; ly = o.Largeur; lz = o.Hauteur; ang = Math.Atan2(ddy, ddx);
+                }
+                else { ox = o.X; oy = o.Y; oz = o.Z; lx = o.LX; ly = o.LY; lz = o.LZ; ang = o.Rot * Math.PI / 180; }
+                if (lx <= 0 || ly <= 0 || lz <= 0) continue;
+                int pr0 = e("IFCCARTESIANPOINT((0.,0.))"), pdir = e("IFCDIRECTION((1.,0.))");
+                int pax = e("IFCAXIS2PLACEMENT2D(" + ref_(pr0) + "," + ref_(pdir) + ")");
+                int prof = e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
+                int sol = e("IFCEXTRUDEDAREASOLID(" + ref_(prof) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(lz) + ")");
+                int rep = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(sol) + "))");
+                int pds = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(rep) + "))");
+                int ptp = e("IFCCARTESIANPOINT((" + R(ox) + "," + R(oy) + "," + R(oz) + "))"), dref = e("IFCDIRECTION((" + R(Math.Cos(ang)) + "," + R(Math.Sin(ang)) + ",0.))");
+                int axp = e("IFCAXIS2PLACEMENT3D(" + ref_(ptp) + "," + ref_(dz) + "," + ref_(dref) + ")");
+                int plo = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(axp) + ")");
+                string cl = Classe(o);
+                string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
+                int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + pred + ")");
+                contenu[niv].Add(el); compte++;
+                var props = new List<int>();
+                foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
+                    props.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
+                if (props.Count > 0)
+                {
+                    int ps = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", props.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(ps) + ")");
+                }
+            }
+            foreach (var kv in storeys)
+            {
+                rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(bat) + ",(" + ref_(kv.Value) + "))");
+                if (contenu[kv.Key].Count > 0) rel.Add("IFCRELCONTAINEDINSPATIALSTRUCTURE('" + Guid22() + "',$,$,$,(" + string.Join(",", contenu[kv.Key].Select(ref_)) + ")," + ref_(kv.Value) + ")");
+            }
+            foreach (string r in rel) e(r);
+
+            var tete = new StringBuilder();
+            tete.Append("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\n");
+            tete.Append("FILE_NAME(" + T(nomProjet + ".ifc") + ",'" + DateTime.Now.ToString("s", Inv) + "',('DirectBIM'),('DirectBIM'),'DirectBIM','DirectBIM','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n");
+            return tete.ToString() + sb + "ENDSEC;\nEND-ISO-10303-21;\n";
+        }
+    }
+
+    public partial class Fenetre
+    {
+        void ExporterIfc()
+        {
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "IFC (*.ifc)|*.ifc", FileName = _projet.Nom + ".ifc" };
+            if (d.ShowDialog() != true) return;
+            try { File.WriteAllText(d.FileName, Ifc.Exporter(_projet, _projet.Nom), new UTF8Encoding(false)); _etat.Text = "IFC exporté : " + d.FileName; }
+            catch (Exception ex) { _etat.Text = "Export IFC impossible : " + ex.Message; }
+        }
+    }
+}
