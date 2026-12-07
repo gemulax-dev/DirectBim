@@ -258,6 +258,7 @@ namespace DirectBim
                         if (pr != null) { string txt = File.ReadAllText(pr, Encoding.Latin1); note("PDF du tableau de révisions : titre " + txt.Contains("R\u00e9visions") + " (True), description 1 " + txt.Contains("Modification de l'implantation") + " (True), description 2 " + txt.Contains("Ajout des prises") + " (True)"); }
                         else note("PDF du tableau de révisions : ECHEC fichier absent");
                         note("export de toutes les planches : " + (_tExp.IsCompleted ? _tExp.Result : -1) + " fichier(s) (planches du projet : " + _projet.Items.Count(i => i.Genre == "planche") + "), tailles " + string.Join("/", fs.Select(f => new FileInfo(f).Length)));
+                        { var pp = new Item { Genre = "planche", Nom = "Planche portrait" }; pp.Params["Format"] = "A4"; pp.Params["Orientation"] = "Portrait"; pp.Params["Numéro"] = "Z99"; _projet.Items.Add(pp); double[] fp = FormatPlanche(pp); note("planche portrait A4 : " + fp[0] + " x " + fp[1] + " mm (attendu 210 x 297) " + (fp[0] == 210 && fp[1] == 297 ? "OK" : "ECHEC")); }
                         _tJeu = ExporterJeuPdf(Path.Combine(sortie, "jeu-planches.pdf")); phase = 59; depuis = DateTime.Now;
                     }
                     else if (phase == 59 && (_tJeu.IsCompleted || sec > 120))

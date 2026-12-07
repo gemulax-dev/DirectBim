@@ -22,8 +22,15 @@ namespace DirectBim
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         const string ClePlacements = "Vues placées (id|x|y|largeur|hauteur en mm)";
 
-        /// <summary>Dimensions de la feuille en mm (paysage).</summary>
+        /// <summary>Dimensions de la feuille en mm : largeur puis hauteur (paysage par défaut, portrait si le paramètre « Orientation » le demande).</summary>
         static double[] FormatPlanche(Item p)
+        {
+            double[] d = FormatPapier(p);
+            bool portrait = string.Equals((p.Valeur("Orientation", "Paysage") ?? "").Trim(), "Portrait", StringComparison.OrdinalIgnoreCase);
+            return portrait ? new[] { d[1], d[0] } : d;
+        }
+
+        static double[] FormatPapier(Item p)
         {
             string f = p.Valeur("Format (mm)", "");
             var m = System.Text.RegularExpressions.Regex.Match(f, @"^\s*([\d.,]+)\s*[x×]\s*([\d.,]+)\s*$");

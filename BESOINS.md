@@ -46,3 +46,6 @@ L'utilisateur dit que le CDC « n'est pas du tout comme sur Revit » : détails 
 ## Plan de plafond (2026-12-07)
 - Référence Autodesk (« About the View Range », plan de plafond) : la profondeur de vue s'établit vers le haut à partir du plan de coupe ; les éléments hors de la plage principale mais dans la profondeur utilisent le style de ligne <Beyond>. Fait : sens vers le haut, profondeur à partir du plan de coupe.
 - Suppositions (pas de référence) : valeurs de départ coupe 1,2 m et profondeur 2,5 m ; plafond dessiné en contour rectangulaire fin (emprise de la boîte, pas son contour réel) ; style <Beyond> non fait. Essai Revit à enregistrer : plan de plafond d'un niveau avec plafond, luminaires et mur (aspect des lignes, trame de plafond).
+
+## Orientation du papier (2026-12-07)
+Source Autodesk « Print Setup Dialog » : Orientation Portrait / Paysage ; Placement du papier et Zoom existent aussi. Reprise : paramètre « Orientation » de la planche (le format A0 à A4 reste donné en paysage puis tourné). Supposition : porté par la planche et non par l'export, comme dans Revit. À enregistrer : export PDF d'une planche portrait dans Revit (taille de page résultante).
