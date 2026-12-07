@@ -564,6 +564,7 @@ namespace DirectBim
         readonly TextBlock _etat = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(0x85, 0x85, 0x8D)), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         List<Placement> _pl; double[] _fmt;
         readonly Dictionary<string, byte[]> _images = new Dictionary<string, byte[]>();
+        public static string BilanVecteurs = "";
         readonly Dictionary<string, string> _vecteurs = new Dictionary<string, string>();
         static readonly Brush Rec = new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20));
         public static string DossierTest;
@@ -722,6 +723,7 @@ namespace DirectBim
                 Dessiner();
             }
             _f.RevenirVue(avant);
+            BilanVecteurs = _vecteurs.Count + " vue(s) vectorielle(s) sur " + _pl.Count;
             _etat.Text = _pl.Count + " vue(s) à jour";
             if (DossierTest != null) ExporterPdf(System.IO.Path.Combine(DossierTest, "planche-test.pdf"));
         }

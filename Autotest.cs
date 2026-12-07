@@ -224,12 +224,13 @@ namespace DirectBim
                         Item pvc = _projet.Items.First(x => x.Genre == "vue" && x.Nom == "Plan contrôle");
                         var pn = new Item { Genre = "planche", Nom = "Planche vecteur" };
                         pn.Params["Format"] = "A3";
-                        pn.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] = pvc.Id + "|210|148|380|250";
+                        Item cpl = _projet.Items.FirstOrDefault(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe" && x.Nom.StartsWith("Coupe ") && x.Params.Keys.Any(k => k.StartsWith("Plan de coupe")));
+                        pn.Params["Vues placées (id|x|y|largeur|hauteur en mm)"] = pvc.Id + "|210|110|380|200" + (cpl != null ? ";" + cpl.Id + "|210|255|380|60" : "");
                         _projet.Items.Add(pn);
                         FenetrePlanche.DossierTest = sortie; OuvrirPlanche(pn); note("planche vecteur ouverte");
                         phase = 45; depuis = DateTime.Now;
                     }
-                    else if (phase == 45 && (sec > 40 || (sec > 8 && File.Exists(Path.Combine(sortie, "planche-test.pdf")) && File.GetLastWriteTime(Path.Combine(sortie, "planche-test.pdf")) > depuis))) { marque("16-planche-vecteur"); note("PDF vecteur : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 46; depuis = DateTime.Now; }
+                    else if (phase == 45 && (sec > 40 || (sec > 8 && File.Exists(Path.Combine(sortie, "planche-test.pdf")) && File.GetLastWriteTime(Path.Combine(sortie, "planche-test.pdf")) > depuis))) { marque("16-planche-vecteur"); note("coupe vectorielle sur planche : " + FenetrePlanche.BilanVecteurs + " (2 attendues avec une coupe native)"); note("PDF vecteur : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 46; depuis = DateTime.Now; }
                     else if (phase == 46 && sec > 3)
                     {
                         foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();

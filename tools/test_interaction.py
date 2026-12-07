@@ -253,6 +253,17 @@ with sync_playwright() as p:
         send({"t": "annots", "den": 100, "l": [], "rep": [dict(id='c1', nom='Coupe 1', num='1', det='3', fol='A101', ax=70, ay=10, bx=76, by=10), dict(id='c2', nom='Coupe 2', num='2', ax=70, ay=20, bx=76, by=20)]}); pg.wait_for_timeout(500)
         v11 = json.loads(pg.evaluate("window.__vecteur()")); tt = [t['txt'] for t in v11['texts']]
         print('repère de coupe avec numéro de détail et planche : texte', [x for x in tt if x in ('1', '2', '3', 'A101')], '(3 et A101 pour la coupe sur planche, 2 pour l autre)', 'OK' if '3' in tt and 'A101' in tt and '2' in tt and '1' not in tt else 'ECHEC')
+    if not REEL:   # coupe vectorielle : mur coupé (poché), dalle coupée (hachures), mur derrière (trait fin) ; dans le PDF des planches
+        mc = dict(id='sc1', src='sc1', c=True, x=2, y=-3, z=-6.1, x2=2, y2=3, z2=-6.1, lx=0, ly=0, lz=0, w=0.2, h=2.8, col='#C9CED6', cat='Murs', cx=2, cy=0, cz=-6.1, ax=2, ay=0, az=-6.1)
+        sol = dict(id='sc2', src='sc2', c=False, x=0, y=0, z=-7.7, lx=10, ly=10, lz=0.2, x2=0, y2=0, z2=0, w=0, h=0, col='#B8C0CC', cat='Sols', cx=0, cy=0, cz=-7.6, ax=0, ay=0, az=-7.6)
+        mb = dict(id='sc3', src='sc3', c=True, x=-4, y=4, z=-6.1, x2=4, y2=4, z2=-6.1, lx=0, ly=0, lz=0, w=0.2, h=2.8, col='#C9CED6', cat='Murs', cx=0, cy=4, cz=-6.1, ax=0, ay=4, az=-6.1)
+        send({"t": "patch", "objets": [mc, sol, mb], "sel": []}); pg.wait_for_timeout(500)
+        send({"t": "plan", "z": 0, "cut": 0, "depth": 1, "style": "cachee", "nom": "Coupe test", "sec": dict(o=[0, 0, -7.5], r=[1, 0, 0], u=[0, 0, 1], d=[0, -1, 0], w=[-5, 5], h=[-0.5, 4], p=[-15, 0])}); pg.wait_for_timeout(800)
+        vs = json.loads(pg.evaluate("window.__vecteur()"))
+        ks = [q['k'] for q in vs['polys']]
+        mu = [q for q in vs['polys'] if q['k'] == 'mur']
+        ok = len(mu) == 1 and abs(min(p[0] for p in mu[0]['pts']) - 1.9) < 0.02 and abs(max(p[0] for p in mu[0]['pts']) - 2.1) < 0.02 and abs(max(p[1] for p in mu[0]['pts']) - 2.8) < 0.02
+        print('coupe vectorielle :', ks, 'traits', len(vs['lines']), 'rect', [round(x, 2) for x in vs['rect']], 'OK' if ok and ks.count('sol') == 1 and ks.count('bas') >= 1 and len(vs['lines']) > 30 else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

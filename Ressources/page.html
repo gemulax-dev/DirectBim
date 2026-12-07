@@ -1944,8 +1944,81 @@ window.__simFantome = () => {
   post({ t: 'sim', d: 'fantome : ' + gGhost.children.length + ' éléments, rotation ' + famRot });
 };
 window.__vecHide = b => { gDess.visible = !b; wake(500); };
+// coupe / élévation en vectoriel : objets coupés (plan d = 0 de la vue) en poché, objets derrière en trait fin ; coordonnées = (droite, haut) de la vue
+function primsSec() {
+  const s = secV, w = planM.sec.w, h = planM.sec.h, pr = planM.sec.p, den = annots.den || 100;
+  const P = { polys: [], lines: [], texts: [], den };
+  if (!lastScene) return P;
+  const prj = (x, y, z) => { const q = V3(x, y, z).sub(s.o); return [q.dot(s.r), q.dot(s.u), q.dot(s.d)]; };
+  const hull = pts => {   // enveloppe convexe (chaîne monotone)
+    const a = pts.map(p => [p[0], p[1]]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+    const bas = [], haut = [];
+    for (const p of a) { while (bas.length > 1 && cr(bas[bas.length - 2], bas[bas.length - 1], p) <= 1e-12) bas.pop(); bas.push(p); }
+    for (const p of a.slice().reverse()) { while (haut.length > 1 && cr(haut[haut.length - 2], haut[haut.length - 1], p) <= 1e-12) haut.pop(); haut.push(p); }
+    bas.pop(); haut.pop(); return bas.concat(haut);
+  };
+  const coupe = (poly, ax, v, sgn) => {   // Sutherland-Hodgman contre x >= v (sgn 1) ou x <= v (sgn -1), sur l'axe ax
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length], dp = (p[ax] - v) * sgn, dq = (q[ax] - v) * sgn;
+      if (dp >= 0) out.push(p);
+      if ((dp >= 0) !== (dq >= 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    }
+    return out;
+  };
+  const cadre = poly => { let r = poly; for (const [ax, v, sg] of [[0, w[0], 1], [0, w[1], -1], [1, h[0], 1], [1, h[1], -1]]) { if (r.length < 3) return []; r = coupe(r, ax, v, sg); } return r.length >= 3 ? r : []; };
+  const items = [];
+  for (const o of lastScene.objets) {
+    if (o.cat !== 'Murs' && o.cat !== 'Sols' && !(o.cat === 'Chemins de câbles' && o.c) && !(o.parts && o.parts.length) && o.cat !== 'Portes' && o.cat !== 'Fenêtres') continue;
+    if (geo && geo.inst.get(o.src)) continue;
+    let c3 = [];
+    const boite = (x0, x1, y0, y1, z0, z1) => { for (let i = 0; i < 8; i++) c3.push([i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]); };
+    if (o.c) {
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
+      const z0 = Math.min(o.z, o.z2) - o.h / 2, z1 = Math.max(o.z, o.z2) + o.h / 2;
+      for (const z of [z0, z1]) c3.push([o.x + nx, o.y + ny, z], [o.x2 + nx, o.y2 + ny, z], [o.x2 - nx, o.y2 - ny, z], [o.x - nx, o.y - ny, z]);
+    } else if (o.parts && o.parts.length && o.cat !== 'Murs' && o.cat !== 'Sols') {
+      for (const q of o.parts) { const sub = []; c3 = sub; boite(o.x + q.x - q.lx / 2, o.x + q.x + q.lx / 2, o.y + q.y - q.ly / 2, o.y + q.y + q.ly / 2, o.z + q.z, o.z + q.z + q.lz); items.push({ o, c3: sub, fam: true }); }
+      continue;
+    } else boite(o.x - o.lx / 2, o.x + o.lx / 2, o.y - o.ly / 2, o.y + o.ly / 2, o.z, o.z + o.lz);
+    items.push({ o, c3, fam: false });
+  }
+  const arr = [];
+  for (const it of items) {
+    const q = it.c3.map(p => prj(p[0], p[1], p[2]));
+    let d0 = 1e9, d1 = -1e9; for (const p of q) { d0 = Math.min(d0, p[2]); d1 = Math.max(d1, p[2]); }
+    if (d1 < pr[0] || d0 > pr[1]) continue;
+    const cut = d0 <= 0 && d1 >= 0 && d1 - d0 > 1e-9, o = it.o, estCdc = o.cat === 'Chemins de câbles';
+    let poly;
+    if (cut) {   // intersection du volume avec le plan d = 0 : points des arêtes qui le traversent
+      const sec = [], n = q.length;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = q[i], b = q[j];   // toute paire de sommets : l'enveloppe élimine les segments qui ne sont pas des arêtes
+        if ((a[2] <= 0) !== (b[2] <= 0) || a[2] === 0) { const t = a[2] === b[2] ? 0 : a[2] / (a[2] - b[2]); sec.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+      }
+      poly = sec.length >= 3 ? cadre(hull(sec)) : [];
+      if (poly.length < 3) continue;
+    } else { poly = cadre(hull(q)); if (poly.length < 3) continue; }
+    arr.push({ poly, d: d0, cut, o, estCdc, fam: it.fam });
+  }
+  arr.sort((a, b) => a.d - b.d);   // le plus éloigné d'abord
+  for (const a of arr) {
+    const k = a.cut ? (a.o.cat === 'Sols' ? 'sol' : a.o.cat === 'Murs' ? 'mur' : 'fam') : (a.fam || a.estCdc ? 'fam' : 'bas');
+    const pen = a.cut ? (k === 'sol' ? PLUME.solCoupe : k === 'mur' ? PLUME.murCoupe : 0.25) : PLUME.dessous;
+    P.polys.push({ k, pts: a.poly });
+    for (let i = 0; i < a.poly.length; i++) P.lines.push({ a: a.poly[i], b: a.poly[(i + 1) % a.poly.length], pen });
+    if (k === 'sol') hachurer(a.poly, 0.0025 * den, P.lines);
+  }
+  return P;
+}
 window.__vecteur = () => {
-  if (mode !== 'plan' || planM.sec) return '';
+  if (mode !== 'plan') return '';
+  if (planM.sec) {
+    const P = primsSec(), q = cam.position.clone().sub(secV.o), z = cam.zoom || 1, cx = q.dot(secV.r), cy = q.dot(secV.u);
+    P.rect = [cx + cam.left / z, cx + cam.right / z, cy + cam.bottom / z, cy + cam.top / z];
+    return JSON.stringify(P);
+  }
   const P = prims2d();
   const cx = cam.position.x, cy = cam.position.y, z = cam.zoom || 1;
   P.rect = [cx + cam.left / z, cx + cam.right / z, cy + cam.bottom / z, cy + cam.top / z];

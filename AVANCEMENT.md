@@ -11,16 +11,17 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Nomenclatures (regroupement, quantités, totaux Σ, colonne Pièce, modèles de départ, liste des planches, colonnes calculées et pourcentages) | 61 % |
 | Plans (dessin 2D : poché, hachures, plumes, plan de couleurs des pièces) | 51 % |
 | Planches et export PDF (couche vectorielle, nomenclatures sur planche, export de toutes les planches, tableau de révisions, numéros de détail, PDF d'un jeu de planches en un fichier) | 62 % |
-| Coupes et élévations (repère de coupe dans les plans avec renvoi détail / planche, 4 élévations automatiques) | 45 % |
+| Coupes et élévations (repère de coupe dans les plans avec renvoi détail / planche, 4 élévations automatiques, coupes en vectoriel sur les planches/PDF : poché, hachures, traits fins) | 52 % |
 | Modélisation (murs avec type et ligne de justification, dalles, CDC avec section et altitude, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, filtrer, Tab, sélection à la Revit) | 50 % |
 | Familles (paramétriques, rotation, symboles de plan, portes/fenêtres hébergées) | 33 % |
 | Annotations (cotes, textes, étiquettes liées, quadrillages, révisions et nuages de révision, cote d'altitude) | 33 % |
 | Pièces (détection par les murs, séparateurs de pièces, surface, étiquette, plan de couleurs par nom ou département) | 22 % |
 | Électricité (circuits, tableaux, charges, phases, calibres, CDC en parcours avec raccords automatiques, classifications de charge et facteurs de demande) | 26 % |
 | IFC (export IFC4 en volumes extrudés + propriétés, pièces IfcSpace, portes/fenêtres avec ouvertures ; pas d'import, pas de maillage ; chemins de câbles sur leur axe 3D avec raccords) | 24 % |
-| **Total** | **≈ 46,1 %** |
+| **Total** | **≈ 46,6 %** |
 
 ## Historique
+- 2026-12-07 (nuit, suite) : coupes et élévations en couche vectorielle dans les planches/PDF (`primsSec` dans page.html) : murs et dalles coupés en poché/hachures, objets derrière en trait fin, découpés au cadre de la vue. Vérifié : page (Chrome headless) et build ; Windows (CI) : voir ci-dessous. Limites : pas de lignes cachées (les traits d'objets masqués se voient), pas encore dessiné à l'écran (seulement dans le PDF), rotation des familles ignorée comme dans les plans.
 - 2026-12-07 (soir, suite) : plan de couleurs des pièces (par nom ou département, légende, PDF), révisions (nuage de révision, tableau sur la planche et dans le PDF, émission), liste des planches, murs avec type et ligne de justification, IFC des chemins de câbles sur leur axe avec raccords. Colonnes calculées des nomenclatures. Facteurs de demande électriques. Cote d'altitude, numéros de détail et renvoi dans le repère de coupe, PDF multipage (jeu de planches en un fichier, vérifié avec qpdf et pypdf). Total recalculé : 645 / 14 = 46,1 %.
 - 2026-12-07 (nuit) : CDC intelligents (parcours, héritage section/altitude, montée, té, coude, croix, transition, nomenclature des raccords, sélection d'un parcours) ; les CDC sont dessinés dans le plan et le PDF.
 - 2026-12-07 (après-midi) : export IFC : pièces → IfcSpace (contour extrudé sur 2,70 m, valeur de départ), portes/fenêtres → IfcDoor/IfcWindow, ouverture IfcOpeningElement dans le mur hôte (IfcRelVoidsElement + IfcRelFillsElement), d'après la structure du schéma IFC4 (non comparé à un export Revit, non ouvert dans un visualiseur IFC). Vérifié sur Windows (CI) : comptes et zéro référence cassée. Correction du total : la moyenne simple du tableau est ≈ 43 % (le « 48 % » précédent ne correspondait pas aux lignes).
