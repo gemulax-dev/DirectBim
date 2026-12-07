@@ -587,6 +587,25 @@ namespace DirectBim
             Remplir();
         }
 
+        List<Tuple<Objet, double[][]>> _pieces;
+        /// <summary>Nom et numéro de la pièce (même niveau) dont le contour contient le point de l'objet.</summary>
+        string PieceDe(Objet o)
+        {
+            if (_pieces == null)
+                _pieces = _projet.Objets.Where(p => p.Params.ContainsKey("Catégorie") && p.Params["Catégorie"] == "Pièces" && p.Params.ContainsKey("Contour"))
+                    .Select(p => Tuple.Create(p, p.Params["Contour"].Split(';').Select(s => s.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).ToArray())).ToList();
+            double x = o.EstCdc ? (o.X + o.X2) / 2 : o.X, y = o.EstCdc ? (o.Y + o.Y2) / 2 : o.Y; string nv; o.Params.TryGetValue("Niveau", out nv);
+            foreach (var t in _pieces)
+            {
+                string pn; if (nv != null && t.Item1.Params.TryGetValue("Niveau", out pn) && pn != nv) continue;
+                var c = t.Item2; bool dedans = false;
+                for (int i = 0, j = c.Length - 1; i < c.Length; j = i++)
+                    if ((c[i][1] > y) != (c[j][1] > y) && x < (c[j][0] - c[i][0]) * (y - c[i][1]) / (c[j][1] - c[i][1]) + c[i][0]) dedans = !dedans;
+                if (dedans) return t.Item1.Nom + (t.Item1.Params.ContainsKey("Numéro") ? " " + t.Item1.Params["Numéro"] : "");
+            }
+            return "";
+        }
+
         string Val(Objet o, string col)
         {
             string c = col.Trim();
@@ -602,6 +621,7 @@ namespace DirectBim
                 case "Z": return f(o.Z);
                 case "Bloc": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Bloc); return b == null ? "" : b.Nom; }
                 case "Ensemble": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Ensemble); return b == null ? "" : b.Nom; }
+                case "Pièce": return PieceDe(o);   // comme le paramètre « Pièce » d'une instance de famille dans Revit : la pièce qui contient l'objet
                 case "Longueur (m)": return o.EstCdc ? f(new Vector3D(o.X2 - o.X, o.Y2 - o.Y, o.Z2 - o.Z).Length) : "";
             }
             string v2;
@@ -637,6 +657,7 @@ namespace DirectBim
 
         void Remplir()
         {
+            _pieces = null;
             _maj = true;
             _colonnes = _liste.Valeur("Colonnes", "Nom,Dossier,X,Y,Z").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             string source = _liste.Valeur("Source", "Équipements");

@@ -8,7 +8,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Import d'une maquette Revit | 60 % |
 | Équipe en direct (Liveswarm), en local seulement | 50 % |
 | Interface et vocabulaire personnalisables (nouveau projet logique) | 52 % |
-| Nomenclatures (regroupement, quantités) | 48 % |
+| Nomenclatures (regroupement, quantités, totaux Σ, colonne Pièce, modèles de départ) | 56 % |
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle, nomenclatures sur planche) | 52 % |
 | Coupes et élévations (repère de coupe dans les plans) | 39 % |
@@ -18,9 +18,10 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Pièces (détection par les murs, surface, étiquette) | 15 % |
 | Électricité (circuits, tableaux, charges, phases, calibres) | 16 % |
 | IFC (export IFC4 en volumes extrudés + propriétés ; pas d'import, pas de maillage) | 15 % |
-| **Total** | **≈ 46 %** |
+| **Total** | **≈ 47 %** |
 
 ## Historique
+- 2026-12-07 : colonne calculée « Pièce » (la pièce qui contient l'objet) dans les nomenclatures ; nomenclatures de départ (pièces, appareils par pièce, chemins de câbles).
 - 2026-12-07 : Plafond (2,70 m au-dessus du niveau, valeur de départ) et Toit plat (2,80 m) tracés comme la dalle.
 - 2026-12-07 : portes et fenêtres (familles « Porte simple », « Fenêtre simple », « Poteau 30 x 30 ») posées sur un mur (centrées sur l'axe, épaisseur du mur, tournées), mur interrompu dans le plan avec symbole (vantail + arc, cadre/vitrage), non découpé en 3D ; pièces insensibles aux ouvertures ; bilan par phase du tableau.
 - 2026-12-07 : Pièce (RM) : zone fermée par les murs du plan, contour + nom/numéro/surface dans le plan, objet de catégorie « Pièces » listable dans les nomenclatures (surface ≈ 1 %, grille de 2,5 cm). Pas encore : portes/ouvertures comme limites, séparateurs de pièces, plans de couleurs.

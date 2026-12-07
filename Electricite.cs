@@ -146,6 +146,17 @@ namespace DirectBim
             FinAjoutItem(ListeTableau(t));
         }
 
+        /// <summary>Nomenclatures de départ : liste des pièces (surfaces totalisées) et appareils par pièce.</summary>
+        void NomenclatureDepart()
+        {
+            string choix = Choisir("Nomenclature", new[] { "Pièces (surfaces)", "Appareils par pièce", "Chemins de câbles (longueurs)" }); if (string.IsNullOrEmpty(choix)) return;
+            var l = new Item { Genre = "liste" }; l.Params["Source"] = "Tous";
+            if (choix.StartsWith("Pièces")) { l.Nom = "Pièces"; l.Params["Filtres"] = "Catégorie|Equal|Pièces"; l.Params["Colonnes"] = "Numéro,Nom,Niveau,Σ Surface (m²),Périmètre (m)"; l.Params["Regrouper par"] = "Numéro"; }
+            else if (choix.StartsWith("Appareils")) { l.Nom = "Appareils par pièce"; l.Params["Filtres"] = "Circuit|HasValue|"; l.Params["Colonnes"] = "Pièce,Famille,Circuit,Σ Charge apparente (VA)"; l.Params["Regrouper par"] = "Pièce"; }
+            else { l.Nom = "Chemins de câbles"; l.Params["Filtres"] = "Catégorie|Equal|Chemins de câbles"; l.Params["Colonnes"] = "Famille,Niveau,Σ Longueur (m)"; l.Params["Regrouper par"] = "Famille"; }
+            FinAjoutItem(l);
+        }
+
         /// <summary>Bilan par phase d'un tableau (équivalent des totaux de phase du tableau de répartition de Revit) : une ligne par phase, charges totalisées.</summary>
         void NouveauBilanTableau()
         {

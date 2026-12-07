@@ -68,7 +68,7 @@ namespace DirectBim
             {
                 groupe("Visibilité", new UIElement[] { gros("🔍", "Lentilles", OuvrirLentilles) }),
                 groupe("Annoter", new UIElement[] { gros("↔", "Cote", () => ChoisirOutil("cote")), gros("🏷", "Étiquette", () => ChoisirOutil("etiquette")), gros("🏷", "Étiqueter tout", EtiqueterTout), gros("T", "Texte", () => ChoisirOutil("texte")) }),
-                groupe("Créer", new UIElement[] { gros("🎥", "Vue 3D", () => AjouterItem("vue")), gros("📐", "Plan de niveau", AjouterPlan), gros("⧉", "Dupliquer la vue", DupliquerVue), gros("📄", "Planche", () => AjouterItem("planche")), gros("📋", "Liste", () => AjouterItem("liste")), gros("🏷", "Légende", () => AjouterItem("legende")) })
+                groupe("Créer", new UIElement[] { gros("🎥", "Vue 3D", () => AjouterItem("vue")), gros("📐", "Plan de niveau", AjouterPlan), gros("⧉", "Dupliquer la vue", DupliquerVue), gros("📄", "Planche", () => AjouterItem("planche")), gros("📋", "Liste", () => AjouterItem("liste")), gros("📑", "Nomenclature…", NomenclatureDepart), gros("🏷", "Légende", () => AjouterItem("legende")) })
             });
             var gerer = onglet("Gérer", new[]
             {
