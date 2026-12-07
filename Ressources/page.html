@@ -882,7 +882,7 @@ function snapDessiner() {
   info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
   wake(300);
 }
-function traceActif() { if (outil === 'coin' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'reseau' || outil === 'coin' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -904,6 +904,11 @@ function traceClic(e) {
   if (outil === 'aligner') { alignerClic(e); return; }
   if (outil === 'decaler') { decalerClic(e, p); return; }
   if (outil === 'coin') { coinClic(e, p); return; }
+  if (outil === 'reseau') {   // AR : 1er clic = origine, 2e clic = position du 2e membre (le pas), comme l'option « 2e » de Revit
+    if (!outilA) { outilA = p; info('Réseau : clique la position du 2e membre.'); return; }
+    if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.01) return;
+    post({ t: 'reseau', dx: p.x - outilA.x, dy: p.y - outilA.y }); traceFin(true); return;
+  }
   if (outil === 'fractionner') { const h = pickLigne(e), o = h && objetScene(h.id); if (!o || !o.c) { info('Fractionner : clique un mur ou un chemin de câbles.'); return; } post({ t: 'fractionner', id: o.id, x: p.x, y: p.y }); info('Fractionné. Clique un autre point ou Échap.'); return; }
   if (outil === 'deplacer') {
     if (!mv.A) { mv.A = p; masquerSel(); info('Déplacer : clique le point d\'arrivée (Maj : contraint à un axe, Échap : annuler).'); return; }
@@ -1043,11 +1048,11 @@ function decalerClic(e, p) {
 function lancerOutil(k, dessin) {
   if (k === 'ligne' || k === 'rect' || k === 'cercle' || k === 'mesure') { const nm = { ligne: 'Ligne', rect: 'Rectangle', cercle: 'Cercle', mesure: 'Mesurer' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
-  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin: 'Couper/Prolonger', fractionner: 'Fractionner' };
+  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin: 'Couper/Prolonger', fractionner: 'Fractionner', reseau: 'Réseau' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
-  if (k === 'miroir' && !selIds.length) { info('Sélectionne d\'abord des objets, puis Miroir.'); return; }
+  if ((k === 'miroir' || k === 'reseau') && !selIds.length) { info('Sélectionne d\'abord des objets, puis Miroir.'); return; }
   outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
-  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.' }[k]);
+  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.', reseau: 'Réseau : clique l\'origine.' }[k]);
 }
 let ghostParts = null;
 function ghostClear() { clearGroup(gGhost); }
@@ -1262,6 +1267,7 @@ function navSeq(seq) {
     case 'tr': lancerOutil('coin'); return true;
     case 'so': snapsOff = !snapsOff; clearGroup(gSnap); info(snapsOff ? 'Points d\'accroche désactivés (SO pour réactiver).' : 'Points d\'accroche activés.'); return true;
     case 'sl': lancerOutil('fractionner'); return true;
+    case 'ar': lancerOutil('reseau'); return true;
     case 'pn': post({ t: 'epingler' }); return true;
     case 'zr': zrDebut(); return true;
     case 'ze': case 'zf': case 'za': memoCam(); fit(); return true;

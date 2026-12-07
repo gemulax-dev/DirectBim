@@ -12,7 +12,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Plans (dessin 2D : poché, hachures, plumes) | 50 % |
 | Planches et export PDF (couche vectorielle) | 48 % |
 | Coupes et élévations | 35 % |
-| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), accroches, épingler (PN), mesure, similaires, Tab, sélection à la Revit) | 47 % |
+| Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes, rectangles, cercles, coin (TR), fractionner (SL), réseau (AR), accroches, épingler (PN), mesure, similaires, Tab, sélection à la Revit) | 47 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
 | Électricité (circuits, tableaux, charges, phases, calibres) | 16 % |
@@ -20,6 +20,7 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | **Total** | **≈ 41 %** |
 
 ## Historique
+- 2026-12-07 : Réseau linéaire (AR, option « 2e » de l'aide Autodesk « Array »), circuits : ajouter/retirer/sélectionner ; les copies ne gardent plus le circuit.
 - 2026-12-07 : points d'accroche à la Revit (extrémité, milieu, intersection, centre, plus proche ; SO pour désactiver) ; TR/SL/OF/MM visent l'axe des murs et chemins même sous un nuage de points (bug trouvé sur la vraie maquette : TR ne marchait pas sur les chemins de câbles).
 - 2026-12-07 : Fractionner (SL, d'après l'aide Autodesk « Split Element »).
 - 2026-12-07 : Couper/Prolonger en angle (TR, d'après l'aide Autodesk « Trim/Extend to Corner »), Épingler (PN : bloque déplacer, tourner, supprimer).

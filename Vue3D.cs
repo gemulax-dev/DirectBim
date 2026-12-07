@@ -102,6 +102,12 @@ namespace DirectBim
                         case "coin":
                             CoinObjets(r.GetProperty("a").GetString(), r.GetProperty("pax").GetDouble(), r.GetProperty("pay").GetDouble(), r.GetProperty("b").GetString(), r.GetProperty("pbx").GetDouble(), r.GetProperty("pby").GetDouble());
                             break;
+                        case "reseau":
+                        {
+                            string rep = Demander("Nombre de membres (original compris)");
+                            int nb; if (int.TryParse((rep ?? "").Trim(), out nb)) ReseauSelection(r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), nb);
+                            break;
+                        }
                         case "fractionner":
                             FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;

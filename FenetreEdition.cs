@@ -328,7 +328,7 @@ namespace DirectBim
                 Objet c = Cloner(src);
                 c.Id = NouvelId();
                 if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
-                Translater(c, _decalageColler, _decalageColler, 0);
+                Translater(c, _decalageColler, _decalageColler, 0); SansCircuit(c);
                 _projet.Objets.Add(c);
                 pas.Add(new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) });
                 Diffuser(c);
@@ -341,6 +341,32 @@ namespace DirectBim
         }
 
         void Dupliquer() { Copier(); Coller(); }
+
+        /// <summary>Une copie n'appartient à aucun circuit (comme dans Revit, où l'appareil copié doit être relié de nouveau).</summary>
+        static void SansCircuit(Objet c) { foreach (string k in new[] { "Circuit", "Tableau", "Numéro de circuit", "Phase", "Calibre (A)", "Contrôle" }) c.Params.Remove(k); c.Params.Remove("Épinglé"); }
+
+        /// <summary>Réseau linéaire (AR) : n membres au total (l'original compris), espacés du vecteur (dx, dy) — option « 2e » de l'aide Autodesk « Array ». Les copies sont des objets indépendants (pas de groupe associatif).</summary>
+        void ReseauSelection(double dx, double dy, int n)
+        {
+            var sources = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (sources.Count == 0 || n < 2 || n > 500 || Math.Abs(dx) + Math.Abs(dy) < 1e-6) { _etat.Text = "Réseau : sélectionne des objets, 2 à 500 membres, et un pas non nul."; return; }
+            var pas = new List<Pas>(); var nouveaux = new List<string>();
+            foreach (Objet src in sources) AssurerAncre(src);
+            for (int k = 1; k < n; k++)
+                foreach (Objet src in sources)
+                {
+                    Objet c = Cloner(src); c.Id = NouvelId();
+                    if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+                    SansCircuit(c); Translater(c, dx * k, dy * k, 0);
+                    _projet.Objets.Add(c);
+                    pas.Add(new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) });
+                    Diffuser(c); nouveaux.Add(c.Id);
+                }
+            _selIds.Clear(); _selIds.AddRange(nouveaux);
+            Historiser("Réseau", pas);
+            FinModification(true, true);
+            _etat.Text = "Réseau : " + nouveaux.Count + " copie(s).";
+        }
 
         /// <summary>Miroir (MM) : copie symétrique de la sélection par rapport à l'axe A → B, comme Revit avec « Copier » coché.</summary>
         void MiroirSelection(double ax, double ay, double bx, double by)
@@ -360,6 +386,7 @@ namespace DirectBim
                 AssurerAncre(src);
                 Objet c = Cloner(src); c.Id = NouvelId();
                 if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+                SansCircuit(c);
                 var p = sym(c.X, c.Y); c.X = p[0]; c.Y = p[1];
                 if (c.EstCdc) { var q = sym(c.X2, c.Y2); c.X2 = q[0]; c.Y2 = q[1]; }
                 else if (Math.Abs(Math.Sin(2 * theta * Math.PI / 180)) > 0.7) { double t = c.LX; c.LX = c.LY; c.LY = t; }

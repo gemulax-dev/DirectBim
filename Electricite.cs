@@ -102,6 +102,40 @@ namespace DirectBim
             }
         }
 
+        /// <summary>Ajouter au circuit : relie les appareils sélectionnés à un circuit existant (Revit : « Edit Circuit > Add to Circuit »).</summary>
+        void AjouterAuCircuit()
+        {
+            var objs = _selIds.Select(Trouver).Where(o => o != null && !o.EstCdc && !EstTableau(o)).ToList();
+            var noms = _projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Nom).OrderBy(x => x, new Naturel()).ToArray();
+            if (objs.Count == 0 || noms.Length == 0) { _etat.Text = "Ajouter au circuit : sélectionne des appareils ; il faut au moins un circuit."; return; }
+            string nom = Choisir("Circuit", noms); if (string.IsNullOrEmpty(nom)) return;
+            Item c = _projet.Items.First(i => i.Genre == "circuit" && i.Nom == nom);
+            Modifier("Ajouter au circuit " + nom, objs, o =>
+            {
+                o.Params["Circuit"] = nom; o.Params["Tableau"] = c.Valeur("Tableau"); o.Params["Numéro de circuit"] = c.Valeur("Numéro de circuit");
+                o.Params["Type de système"] = c.Valeur("Type de système"); o.Params["Tension (V)"] = c.Valeur("Tension (V)"); o.Params["Nombre de pôles"] = c.Valeur("Nombre de pôles");
+            }, true);
+        }
+
+        /// <summary>Retirer du circuit : détache les appareils sélectionnés ; un circuit sans appareil disparaît.</summary>
+        void RetirerDuCircuit()
+        {
+            var objs = _selIds.Select(Trouver).Where(o => o != null && o.Params.ContainsKey("Circuit")).ToList();
+            if (objs.Count == 0) { _etat.Text = "Retirer du circuit : sélectionne des appareils reliés à un circuit."; return; }
+            Modifier("Retirer du circuit", objs, SansCircuit, true);
+        }
+
+        /// <summary>Sélectionner le circuit : tous les appareils du ou des circuits de la sélection.</summary>
+        void SelectionnerCircuit()
+        {
+            var noms = new HashSet<string>(_selIds.Select(Trouver).Where(o => o != null && o.Params.ContainsKey("Circuit")).Select(o => o.Params["Circuit"]));
+            if (noms.Count == 0) { _etat.Text = "Sélectionne un appareil relié à un circuit."; return; }
+            var ids = _projet.Objets.Where(o => o.Params.ContainsKey("Circuit") && noms.Contains(o.Params["Circuit"])).Select(o => o.Id).ToList();
+            _selIds.Clear(); _selIds.AddRange(ids);
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "sel", ids }));
+            _etat.Text = ids.Count + " appareil(s) dans " + string.Join(", ", noms) + ".";
+        }
+
         /// <summary>Bouton « Tableau » : nomenclature des circuits d'un tableau (une ligne par circuit, charges totalisées), comme le tableau de répartition de Revit.</summary>
         void NouveauTableauCircuits()
         {
