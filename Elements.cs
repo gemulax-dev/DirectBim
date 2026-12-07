@@ -137,8 +137,23 @@ namespace DirectBim
                     return new List<Def>
                     {
                         new Def("Famille", "Catégorie", "Équipements électriques"),
+                        new Def("Électricité", "Charge apparente (VA)", ""),
                         new Def("Famille", "Paramètres", "L=0.6;H=0.8;P=0.25", null, false, true),
                         new Def("Famille", "Parties", "0|0|0|L|P|H|#B8C0CC", null, false, true)
+                    };
+                case "circuit":
+                    return new List<Def>
+                    {
+                        new Def("Circuit", "Tableau", "", null, true),
+                        new Def("Circuit", "Numéro de circuit", "", null, true),
+                        new Def("Circuit", "Nom de la charge", ""),
+                        new Def("Circuit", "Type de système", "Force", new[] { "Force", "Éclairage", "Autre" }),
+                        new Def("Électricité", "Tension (V)", "230"),
+                        new Def("Électricité", "Nombre de pôles", "1", new[] { "1", "2", "3" }),
+                        new Def("Charges", "Charge apparente (VA)", "", null, true),
+                        new Def("Charges", "Courant apparent (A)", "", null, true),
+                        new Def("Charges", "Nombre d'éléments", "", null, true),
+                        new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "annotation":
                     return new List<Def>

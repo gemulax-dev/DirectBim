@@ -172,6 +172,7 @@ namespace DirectBim
             foreach (var kv in ParamsFamille(f, null)) o.Params[kv.Key] = kv.Value.ToString("0.###", Inv);
             string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : (_selItem != null && _selItem.Genre == "niveau" ? _selItem.Nom : "");
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
+            if (f.Valeur("Catégorie") != "Équipements électriques") { o.Params["Charge apparente (VA)"] = ChargeParDefaut(f); o.Params["Tension (V)"] = "230"; }
             AppliquerFamille(o);
             AjouterObjet(o);
         }

@@ -15,10 +15,12 @@ Estimation honnête par domaine (100 % = ce que fait Revit dans ce domaine). À 
 | Modélisation (murs, dalles, CDC, pose avec fantôme, déplacement, miroir, aligner, décalage, lignes et rectangles, Tab, sélection à la Revit) | 42 % |
 | Familles (paramétriques, rotation, symboles de plan) | 28 % |
 | Annotations (cotes, étiquettes, textes) | 15 % |
+| Électricité (circuits, tableaux, charges) | 12 % |
 | IFC | 0 % |
-| **Total** | **≈ 42 %** |
+| **Total** | **≈ 40 %** |
 
 ## Historique
+- 2026-12-07 : électricité : circuits (appareils → tableau, numéro, charge et courant apparents) et nomenclature de tableau avec totaux (colonnes « Σ »). Ajouter ce domaine à la liste fait baisser la moyenne (≈ 42 → 40 %) sans régression.
 - 2026-12-06 (soir) : création/suppression/annulation sans attente, lignes et rectangles, MM sur un mur, DM, aligner comme Revit, nouveau projet logique.
 - 2026-12-06 (suite) : miroir (MM), aligner (AL), décalage (OF), Tab pour changer l'objet pointé.
 - 2026-12-06 : vitesse (correctif léger, journal en arrière-plan), sélection par cadre, rotation des objets importés, navigation Revit (ZR, ZE, ZO, ZS, ZP, HH, HI, HR, molette enfoncée).

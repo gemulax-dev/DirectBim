@@ -129,6 +129,7 @@ namespace DirectBim
         {
             _selIds.RemoveAll(id => Trouver(id) == null);
             _sale = true;
+            RecalculerCircuits();
             if (!legere) { _sceneSale = true; RemplirArbre(); }
             else
             {

@@ -294,6 +294,16 @@ namespace DirectBim
                             Objet lg2 = _projet.Objets.First(o => o.Id == lg.Id); double ax0 = lg2.X2, ay0 = lg2.Y2;
                             AlignerObjet(lg2.Id, 90, lg2.X, lg2.Y, 0, 1);
                             note("aligner : ligne tournée de 90° autour de son origine puis décalée : fin " + Math.Round(ax0, 2) + "," + Math.Round(ay0, 2) + " -> " + Math.Round(lg2.X2, 2) + "," + Math.Round(lg2.Y2, 2) + " ; Rot " + lg2.Rot);
+                            var fams = _projet.Objets.Where(o => FamilleDe(o) != null).Take(3).ToList();
+                            if (fams.Count >= 2)
+                            {
+                                foreach (var fo in fams) { fo.Params["Charge apparente (VA)"] = "100"; fo.Params["Catégorie"] = "Appareillage"; }
+                                var cir = CreerCircuit(fams.Take(2).ToList(), "TGBT");
+                                var cir2 = CreerCircuit(fams.Skip(2).Count() > 0 ? fams.Skip(2).ToList() : fams.Take(1).ToList(), "TGBT");
+                                note("circuits : " + cir.Nom + " = " + cir.Valeur("Charge apparente (VA)") + " VA, " + cir.Valeur("Courant apparent (A)") + " A, type " + cir.Valeur("Type de système") + " ; " + cir2.Nom + " ; circuits dans le projet : " + _projet.Items.Count(i => i.Genre == "circuit"));
+                                var lt = ListeTableau("TGBT"); _projet.Items.Add(lt); var fl3 = new FenetreListe(_projet, lt) { Owner = this }; fl3.Show();
+                                note("tableau : " + fl3.Resume); fl3.Close();
+                            }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
                         }

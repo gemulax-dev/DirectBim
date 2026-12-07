@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace DirectBim
+{
+    /// <summary>Électricité : circuits (appareils reliés à un tableau) et nomenclature de tableau. Modèle d'après l'aide Revit « Créer des circuits de puissance et d'éclairage » :
+    /// on sélectionne des appareils, on crée le circuit, on choisit le tableau ; le circuit reçoit un numéro, un type de système, une charge apparente (somme des appareils)
+    /// et un courant apparent (charge / tension, divisée par √3 en triphasé).</summary>
+    public partial class Fenetre
+    {
+        static readonly CultureInfo Inv2 = CultureInfo.InvariantCulture;
+
+        static double Num(string s)
+        {
+            double v; return double.TryParse((s ?? "").Replace(',', '.'), NumberStyles.Float, Inv2, out v) ? v : 0;
+        }
+
+        static bool EstTableau(Objet o) { return !o.EstCdc && o.Params.ContainsKey("Catégorie") && string.Equals(o.Params["Catégorie"], "Équipements électriques", StringComparison.CurrentCultureIgnoreCase); }
+
+        /// <summary>Charge apparente par défaut d'un appareil posé (VA) : celle de la famille si elle en définit une, sinon une valeur de départ par catégorie.</summary>
+        static string ChargeParDefaut(Item famille)
+        {
+            string v = famille.Valeur("Charge apparente (VA)", "");
+            if (v.Length > 0) return v;
+            switch (famille.Valeur("Catégorie", ""))
+            {
+                case "Appareils d'éclairage": return "40";
+                case "Appareillage": return "180";
+            }
+            return "0";
+        }
+
+        /// <summary>Bouton « Circuit » : crée un circuit avec les appareils sélectionnés et le relie au tableau choisi.</summary>
+        void CreerCircuit()
+        {
+            var appareils = _selIds.Select(Trouver).Where(o => o != null && !o.EstCdc && !EstTableau(o)).ToList();
+            if (appareils.Count == 0) { _etat.Text = "Circuit : sélectionne d'abord des appareils (prises, luminaires…), puis clique Circuit."; return; }
+            var tableaux = _projet.Objets.Where(EstTableau).Select(o => o.Nom).Distinct().OrderBy(x => x).ToList();
+            string tableau = tableaux.Count > 0 ? Choisir("Tableau de ce circuit", tableaux.ToArray()) : Demander("Nom du tableau");
+            if (string.IsNullOrWhiteSpace(tableau)) return;
+            CreerCircuit(appareils, tableau.Trim());
+        }
+
+        /// <summary>Crée le circuit : numéro libre le plus bas du tableau, type de système selon les appareils, appareils marqués.</summary>
+        Item CreerCircuit(List<Objet> appareils, string tableau)
+        {
+            var pris = new HashSet<int>(_projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == tableau).Select(i => (int)Num(i.Valeur("Numéro de circuit"))));
+            int n = 1; while (pris.Contains(n)) n++;
+            string nom = tableau + "-" + n;
+            bool eclairage = appareils.All(o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Appareils d'éclairage");
+            string type = eclairage ? "Éclairage" : "Force";
+            string tension = "230", poles = "1";
+            Modifier("Circuit " + nom, appareils, o =>
+            {
+                o.Params["Circuit"] = nom; o.Params["Tableau"] = tableau; o.Params["Numéro de circuit"] = n.ToString();
+                o.Params["Type de système"] = type; o.Params["Tension (V)"] = tension; o.Params["Nombre de pôles"] = poles;
+            }, true);
+            var c = new Item { Genre = "circuit", Nom = nom };
+            c.Params["Tableau"] = tableau; c.Params["Numéro de circuit"] = n.ToString(); c.Params["Nom de la charge"] = type + " " + n;
+            c.Params["Type de système"] = type; c.Params["Tension (V)"] = tension; c.Params["Nombre de pôles"] = poles; c.Params["Modifié par"] = _moi.Pseudo;
+            _projet.Items.Add(c);
+            RecalculerCircuits();
+            DiffuserItem(c);
+            ArbreDiffere();
+            _etat.Text = "Circuit " + nom + " créé : " + appareils.Count + " appareil(s), " + c.Valeur("Charge apparente (VA)") + " VA.";
+            return c;
+        }
+
+        /// <summary>Charge apparente (somme des appareils) et courant apparent de chaque circuit ; un circuit sans appareil disparaît.</summary>
+        void RecalculerCircuits()
+        {
+            var circuits = _projet.Items.Where(i => i.Genre == "circuit").ToList();
+            if (circuits.Count == 0) return;
+            var parCircuit = _projet.Objets.Where(o => o.Params.ContainsKey("Circuit")).GroupBy(o => o.Params["Circuit"]).ToDictionary(g => g.Key, g => g.ToList());
+            foreach (Item c in circuits)
+            {
+                List<Objet> os;
+                if (!parCircuit.TryGetValue(c.Nom, out os) || os.Count == 0) { _projet.Items.Remove(c); Emettre(new Evenement { Action = "supprimer", Id = c.Id }); continue; }
+                double va = os.Sum(o => Num(o.Params.ContainsKey("Charge apparente (VA)") ? o.Params["Charge apparente (VA)"] : "0"));
+                double u = Math.Max(1, Num(c.Valeur("Tension (V)", "230"))), a = va / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
+                string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2), ne = os.Count.ToString();
+                if (c.Valeur("Charge apparente (VA)") != sva || c.Valeur("Courant apparent (A)") != sa || c.Valeur("Nombre d'éléments") != ne)
+                {
+                    c.Params["Charge apparente (VA)"] = sva; c.Params["Courant apparent (A)"] = sa; c.Params["Nombre d'éléments"] = ne;
+                    DiffuserItem(c);
+                }
+            }
+        }
+
+        /// <summary>Bouton « Tableau » : nomenclature des circuits d'un tableau (une ligne par circuit, charges totalisées), comme le tableau de répartition de Revit.</summary>
+        void NouveauTableauCircuits()
+        {
+            var tableaux = _projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Valeur("Tableau")).Distinct().OrderBy(x => x).ToList();
+            if (tableaux.Count == 0) { _etat.Text = "Aucun circuit : crée d'abord un circuit avec le bouton Circuit."; return; }
+            string t = tableaux.Count == 1 ? tableaux[0] : Choisir("Tableau", tableaux.ToArray());
+            if (t.Length == 0) return;
+            FinAjoutItem(ListeTableau(t));
+        }
+
+        Item ListeTableau(string tableau)
+        {
+            var l = new Item { Genre = "liste", Nom = "Tableau " + tableau };
+            l.Params["Source"] = "Tous"; l.Params["Filtres"] = "Tableau|Equal|" + tableau;
+            l.Params["Colonnes"] = "Circuit,Type de système,Tension (V),Nombre de pôles,Σ Charge apparente (VA)";
+            l.Params["Regrouper par"] = "Circuit";
+            return l;
+        }
+    }
+}

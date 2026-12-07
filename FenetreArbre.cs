@@ -473,12 +473,39 @@ namespace DirectBim
     }
 
     /// <summary>Tableau d'une Liste : les objets du projet selon la source, les colonnes, le filtre et le tri de la liste. Export CSV.</summary>
+    /// <summary>Tri naturel : « TGBT-2 » avant « TGBT-10 ».</summary>
+    public class Naturel : IComparer<string>
+    {
+        public int Compare(string a, string b)
+        {
+            a = a ?? ""; b = b ?? ""; int i = 0, j = 0;
+            while (i < a.Length && j < b.Length)
+            {
+                if (char.IsDigit(a[i]) && char.IsDigit(b[j]))
+                {
+                    int i0 = i, j0 = j;
+                    while (i < a.Length && char.IsDigit(a[i])) i++;
+                    while (j < b.Length && char.IsDigit(b[j])) j++;
+                    string x = a.Substring(i0, i - i0).TrimStart('0'), y = b.Substring(j0, j - j0).TrimStart('0');
+                    if (x.Length != y.Length) return x.Length - y.Length;
+                    int c = string.CompareOrdinal(x, y); if (c != 0) return c;
+                }
+                else
+                {
+                    int c = char.ToLowerInvariant(a[i]).CompareTo(char.ToLowerInvariant(b[j])); if (c != 0) return c;
+                    i++; j++;
+                }
+            }
+            return (a.Length - i) - (b.Length - j);
+        }
+    }
+
     public class FenetreListe : Window
     {
         /// <summary>Une ligne du tableau : l'objet et ses valeurs affichées (modifiables).</summary>
         public class LigneListe
         {
-            public Objet O; public string[] V;
+            public Objet O; public string[] V; public bool Total;
             public string this[int i] { get { return V[i]; } set { V[i] = value; } }
         }
 
@@ -515,7 +542,7 @@ namespace DirectBim
                 if (_maj) return;
                 var l = _vue.SelectedItem as LigneListe;
                 var f = Owner as Fenetre;
-                if (l != null && f != null) f.SelectionnerEtCadrer(l.O);
+                if (l != null && !l.Total && f != null) f.SelectionnerEtCadrer(l.O);
             };
             _vue.CellEditEnding += (s, e) =>
             {
@@ -621,12 +648,17 @@ namespace DirectBim
                 _colonnes = _colonnes.Where(c => c != "Quantité").ToList();
                 if (!_colonnes.Contains(regroupe)) _colonnes.Insert(0, regroupe);
                 var cols = _colonnes.ToList();
-                _lignes = objets.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+                // colonne « Σ X » : somme de la colonne X pour chaque groupe (et ligne Total en bas), comme « Calculer les totaux » de Revit
+                Func<IEnumerable<Objet>, string, string> somme = (os, c) => Math.Round(os.Sum(o => { double v; return double.TryParse(Val(o, c.Substring(1).Trim()).Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : 0; }), 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+                var tous = objets.ToList();
+                _lignes = tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key, new Naturel())
                     .Select(g => new LigneListe
                     {
                         O = g.First(),
-                        V = cols.Select(c => { var vs = g.Select(o => Val(o, c)).Distinct().ToList(); return c == regroupe ? g.Key : vs.Count == 1 ? vs[0] : "*"; }).Concat(new[] { g.Count().ToString() }).ToArray()
+                        V = cols.Select(c => { if (c.StartsWith("Σ")) return somme(g, c); var vs = g.Select(o => Val(o, c)).Distinct().ToList(); return c == regroupe ? g.Key : vs.Count == 1 ? vs[0] : "*"; }).Concat(new[] { g.Count().ToString() }).ToArray()
                     }).ToList();
+                if (cols.Any(c => c.StartsWith("Σ")) && _lignes.Count > 0)
+                    _lignes.Add(new LigneListe { O = _lignes[0].O, Total = true, V = cols.Select((c, i) => c.StartsWith("Σ") ? somme(tous, c) : i == 0 ? "Total" : "").Concat(new[] { tous.Count.ToString() }).ToArray() });
                 _colonnes.Add("Quantité");
             }
             else _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
@@ -639,7 +671,7 @@ namespace DirectBim
                 _vue.Columns.Add(new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable });
             }
             _vue.ItemsSource = _lignes;
-            _compte.Text = groupe ? _lignes.Count + " groupe(s), " + _lignes.Sum(l => int.Parse(l.V[l.V.Length - 1])) + " objet(s)" : _lignes.Count + " ligne(s)";
+            _compte.Text = groupe ? _lignes.Count(l => !l.Total) + " groupe(s), " + _lignes.Where(l => !l.Total).Sum(l => int.Parse(l.V[l.V.Length - 1])) + " objet(s)" : _lignes.Count + " ligne(s)";
             _maj = false;
         }
 

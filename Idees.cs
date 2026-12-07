@@ -138,7 +138,7 @@ namespace DirectBim
         internal void ModifierParametre(Objet o, string cle, string valeur)
         {
             if (o == null) return;
-            Modifier("Modifier " + cle, new[] { o }, x => { if (cle == "Nom") x.Nom = valeur; else x.Params[cle] = valeur; });
+            Modifier("Modifier " + cle, new[] { o }, x => { if (cle == "Nom") x.Nom = valeur; else x.Params[cle] = valeur; }, true);
         }
 
         // =====================================================================  Lentilles (visibilité nommée)
