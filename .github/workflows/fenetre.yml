@@ -37,16 +37,26 @@ jobs:
             $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $bmp.Save("result\$nom.png"); $g.Dispose(); $bmp.Dispose()
           }
-          $p = Start-Process -FilePath "out\DirectBIM.exe" -ArgumentList @("--test", (Resolve-Path tests\real.dbim).Path, (Resolve-Path result).Path) -PassThru
-          $faits = @{}
-          $fin = (Get-Date).AddSeconds(1500)
-          while (-not $p.HasExited -and (Get-Date) -lt $fin) {
-            Get-ChildItem result -Filter "etape-*.txt" | ForEach-Object {
-              if (-not $faits.ContainsKey($_.Name)) { Start-Sleep -Milliseconds 800; Capture ($_.BaseName); $faits[$_.Name] = 1 }
+          function Lancer($projet, $dossier, $extra, $secondes, $prefixe) {
+            New-Item -ItemType Directory -Force $dossier | Out-Null
+            $args2 = @("--test", (Resolve-Path $projet).Path, (Resolve-Path $dossier).Path) + $extra
+            $p = Start-Process -FilePath "out\DirectBIM.exe" -ArgumentList $args2 -PassThru
+            $faits = @{}
+            $fin = (Get-Date).AddSeconds($secondes)
+            while (-not $p.HasExited -and (Get-Date) -lt $fin) {
+              Get-ChildItem $dossier -Filter "etape-*.txt" | ForEach-Object {
+                if (-not $faits.ContainsKey($_.Name)) { Start-Sleep -Milliseconds 800; Capture ($prefixe + $_.BaseName); $faits[$_.Name] = 1 }
+              }
+              Start-Sleep -Milliseconds 400
             }
-            Start-Sleep -Milliseconds 400
+            if (-not $p.HasExited) { Capture "timeout"; Stop-Process -Id $p.Id -Force; "TIMEOUT" | Out-File "$dossier\timeout.txt" }
           }
-          if (-not $p.HasExited) { Capture "timeout"; Stop-Process -Id $p.Id -Force; "TIMEOUT" | Out-File result\timeout.txt }
+          # passe 1 : petit projet, fonctions natives (rapide, atteint toutes les phases)
+          Lancer "tests\natif.dbim" "result\natif" @("natif") 480 "natif-"
+          "=== NATIF ==="; Get-Content result\natif\rapport.txt -ErrorAction SilentlyContinue
+          if (Test-Path result\natif\erreurs.txt) { "ERREURS NATIF :"; Get-Content result\natif\erreurs.txt }
+          # passe 2 : maquette réelle complète
+          Lancer "tests\real.dbim" "result" @() 1200 ""
           Capture "final"
           Get-Content result\rapport.txt -ErrorAction SilentlyContinue
           if (Test-Path result\erreurs.txt) { "ERREURS :"; Get-Content result\erreurs.txt }

@@ -13,7 +13,7 @@ namespace DirectBim
         internal Action<string> NoteTest;
         FenetreListe _fl; string _testCible = ""; double cx0, cy0;
 
-        public void Autotest(string dbim, string sortie)
+        public void Autotest(string dbim, string sortie, int saut = 0)
         {
             Directory.CreateDirectory(sortie);
             var rapport = new StringBuilder();
@@ -42,7 +42,7 @@ namespace DirectBim
                         MajChamps(); note("MajChamps : " + sw.ElapsedMilliseconds + " ms"); sw.Restart();
                         Cadrer(); note("Cadrer : " + sw.ElapsedMilliseconds + " ms");
                         note("projet ouvert : " + _projet.Objets.Count + " objets, " + _projet.Items.Count(x => x.Genre == "niveau") + " niveaux, " + _projet.Items.Count(x => x.Genre == "vue") + " vues");
-                        phase = 1; depuis = DateTime.Now;
+                        phase = saut > 0 ? saut : 1; depuis = DateTime.Now;
                     }
                     else if (phase == 1 && sec > 20) { marque("1-3D"); phase = 2; depuis = DateTime.Now; }
                     else if (phase == 2 && sec > 3)
