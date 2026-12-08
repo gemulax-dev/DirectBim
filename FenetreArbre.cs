@@ -835,13 +835,11 @@ namespace DirectBim
 
         void Exporter()
         {
-            var d = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = _liste.Nom + ".csv" };
+            var opt = ExportTexte.Demander(this); if (opt == null) return;
+            var d = new SaveFileDialog { Filter = "Texte délimité (*.csv;*.txt)|*.csv;*.txt", FileName = _liste.Nom + (opt[0] == "Tabulation" ? ".txt" : ".csv") };
             if (d.ShowDialog() != true) return;
-            Func<string, string> q = t => "\"" + (t ?? "").Replace("\"", "\"\"") + "\"";
-            var sb = new StringBuilder();
-            sb.AppendLine(string.Join(";", _colonnes.Select(q)));
-            foreach (LigneListe l in _lignes) sb.AppendLine(string.Join(";", l.V.Select(q)));
-            File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true));
+            var lignes = new List<string[]> { _colonnes.ToArray() }; lignes.AddRange(_lignes.Select(l => l.V.ToArray()));
+            File.WriteAllText(d.FileName, ExportTexte.Ecrire(lignes, opt[0], opt[1]), new UTF8Encoding(true));
         }
     }
 }
