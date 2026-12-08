@@ -808,6 +808,17 @@ namespace DirectBim
             }
             else _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
             AjouterColonnesCalculees();
+            // champ masqué (Revit : « Hidden field ») : sert au tri, au filtre et aux calculs, mais n'est pas affiché
+            var masquees = _liste.Valeur("Colonnes masquées", "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+            if (masquees.Count > 0)
+            {
+                var garde = Enumerable.Range(0, _colonnes.Count).Where(i => !masquees.Contains(_colonnes[i])).ToList();
+                if (garde.Count > 0 && garde.Count < _colonnes.Count)
+                {
+                    foreach (var l in _lignes) l.V = garde.Select(i => l.V[i]).ToArray();
+                    _colonnes = garde.Select(i => _colonnes[i]).ToList();
+                }
+            }
 
             _vue.Columns.Clear();
             for (int i = 0; i < _colonnes.Count; i++)
