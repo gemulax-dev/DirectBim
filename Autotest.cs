@@ -385,6 +385,14 @@ namespace DirectBim
                                 var lpl = new Item { Genre = "liste", Nom = "Liste des planches test" }; lpl.Params["Source"] = "Planches"; lpl.Params["Colonnes"] = "Numéro,Nom,Format,Vues,Dernière révision"; lpl.Params["Trier par"] = "Numéro";
                                 var tpl = new FenetreListe(_projet, lpl).Tableau(); var lgp = tpl.FirstOrDefault(r => r.Contains("999"));
                                 note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
+                                {   // tri à plusieurs niveaux, croissant / décroissant (Revit : Trier par / Ensuite par)
+                                    var lt = new Item { Genre = "liste", Nom = "Tri test" }; lt.Params["Source"] = "Planches"; lt.Params["Colonnes"] = "Numéro,Nom";
+                                    lt.Params["Trier par"] = "Numéro|Croissant"; var ta = new FenetreListe(_projet, lt).Tableau();
+                                    lt.Params["Trier par"] = "Numéro|Décroissant"; var td = new FenetreListe(_projet, lt).Tableau();
+                                    lt.Params["Trier par"] = "Nom; Numéro|Décroissant"; var tn = new FenetreListe(_projet, lt).Tableau();
+                                    bool inverse = ta.Count > 2 && td.Count == ta.Count && string.Join("|", ta.Skip(1).Select(r => r[0])) == string.Join("|", td.Skip(1).Reverse().Select(r => r[0]));
+                                    note("tri de nomenclature : décroissant = inverse du croissant " + inverse + " (True) ; deux niveaux " + tn.Count + " ligne(s) (" + ta.Count + ")");
+                                }
                                 {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
                                     var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
                                     if (cv != null)

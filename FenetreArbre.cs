@@ -679,6 +679,44 @@ namespace DirectBim
             return true;
         }
 
+        /// <summary>Niveaux de tri (Revit : « Trier par » puis « Ensuite par », chacun croissant ou décroissant) : « Colonne ; Colonne|Décroissant ».</summary>
+        public static List<KeyValuePair<string, bool>> ExtraireTri(string tri)
+        {
+            var r = new List<KeyValuePair<string, bool>>();
+            foreach (string n in (tri ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] p = n.Split('|'); string c = p[0].Trim(); if (c.Length == 0) continue;
+                string d = p.Length > 1 ? p[1].Trim() : "";
+                bool desc = d.StartsWith("Desc", StringComparison.OrdinalIgnoreCase) || d.StartsWith("Décr", StringComparison.OrdinalIgnoreCase);
+                r.Add(new KeyValuePair<string, bool>(c, desc));
+            }
+            return r;
+        }
+
+        IEnumerable<Objet> TrierObjets(IEnumerable<Objet> objets, List<KeyValuePair<string, bool>> niveaux)
+        {
+            IOrderedEnumerable<Objet> o2 = null;
+            foreach (var n in niveaux)
+            {
+                string c = n.Key;
+                var cmp = new ComparateurValeurs();
+                if (o2 == null) o2 = n.Value ? objets.OrderByDescending(o => Val(o, c), cmp) : objets.OrderBy(o => Val(o, c), cmp);
+                else o2 = n.Value ? o2.ThenByDescending(o => Val(o, c), cmp) : o2.ThenBy(o => Val(o, c), cmp);
+            }
+            return o2 ?? objets;
+        }
+
+        /// <summary>Deux nombres se comparent comme nombres, sinon comme texte (sans casse).</summary>
+        class ComparateurValeurs : IComparer<string>
+        {
+            public int Compare(string a, string b)
+            {
+                double x, y;
+                if (Formule.Nombre(a, out x) && Formule.Nombre(b, out y)) return x.CompareTo(y);
+                return string.Compare(a, b, StringComparison.CurrentCultureIgnoreCase);
+            }
+        }
+
         void Remplir()
         {
             _pieces = null;
@@ -706,12 +744,10 @@ namespace DirectBim
                 objets = objets.Where(o => string.Equals(Val(o, cle), val, StringComparison.CurrentCultureIgnoreCase));
             }
             string tri = _liste.Valeur("Trier par", "");
-            if (tri.Length == 0)
-            {
-                string t0 = _liste.Valeur("Tri", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-                tri = t0 == null ? "Nom" : t0.Split('|')[0];
-            }
-            objets = objets.OrderBy(o => Val(o, tri), StringComparer.CurrentCultureIgnoreCase);
+            if (tri.Length == 0) tri = _liste.Valeur("Tri", "");
+            if (tri.Trim().Length == 0) tri = "Nom";
+            var niveaux = ExtraireTri(tri);
+            objets = TrierObjets(objets, niveaux);
             string regroupe = _liste.Valeur("Regrouper par", "");
             bool groupe = regroupe.Length > 0;
             if (groupe)
@@ -723,7 +759,8 @@ namespace DirectBim
                 // colonne « Σ X » : somme de la colonne X pour chaque groupe (et ligne Total en bas), comme « Calculer les totaux » de Revit
                 Func<IEnumerable<Objet>, string, string> somme = (os, c) => Math.Round(os.Sum(o => { double v; return double.TryParse(Val(o, c.Substring(1).Trim()).Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : 0; }), 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
                 var tous = objets.ToList();
-                _lignes = tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key, new Naturel())
+                var ordreGroupes = niveaux.Where(n => n.Key == regroupe).Select(n => (bool?)n.Value).FirstOrDefault() ?? false;
+                _lignes = (ordreGroupes ? tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderByDescending(g => g.Key, new Naturel()) : tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key, new Naturel()))
                     .Select(g => new LigneListe
                     {
                         O = g.First(),
