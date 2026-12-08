@@ -15,6 +15,8 @@ namespace DirectBim
         static string N(double v) { return v.ToString("0.######", CultureInfo.InvariantCulture); }
         void G(int code, string v) { _e.Append(code).Append('\n').Append(v).Append('\n'); }
         void G(int code, double v) { G(code, N(v)); }
+        int _h = 0x100;   // poignées des entités (hexadécimal, uniques) ; 1 à 0xFF réservées aux tables
+        void H() { G(5, (_h++).ToString("X")); }
 
         /// <summary>Texte DXF : les caractères hors ASCII s'écrivent \U+XXXX (convention AutoCAD R2000).</summary>
         static string Esc(string t)
@@ -36,13 +38,13 @@ namespace DirectBim
 
         public void Ligne(string calque, int aci, double x1, double y1, double x2, double y2)
         {
-            G(0, "LINE"); Calque(calque, aci); G(10, x1); G(20, y1); G(30, 0.0); G(11, x2); G(21, y2); G(31, 0.0); Entites++;
+            G(0, "LINE"); H(); Calque(calque, aci); G(10, x1); G(20, y1); G(30, 0.0); G(11, x2); G(21, y2); G(31, 0.0); Entites++;
         }
 
         public void PolyligneFermee(string calque, int aci, IList<double[]> pts)
         {
             if (pts.Count < 3) return;
-            G(0, "LWPOLYLINE"); Calque(calque, aci); G(100, "AcDbEntity"); G(100, "AcDbPolyline"); G(90, pts.Count.ToString()); G(70, "1");
+            G(0, "LWPOLYLINE"); H(); Calque(calque, aci); G(100, "AcDbEntity"); G(100, "AcDbPolyline"); G(90, pts.Count.ToString()); G(70, "1");
             foreach (var p in pts) { G(10, p[0]); G(20, p[1]); }
             Entites++;
         }
@@ -51,7 +53,7 @@ namespace DirectBim
         public void TexteCentre(string calque, int aci, double x, double y, double haut, double angRad, string txt)
         {
             if (string.IsNullOrEmpty(txt)) return;
-            G(0, "TEXT"); Calque(calque, aci); G(10, x); G(20, y); G(30, 0.0); G(40, haut); G(1, Esc(txt)); G(50, angRad * 180 / Math.PI);
+            G(0, "TEXT"); H(); Calque(calque, aci); G(10, x); G(20, y); G(30, 0.0); G(40, haut); G(1, Esc(txt)); G(50, angRad * 180 / Math.PI);
             G(72, "1"); G(11, x); G(21, y); G(31, 0.0); G(73, "2"); Entites++;
         }
 
@@ -60,8 +62,8 @@ namespace DirectBim
             var sb = new StringBuilder();
             Action<int, string> g = (c, v) => sb.Append(c).Append('\n').Append(v).Append('\n');
             g(0, "SECTION"); g(2, "HEADER"); g(9, "$ACADVER"); g(1, "AC1015"); g(9, "$INSUNITS"); g(70, "4"); g(0, "ENDSEC");
-            g(0, "SECTION"); g(2, "TABLES"); g(0, "TABLE"); g(2, "LAYER"); g(70, (_calques.Count + 1).ToString());
-            Action<string, int> calque = (n, aci) => { g(0, "LAYER"); g(100, "AcDbSymbolTableRecord"); g(100, "AcDbLayerTableRecord"); g(2, n); g(70, "0"); g(62, aci.ToString()); g(6, "CONTINUOUS"); };
+            g(0, "SECTION"); g(2, "TABLES"); g(0, "TABLE"); g(2, "LAYER"); g(5, "2"); g(70, (_calques.Count + 1).ToString());
+            int hc = 0x10; Action<string, int> calque = (n, aci) => { g(0, "LAYER"); g(5, (hc++).ToString("X")); g(100, "AcDbSymbolTableRecord"); g(100, "AcDbLayerTableRecord"); g(2, n); g(70, "0"); g(62, aci.ToString()); g(6, "CONTINUOUS"); };
             calque("0", 7);
             foreach (var kv in _calques) if (kv.Key != "0") calque(kv.Key, kv.Value);
             g(0, "ENDTAB"); g(0, "ENDSEC");
