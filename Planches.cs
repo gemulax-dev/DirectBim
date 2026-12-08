@@ -638,14 +638,24 @@ namespace DirectBim
                 byte[] png;
                 if (_images.TryGetValue(r.Id, out png)) cadreV.Children.Add(new Image { Source = Charger(png), Stretch = Stretch.Uniform, Margin = new Thickness(0.5) });
                 else cadreV.Children.Add(new TextBlock { Text = v == null ? r.Id : v.Nom, FontSize = 5, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
-                var titre = new TextBlock { Text = v == null ? "" : TitreVue(v, _f.NumeroDetail(_p, v)), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
+                bool montrer = TitreVisible(v, _pl.Count);
+                var titre = new TextBlock { Text = v == null || !montrer ? "" : TitreVue(v, _f.NumeroDetail(_p, v)), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
                 cadreV.Children.Add(titre);
+                if (montrer && v != null && v.Valeur("Ligne sous le titre") == "Oui") cadreV.Children.Add(new Rectangle { Height = 0.35, Fill = Brushes.Black, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 0) });
                 Canvas.SetLeft(cadreV, r.X - r.L / 2); Canvas.SetTop(cadreV, _fmt[1] - r.Y - r.H / 2);
                 Deplacable(cadreV, r);
                 _feuille.Children.Add(cadreV);
             }
             Cartouche(); TableauRevisions();
             _etat.Text = _fmt[0].ToString("0") + " × " + _fmt[1].ToString("0") + " mm  ·  " + _pl.Count + " vue(s) placée(s)  ·  glisse une vue pour la déplacer, Ctrl + molette pour la redimensionner";
+        }
+
+        // Titre de vue : « Afficher le titre » Oui / Non / Si plusieurs vues, « Ligne sous le titre » (aide Autodesk « Viewport Type Properties » : Show Title, trait horizontal sous le titre)
+        internal static bool TitreVisible(Item v, int nbVues)
+        {
+            if (v == null) return false;
+            string a = v.Valeur("Afficher le titre");
+            return a != "Non" && (a != "Si plusieurs vues" || nbVues > 1);
         }
 
         static string TitreVue(Item v, string detail = "")
@@ -893,7 +903,11 @@ namespace DirectBim
                     }
                     pdf.Rectangle(x, y, r.L, r.H, 0.35);
                     Item v = _f.ItemParId(r.Id);
-                    if (v != null) pdf.Texte(x + 1.5, y + 1.5, 3.2, TitreVue(v, _f.NumeroDetail(_p, v)));
+                    if (TitreVisible(v, _pl.Count))
+                    {
+                        pdf.Texte(x + 1.5, y + 1.5, 3.2, TitreVue(v, _f.NumeroDetail(_p, v)));
+                        if (v.Valeur("Ligne sous le titre") == "Oui") pdf.Ligne(x, y + 0.2, x + r.L, y + 0.2, 0.35);
+                    }
                 }
                 double cl = 120, ch = 30, cx = _fmt[0] - 5 - cl, cy = 5;
                 pdf.Rectangle(cx, cy, cl, ch, 0.5);
