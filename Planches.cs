@@ -369,6 +369,37 @@ namespace DirectBim
             return n;
         }
 
+        /// <summary>
+        /// Export PDF d'une seule vue (Revit : « Current Window » de « Export a PDF File » : le contenu de la fenêtre active, sans planche). La vue remplit
+        /// une page A3 paysage, sans cartouche ni tableau de révisions (supposition : Revit ajuste la taille de papier à l'export, ici format fixe).
+        /// </summary>
+        internal async Task<bool> ExporterVuePdf(Item vue, string chemin)
+        {
+            try
+            {
+                var tmp = new Item { Genre = "planche", Nom = vue.Nom };
+                tmp.Params["Format"] = "A3";
+                double[] f = FormatPlanche(tmp);
+                tmp.Params[ClePlacements] = vue.Id + "|" + (f[0] / 2).ToString("0.#", Inv) + "|" + (f[1] / 2).ToString("0.#", Inv) + "|" + (f[0] - 10).ToString("0.#", Inv) + "|" + (f[1] - 10).ToString("0.#", Inv);
+                var w = new FenetrePlanche(this, tmp) { SansCartouche = true };
+                await w.Actualiser();
+                if (File.Exists(chemin)) File.Delete(chemin);
+                w.ExporterPour(chemin); w.Close();
+                return File.Exists(chemin);
+            }
+            catch (Exception ex) { _etat.Text = "Export de la vue impossible : " + ex.Message; return false; }
+        }
+
+        async void ExporterVue()
+        {
+            Item v = _ongletActif;
+            if (v == null || v.Genre != "vue") { _etat.Text = "Exporter la vue : ouvre d'abord une vue."; return; }
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = v.Nom.Replace(':', '-').Replace('/', '-') + ".pdf" }; if (d.ShowDialog() != true) return;
+            _etat.Text = "Export de la vue en cours…";
+            bool ok = await ExporterVuePdf(v, d.FileName);
+            if (ok) _etat.Text = "Vue exportée : " + d.FileName;
+        }
+
         async void ExporterJeu()
         {
             if (!_projet.Items.Any(i => i.Genre == "planche")) { _etat.Text = "Aucune planche à exporter."; return; }
@@ -579,6 +610,8 @@ namespace DirectBim
         readonly Dictionary<string, string> _vecteurs = new Dictionary<string, string>();
         static readonly Brush Rec = new SolidColorBrush(Color.FromRgb(0xF0, 0x00, 0x20));
         public static string DossierTest;
+        /// <summary>Export d'une vue seule : ni cadre de planche, ni cartouche, ni tableau de révisions, ni titre.</summary>
+        public bool SansCartouche;
 
         public FenetrePlanche(Fenetre f, Item p)
         {
@@ -868,7 +901,7 @@ namespace DirectBim
         public void DessinerPdf(PdfMini pdf)
         {
             {
-                pdf.Rectangle(5, 5, _fmt[0] - 10, _fmt[1] - 10, 0.5);
+                if (!SansCartouche) pdf.Rectangle(5, 5, _fmt[0] - 10, _fmt[1] - 10, 0.5);
                 foreach (Placement r in _pl)
                 {
                     double x = r.X - r.L / 2, y = r.Y - r.H / 2;
@@ -901,14 +934,15 @@ namespace DirectBim
                         string vec;
                         if (_vecteurs.TryGetValue(r.Id, out vec)) { try { DessinerVecteur(pdf, vec, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h); } catch { } }
                     }
-                    pdf.Rectangle(x, y, r.L, r.H, 0.35);
+                    if (!SansCartouche) pdf.Rectangle(x, y, r.L, r.H, 0.35);
                     Item v = _f.ItemParId(r.Id);
-                    if (TitreVisible(v, _pl.Count))
+                    if (!SansCartouche && TitreVisible(v, _pl.Count))
                     {
                         pdf.Texte(x + 1.5, y + 1.5, 3.2, TitreVue(v, _f.NumeroDetail(_p, v)));
                         if (v.Valeur("Ligne sous le titre") == "Oui") pdf.Ligne(x, y + 0.2, x + r.L, y + 0.2, 0.35);
                     }
                 }
+                if (SansCartouche) return;
                 double cl = 120, ch = 30, cx = _fmt[0] - 5 - cl, cy = 5;
                 pdf.Rectangle(cx, cy, cl, ch, 0.5);
                 double ty = cy + ch - 6;
