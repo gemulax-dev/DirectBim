@@ -166,6 +166,24 @@ namespace DirectBim
                     int op = e("IFCOPENINGELEMENT('" + Guid22() + "',$," + T("Ouverture " + o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pdsO) + ",$,.OPENING.)");
                     ouvertures.Add(Tuple.Create(o.Params["Hôte"], op, el));
                 }
+                if ((cl == "IFCWALL" || cl == "IFCSLAB") && !o.EstCdc)
+                {
+                    // quantités de base IFC4 (Qto_WallBaseQuantities / Qto_SlabBaseQuantities), calculées sur le volume exporté (boîte lx x ly x lz)
+                    var qs = new List<int>();
+                    Action<string, string, double> q = (nom, typ, v) => qs.Add(e(typ + "(" + T(nom) + ",$,$," + R(v) + ",$)"));
+                    if (cl == "IFCWALL")
+                    {
+                        q("Length", "IFCQUANTITYLENGTH", lx); q("Width", "IFCQUANTITYLENGTH", ly); q("Height", "IFCQUANTITYLENGTH", lz);
+                        q("GrossFootprintArea", "IFCQUANTITYAREA", lx * ly); q("GrossSideArea", "IFCQUANTITYAREA", lx * lz); q("GrossVolume", "IFCQUANTITYVOLUME", lx * ly * lz);
+                    }
+                    else
+                    {
+                        q("Width", "IFCQUANTITYLENGTH", ly); q("Length", "IFCQUANTITYLENGTH", lx); q("Depth", "IFCQUANTITYLENGTH", lz); q("Perimeter", "IFCQUANTITYLENGTH", 2 * (lx + ly));
+                        q("GrossArea", "IFCQUANTITYAREA", lx * ly); q("GrossVolume", "IFCQUANTITYVOLUME", lx * ly * lz);
+                    }
+                    int eq = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T(cl == "IFCWALL" ? "Qto_WallBaseQuantities" : "Qto_SlabBaseQuantities") + ",$,$,(" + string.Join(",", qs.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eq) + ")");
+                }
                 var props = new List<int>();
                 foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
                     props.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
