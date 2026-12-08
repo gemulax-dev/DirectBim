@@ -760,13 +760,22 @@ namespace DirectBim
                 Func<IEnumerable<Objet>, string, string> somme = (os, c) => Math.Round(os.Sum(o => { double v; return double.TryParse(Val(o, c.Substring(1).Trim()).Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : 0; }), 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
                 var tous = objets.ToList();
                 var ordreGroupes = niveaux.Where(n => n.Key == regroupe).Select(n => (bool?)n.Value).FirstOrDefault() ?? false;
-                _lignes = (ordreGroupes ? tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderByDescending(g => g.Key, new Naturel()) : tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase).OrderBy(g => g.Key, new Naturel()))
-                    .Select(g => new LigneListe
+                bool detaille = _liste.Valeur("Détailler chaque instance", "Non") == "Oui";   // Revit : « Itemize every instance »
+                bool totaux = _liste.Valeur("Totaux généraux", "Oui") != "Non";               // Revit : « Grand totals »
+                var groupes = tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase);
+                var groupesTries = ordreGroupes ? groupes.OrderByDescending(g => g.Key, new Naturel()) : groupes.OrderBy(g => g.Key, new Naturel());
+                if (detaille)
+                    _lignes = groupesTries.SelectMany(g => g).Select(o => new LigneListe
+                    {
+                        O = o, V = cols.Select(c => c.StartsWith("Σ") ? somme(new[] { o }, c) : Val(o, c)).Concat(new[] { "1" }).ToArray()
+                    }).ToList();
+                else
+                    _lignes = groupesTries.Select(g => new LigneListe
                     {
                         O = g.First(),
                         V = cols.Select(c => { if (c.StartsWith("Σ")) return somme(g, c); var vs = g.Select(o => Val(o, c)).Distinct().ToList(); return c == regroupe ? g.Key : vs.Count == 1 ? vs[0] : "*"; }).Concat(new[] { g.Count().ToString() }).ToArray()
                     }).ToList();
-                if (cols.Any(c => c.StartsWith("Σ")) && _lignes.Count > 0)
+                if (totaux && cols.Any(c => c.StartsWith("Σ")) && _lignes.Count > 0)
                     _lignes.Add(new LigneListe { O = _lignes[0].O, Total = true, V = cols.Select((c, i) => c.StartsWith("Σ") ? somme(tous, c) : i == 0 ? "Total" : "").Concat(new[] { tous.Count.ToString() }).ToArray() });
                 _colonnes.Add("Quantité");
             }

@@ -49,3 +49,6 @@ L'utilisateur dit que le CDC « n'est pas du tout comme sur Revit » : détails 
 
 ## Orientation du papier (2026-12-07)
 Source Autodesk « Print Setup Dialog » : Orientation Portrait / Paysage ; Placement du papier et Zoom existent aussi. Reprise : paramètre « Orientation » de la planche (le format A0 à A4 reste donné en paysage puis tourné). Supposition : porté par la planche et non par l'export, comme dans Revit. À enregistrer : export PDF d'une planche portrait dans Revit (taille de page résultante).
+
+## Nomenclatures : détail et totaux (2026-12-08)
+Source Autodesk « Examples of Sorting and Grouping in Schedules » : « Itemize every instance » liste chaque instance sur sa ligne (sinon résumé), « Grand totals » ajoute les totaux en bas ; l'onglet Tri/Regroupement permet aussi En-tête, Pied et Ligne vide (non détaillés dans l'aide : non repris). Suppositions : Quantité = 1 par ligne détaillée ; les totaux généraux se limitent aux colonnes « Σ ». À enregistrer : une nomenclature détaillée avec totaux dans Revit (aspect de la ligne de total).

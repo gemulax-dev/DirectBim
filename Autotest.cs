@@ -394,6 +394,14 @@ namespace DirectBim
                                     bool inverse = ta.Count > 2 && td.Count == ta.Count && string.Join("|", ta.Skip(1).Select(r => r[0])) == string.Join("|", td.Skip(1).Reverse().Select(r => r[0]));
                                     note("tri de nomenclature : décroissant = inverse du croissant " + inverse + " (True) ; deux niveaux " + tn.Count + " ligne(s) (" + ta.Count + ")");
                                 }
+                                {   // détailler chaque instance / totaux généraux (Revit : Itemize every instance, Grand totals)
+                                    var ld = new Item { Genre = "liste", Nom = "Détail test" }; ld.Params["Source"] = "Tous"; ld.Params["Colonnes"] = "Catégorie,Σ Volume (m³)"; ld.Params["Regrouper par"] = "Catégorie";
+                                    var rs = new FenetreListe(_projet, ld).Tableau();
+                                    ld.Params["Détailler chaque instance"] = "Oui"; var rd = new FenetreListe(_projet, ld).Tableau();
+                                    ld.Params["Totaux généraux"] = "Non"; var rn = new FenetreListe(_projet, ld).Tableau();
+                                    bool tot(System.Collections.Generic.IEnumerable<string[]> t) => t.Skip(1).Any(r => r[0] == "Total");
+                                    note("détail de nomenclature : résumé " + rs.Count + " ligne(s) avec total " + tot(rs) + " (True) ; détaillé " + rd.Count + " ligne(s) (>= résumé " + (rd.Count >= rs.Count) + ") avec total " + tot(rd) + " (True) ; sans totaux généraux " + tot(rn) + " (False)");
+                                }
                                 {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
                                     var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
                                     if (cv != null)
