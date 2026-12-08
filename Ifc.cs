@@ -10,7 +10,7 @@ namespace DirectBim
     /// <summary>Export IFC4 (ISO 10303-21, schéma IFC4) : projet, site, bâtiment, niveaux, éléments en volumes extrudés (boîte de chaque objet ; la géométrie
     /// maillée importée n'est pas encore exportée, seulement son emprise) et leurs paramètres en jeu de propriétés « DirectBIM ».
     /// Classes : Murs → IfcWall, Sols → IfcSlab, Chemins de câbles → IfcCableCarrierSegment, Appareils d'éclairage → IfcLightFixture,
-    /// Équipements électriques → IfcElectricDistributionBoard, le reste → IfcBuildingElementProxy.</summary>
+    /// Équipements électriques → IfcElectricDistributionBoard, circuits → IfcDistributionCircuit (IfcRelAssignsToGroup vers leurs appareils et leur tableau), le reste → IfcBuildingElementProxy.</summary>
     public static class Ifc
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -205,6 +205,23 @@ namespace DirectBim
             {
                 rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(bat) + ",(" + ref_(kv.Value) + "))");
                 if (contenu[kv.Key].Count > 0) rel.Add("IFCRELCONTAINEDINSPATIALSTRUCTURE('" + Guid22() + "',$,$,$,(" + string.Join(",", contenu[kv.Key].Select(ref_)) + ")," + ref_(kv.Value) + ")");
+            }
+            // circuits électriques → IfcDistributionCircuit (IfcSystem) ; appareils du circuit et tableau reliés par IfcRelAssignsToGroup, système rattaché au bâtiment
+            foreach (var ci in p.Items.Where(i => i.Genre == "circuit"))
+            {
+                var membres = p.Objets.Where(o => o.Params.ContainsKey("Circuit") && o.Params["Circuit"] == ci.Nom && elemDe.ContainsKey(o.Id)).Select(o => elemDe[o.Id]).ToList();
+                string tab = ci.Valeur("Tableau", "");
+                var bd = p.Objets.FirstOrDefault(o => o.Nom == tab && !o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Équipements électriques" && elemDe.ContainsKey(o.Id));
+                if (bd != null) membres.Add(elemDe[bd.Id]);
+                if (membres.Count == 0) continue;
+                string typ = ci.Valeur("Type de système", ""), pre = typ == "Éclairage" ? ".LIGHTING." : typ == "Force" ? ".ELECTRICAL." : ".NOTDEFINED.";
+                int sys = e("IFCDISTRIBUTIONCIRCUIT('" + Guid22() + "',$," + T(ci.Nom) + ",$,$,$," + pre + ")");
+                rel.Add("IFCRELASSIGNSTOGROUP('" + Guid22() + "',$,$,$,(" + string.Join(",", membres.Select(ref_)) + "),$," + ref_(sys) + ")");
+                rel.Add("IFCRELSERVICESBUILDINGS('" + Guid22() + "',$,$,$," + ref_(sys) + ",(" + ref_(bat) + "))");
+                var pc = new List<int>();
+                foreach (var kv in ci.Params.Where(k => !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
+                    pc.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
+                if (pc.Count > 0) { int psC = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", pc.Select(ref_)) + "))"); rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sys) + ")," + ref_(psC) + ")"); }
             }
             foreach (string r in rel) e(r);
 
