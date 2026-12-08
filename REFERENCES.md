@@ -22,6 +22,113 @@ Règle : DirectBIM garde la main sur son code et son vocabulaire. Une dépendanc
 - **LibreCAD**, **QCAD (édition communautaire)** : dessin 2D ; commandes (décaler, couper, chanfrein…) et accroches. Licences GPL : on s'inspire du comportement, on ne copie pas le code (le projet n'est pas sous GPL).
 - **FreeCAD (module BIM)**, **BlenderBIM / Bonsai** : modèles BIM et IFC en open source, utiles pour comparer nos exports IFC.
 
+## Inventaire élargi (licences de mémoire : à vérifier avant tout ajout)
+Légende d'usage : **P** = peut entrer dans le produit (licence permissive), **O** = outil externe de contrôle ou de test, **C** = comportement à étudier sans copier le code (GPL/AGPL/propriétaire), **D** = données ou normes.
+
+### 2D et CAD
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| netDxf | MIT | P | lire/écrire DXF en .NET |
+| ACadSharp | MIT | P | DWG + DXF en .NET (bêta) |
+| ezdxf (Python) | MIT | O | audit de nos DXF |
+| LibreDWG | GPL-3 | O/C | convertir DWG en DXF en ligne de commande, pas à lier |
+| libdxfrw | GPL-2 | C | lecture DXF de LibreCAD |
+| LibreCAD | GPL-2 | C | commandes 2D (décaler, couper, chanfrein), accroches |
+| QCAD (édition communautaire) | GPL-3 | C | idem, bibliothèque de blocs et de hachures |
+| FreeCAD (Draft, TechDraw, BIM) | LGPL-2+ | C | mise en plan, coupes, hachures ; son module TechDraw fait des planches |
+| ODA Drawings SDK (Open Design Alliance) | commercial | C | référence du format DWG, pas open source |
+| Clipper2 | Boost | P | union/différence de polygones (poché, jonctions de murs, pièces) |
+| NetTopologySuite | BSD-3 | P | géométrie 2D (tampons, intersections, pièces) |
+| mapbox/earcut, poly2tri | ISC / BSD | P | triangulation de polygones (dalles, pièces) |
+| Hershey fonts, polices Noto (OFL) | domaine public / OFL | P | polices vectorielles pour textes CAD |
+
+### BIM et IFC
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| IfcOpenShell (+ IfcConvert) | LGPL-3 | O | relire nos IFC, géométrie réelle, comparer |
+| xBIM Toolkit | CDDL (Essentials) | P? | import IFC en .NET (licence à lire de près) |
+| That Open (web-ifc, engine) | MPL-2.0 | P | lire l'IFC dans la page three.js |
+| BlenderBIM / Bonsai | GPL-3 | C | référence open source d'un outil BIM complet |
+| FreeCAD BIM | LGPL-2+ | C | murs, dalles, pièces, nomenclatures |
+| xeokit | AGPL-3 | C | visionneuse BIM web (licence contaminante) |
+| BIMserver | AGPL-3 | C | serveur IFC |
+| Speckle | Apache-2 | P/C | échange de données BIM, connecteurs (dont Revit) |
+| buildingSMART IFC4 / IFC4.3 (EXPRESS, doc) | libre | D | schéma officiel |
+| buildingSMART Sample-Test-Files, Duplex | libres | D | maquettes IFC de test |
+| bSDD (buildingSMART Data Dictionary) | API libre | D | classifications et vocabulaire (électricité) |
+| BCF (BIM Collaboration Format) | libre | D | commentaires/revues interopérables (pour Liveswarm) |
+| Solibri, BIMcollab Zoom, usBIM, FZK Viewer, BIMvision | gratuits non libres | O | visionneuses pour contrôler nos IFC |
+
+### PDF et impression
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| PDFsharp | MIT | P | alternative à PdfMini si besoin |
+| PdfPig | Apache-2 | P | lire un PDF (import de fond de plan) |
+| PDFium (PDFiumSharp) | BSD | P | afficher un PDF dans une planche |
+| pdf.js | Apache-2 | P | idem dans la page web |
+| qpdf, pypdf | Apache-2 / BSD | O | déjà utilisés pour valider les PDF |
+| veraPDF | GPL/MPL | O | conformité PDF/A |
+| iText, MuPDF, Ghostscript, poppler | AGPL / GPL | C | à éviter dans le produit |
+
+### 3D, maillage, rendu
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| three.js | MIT | P | déjà utilisé |
+| Babylon.js | Apache-2 | C | autre moteur web, pour comparer |
+| Open CASCADE (OCCT) | LGPL-2.1 | C/P | solides, booléens, congés (familles, ouvertures) |
+| Manifold | Apache-2 | P | booléens de maillages rapides |
+| geometry3Sharp | Boost | P | maillages et booléens en .NET |
+| Assimp | BSD | P | import de formats 3D |
+| glTF + meshoptimizer + Draco | libres | P | export/compression 3D |
+| CadQuery, OpenSCAD | Apache-2 / GPL-2 | C | modélisation paramétrique par code (familles) |
+
+### Électricité et calcul
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| pandapower | BSD-3 | O | vérifier nos calculs de charge et de chute de tension |
+| OpenDSS | BSD | O | idem |
+| QElectroTech | GPL-2 | C | schémas électriques, bibliothèque de symboles |
+| KiCad | GPL-3 | C | éditeur de schémas, bibliothèques de symboles |
+| Radiance | BSD-like | O | éclairage naturel/artificiel |
+| DIALux evo, Relux | gratuits non libres | O | éclairement, fichiers photométriques (IES, LDT) |
+| Fichiers photométriques IES / EULUMDAT | formats ouverts | D | luminaires réels (priorité électricité) |
+| Normes (NF C 15-100, IEC 60364) | payantes | D | non libres : les valeurs viennent de l'utilisateur |
+
+### Collaboration en direct (Liveswarm)
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| Yjs, Automerge | MIT | C/P | CRDT : fusion d'éditions simultanées sans conflit |
+| SignalR | MIT | P | temps réel via serveur si on quitte les fichiers partagés |
+| Liveblocks, Figma multiplayer | propriétaires | C | références d'ergonomie (curseurs colorés) |
+
+### Interface, polices, données
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| AvalonEdit | MIT | P | éditeur de texte (formules, Lexique) |
+| AvalonDock | MS-PL | P | panneaux ancrables à la Revit |
+| SkiaSharp | MIT | P | dessin 2D hors WPF (vignettes, export image) |
+| ClosedXML, NPOI | MIT / Apache-2 | P | export Excel des nomenclatures |
+| CsvHelper | MS-PL/Apache-2 | P | export CSV |
+| QuestPDF | licence communautaire (non libre) | C | à éviter |
+
+### Outils côté Revit
+| Nom | Licence | Usage | Pour quoi |
+|---|---|---|---|
+| RevitLookup | MIT | O | inspecter un modèle Revit (utile pour l'enregistreur) |
+| pyRevit | GPL-3 | C | scripts Revit, idées de commandes |
+| Dynamo | Apache-2 | C | programmation visuelle sur Revit |
+| Revit API docs, aide Autodesk | gratuits | D | comportement officiel à citer |
+
+### Outils de test et de CI
+Playwright (Apache-2), GitHub Actions, Chrome headless, ezdxf, pypdf, qpdf : déjà dans la chaîne ou prêts à y entrer.
+
+### Ordre d'adoption proposé (priorités du projet)
+1. Planches/PDF/DXF : ezdxf et qpdf pour contrôler (déjà fait), puis PdfPig ou PDFium pour importer un PDF en fond de plan.
+2. Coupes et plans : Clipper2 (poché propre, jonctions de murs).
+3. IFC : IfcOpenShell en contrôle, puis web-ifc ou xBIM pour l'import.
+4. Électricité : fichiers IES/LDT pour les luminaires, pandapower pour recouper nos calculs.
+5. Nomenclatures : ClosedXML pour l'export Excel.
+
 ## Ce qui est fait avec ces références
 - Export DXF d'une planche (`Dxf.cs`), sans dépendance, relu et audité avec ezdxf (voir AVANCEMENT.md).
 
