@@ -16,6 +16,10 @@ namespace DirectBim
         List<byte[]> _imgs = new List<byte[]>(); List<int[]> _dims = new List<int[]>(); List<ZoneLien> _liens = new List<ZoneLien>(); string _nom = "";
         readonly List<Page> _pages = new List<Page>();
         const double MM = 72.0 / 25.4;
+        readonly List<KeyValuePair<int, string>> _signets = new List<KeyValuePair<int, string>>();
+        /// <summary>Ajoute un signet (table des matières du PDF) qui mène à la page en cours.</summary>
+        public void Signet(string titre) { _signets.Add(new KeyValuePair<int, string>(_pages.Count, titre ?? "")); }
+        static string TitreHex(string t) { var sb = new StringBuilder("<FEFF"); foreach (char ch in t) sb.Append(((int)ch).ToString("X4")); return sb.Append('>').ToString(); }
         public PdfMini(double lmm, double hmm) { _l = lmm * MM; _h = hmm * MM; }
         /// <summary>Termine la page en cours et en commence une autre, aux dimensions données (mm).</summary>
         public void NouvellePage(double lmm, double hmm)
@@ -79,7 +83,9 @@ namespace DirectBim
             var numPage = new List<int>(); int cur = 4;
             foreach (Page p in pages) { numPage.Add(cur + 1); cur += 2 + p.Imgs.Count + p.Liens.Count(lk => pages.Any(q => q.Nom.Length > 0 && q.Nom == lk.Cible)); }
             e("%PDF-1.4\n");
-            debut(1); e("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+            int nSig = _signets.Count, racine = 0;   // signets : racine = numéro d'objet après le dernier objet de page, puis un objet par signet
+            { int c0 = 4; foreach (Page p in pages) c0 += 2 + p.Imgs.Count + p.Liens.Count(lk => pages.Any(q => q.Nom.Length > 0 && q.Nom == lk.Cible)); racine = c0; }
+            debut(1); e("<< /Type /Catalog /Pages 2 0 R" + (nSig > 0 ? " /Outlines " + racine + " 0 R /PageMode /UseOutlines" : "") + " >>\nendobj\n");
             debut(2); e("<< /Type /Pages /Kids [" + string.Join(" ", numPage.Select(n => n + " 0 R")) + "] /Count " + pages.Count + " >>\nendobj\n");
             debut(3); e("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
             cur = 4;
@@ -104,6 +110,17 @@ namespace DirectBim
                     e("<< /Type /Annot /Subtype /Link /Rect [" + N(a.Item2.X * MM) + " " + N(a.Item2.Y * MM) + " " + N((a.Item2.X + a.Item2.L) * MM) + " " + N((a.Item2.Y + a.Item2.H) * MM) + "] /Border [0 0 0] /Dest [" + a.Item3 + " 0 R /Fit] >>\nendobj\n");
                 }
                 cur += 2 + nIm + annots.Count;
+            }
+            if (nSig > 0)
+            {
+                debut(racine); e("<< /Type /Outlines /First " + (racine + 1) + " 0 R /Last " + (racine + nSig) + " 0 R /Count " + nSig + " >>\nendobj\n");
+                for (int i = 0; i < nSig; i++)
+                {
+                    debut(racine + 1 + i);
+                    e("<< /Title " + TitreHex(_signets[i].Value) + " /Parent " + racine + " 0 R" + (i > 0 ? " /Prev " + (racine + i) + " 0 R" : "") + (i < nSig - 1 ? " /Next " + (racine + 2 + i) + " 0 R" : "")
+                      + " /Dest [" + numPage[Math.Min(_signets[i].Key, numPage.Count - 1)] + " 0 R /Fit] >>\nendobj\n");
+                }
+                cur = racine + 1 + nSig;
             }
             long xref = ms.Position; int total = cur;
             e("xref\n0 " + total + "\n0000000000 65535 f \n");

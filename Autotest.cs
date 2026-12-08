@@ -272,6 +272,7 @@ namespace DirectBim
                             string tl = Encoding.Latin1.GetString(lp.Octets()); int nl = System.Text.RegularExpressions.Regex.Matches(tl, "/Subtype /Link").Count;
                             note("lien PDF vers une page nommée : " + nl + " zone(s) écrite(s) (attendu 1), /Annots " + tl.Contains("/Annots [") + " (True) " + (nl == 1 && tl.Contains("/Annots [") ? "OK" : "ECHEC"));
                         }
+                        note("signets du jeu de planches : " + System.Text.RegularExpressions.Regex.Matches(tj, "/Title <FEFF").Count + " signet(s) pour " + pj + " page(s) (égaux), plan du document " + tj.Contains("/Outlines"));
                         note("FIN OK"); Fin(t);
                     }
                     else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }

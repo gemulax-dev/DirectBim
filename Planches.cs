@@ -359,6 +359,8 @@ namespace DirectBim
                     double[] f = FormatPlanche(p);
                     if (pdf == null) pdf = new PdfMini(f[0], f[1]); else pdf.NouvellePage(f[0], f[1]);
                     pdf.NomPage(p.Valeur("Numéro").Length > 0 ? p.Valeur("Numéro") : p.Nom);   // même clé que « fol » des repères de coupe
+                    string num = p.Valeur("Numéro", "").Trim();
+                    pdf.Signet(num.Length > 0 ? num + " - " + p.Nom : p.Nom);   // signet par planche (supposition : l'aide Autodesk consultée ne décrit pas de signets)
                     w.DessinerPdf(pdf); w.Close(); n++;
                 }
                 catch (Exception ex) { _etat.Text = "Planche « " + p.Nom + " » ignorée : " + ex.Message; }
