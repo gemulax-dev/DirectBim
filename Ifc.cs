@@ -45,6 +45,9 @@ namespace DirectBim
             string c; o.Params.TryGetValue("Catégorie", out c); c = c ?? "";
             if (c == "Murs") return "IFCWALL";
             if (c == "Sols") return "IFCSLAB";
+            if (c == "Plafonds") return "IFCCOVERING";   // IFC4 : IfcCovering, PredefinedType CEILING
+            if (c == "Toits") return "IFCROOF";          // IFC4 : IfcRoof, PredefinedType FLAT_ROOF (toit plat de départ)
+            if (c == "Poteaux") return "IFCCOLUMN";      // IFC4 : IfcColumn, PredefinedType COLUMN
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
             if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
             if (c == "Conduits") return "IFCCABLECARRIERSEGMENT";   // IFC4 : un conduit est un IfcCableCarrierSegment de type CONDUITSEGMENT
@@ -154,6 +157,10 @@ namespace DirectBim
                 string cl = Classe(o);
                 string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
                 if (cl == "IFCCABLECARRIERSEGMENT") pred = o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Conduits" ? ",.CONDUITSEGMENT." : o.Params.ContainsKey("Famille") && o.Params["Famille"].Contains("échelle") ? ",.CABLELADDERSEGMENT." : ",.NOTDEFINED.";
+                if (cl == "IFCSLAB") pred = ",.FLOOR.";
+                if (cl == "IFCCOVERING") pred = ",.CEILING.";
+                if (cl == "IFCROOF") pred = ",.FLAT_ROOF.";
+                if (cl == "IFCCOLUMN") pred = ",.COLUMN.";
                 if (cl == "IFCOUTLET") pred = ",.POWEROUTLET.";
                 if (cl == "IFCSWITCHINGDEVICE") pred = ",.TOGGLESWITCH.";
                 if (cl == "IFCCABLECARRIERFITTING") { string fm = o.Params.ContainsKey("Famille") ? o.Params["Famille"] : ""; pred = fm.StartsWith("Coude") ? ",.BEND." : fm == "Té" ? ",.TEE." : fm == "Croix" ? ",.CROSS." : fm == "Transition" ? ",.TRANSITION." : ",.NOTDEFINED."; }

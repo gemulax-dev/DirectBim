@@ -524,6 +524,14 @@ namespace DirectBim
                               note("ifc circuits : " + cn("IFCDISTRIBUTIONCIRCUIT") + " circuit(s) IFC pour " + _projet.Items.Count(x => x.Genre == "circuit") + " circuit(s) du projet, " + cn("IFCRELASSIGNSTOGROUP") + " affectations, " + cn("IFCRELSERVICESBUILDINGS") + " liaisons au bâtiment, références cassées " + cassees);
                             }
                             }
+                            {
+                                var mp = new Projet { Nom = "ifc-classes" };
+                                foreach (var cat in new[] { "Sols", "Plafonds", "Toits", "Poteaux" })
+                                    mp.Objets.Add(new Objet { Nom = cat, Dossier = "RDC/" + cat, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", cat }, { "Niveau", "RDC" } } });
+                                var ifcK = Ifc.Exporter(mp, "classes");
+                                Func<string, int> ck = k => System.Text.RegularExpressions.Regex.Matches(ifcK, k).Count;
+                                note("ifc classes : IFCSLAB FLOOR " + ck("IFCSLAB\\([^\\n]*\\.FLOOR\\.") + ", IFCCOVERING CEILING " + ck("IFCCOVERING\\([^\\n]*\\.CEILING\\.") + ", IFCROOF FLAT_ROOF " + ck("IFCROOF\\([^\\n]*\\.FLAT_ROOF\\.") + ", IFCCOLUMN COLUMN " + ck("IFCCOLUMN\\([^\\n]*\\.COLUMN\\.") + " (attendu 1 de chaque)");
+                            }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
                         }
