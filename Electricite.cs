@@ -27,7 +27,7 @@ namespace DirectBim
             switch (famille.Valeur("Catégorie", ""))
             {
                 case "Appareils d'éclairage": return "40";
-                case "Appareillage": return "180";
+                case "Appareillage": return famille.Nom.StartsWith("Interrupteur") ? "0" : "180";   // un interrupteur ne consomme pas (valeur de départ à moi)
             }
             return "0";
         }

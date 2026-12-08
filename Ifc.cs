@@ -50,6 +50,7 @@ namespace DirectBim
             if (c == "Conduits") return "IFCCABLECARRIERSEGMENT";   // IFC4 : un conduit est un IfcCableCarrierSegment de type CONDUITSEGMENT
             if (c == "Appareils d'éclairage") return "IFCLIGHTFIXTURE";
             if (c == "Équipements électriques") return "IFCELECTRICDISTRIBUTIONBOARD";
+            if (c == "Appareillage") { string fa; o.Params.TryGetValue("Famille", out fa); return (fa ?? "").StartsWith("Interrupteur") ? "IFCSWITCHINGDEVICE" : "IFCOUTLET"; }   // IFC4 : prise = IfcOutlet (POWEROUTLET), interrupteur = IfcSwitchingDevice (TOGGLESWITCH)
             if (c == "Portes") return "IFCDOOR";
             if (c == "Fenêtres") return "IFCWINDOW";
             return "IFCBUILDINGELEMENTPROXY";
@@ -152,6 +153,8 @@ namespace DirectBim
                 string cl = Classe(o);
                 string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
                 if (cl == "IFCCABLECARRIERSEGMENT") pred = o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Conduits" ? ",.CONDUITSEGMENT." : o.Params.ContainsKey("Famille") && o.Params["Famille"].Contains("échelle") ? ",.CABLELADDERSEGMENT." : ",.NOTDEFINED.";
+                if (cl == "IFCOUTLET") pred = ",.POWEROUTLET.";
+                if (cl == "IFCSWITCHINGDEVICE") pred = ",.TOGGLESWITCH.";
                 if (cl == "IFCCABLECARRIERFITTING") { string fm = o.Params.ContainsKey("Famille") ? o.Params["Famille"] : ""; pred = fm.StartsWith("Coude") ? ",.BEND." : fm == "Té" ? ",.TEE." : fm == "Croix" ? ",.CROSS." : fm == "Transition" ? ",.TRANSITION." : ",.NOTDEFINED."; }
                 string fin = cl == "IFCDOOR" ? "," + R(lz) + "," + R(lx) + ",.DOOR.,.NOTDEFINED.,$" : cl == "IFCWINDOW" ? "," + R(lz) + "," + R(lx) + ",.WINDOW.,.NOTDEFINED.,$" : pred;
                 int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + fin + ")");

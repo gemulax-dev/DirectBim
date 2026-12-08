@@ -146,6 +146,8 @@ namespace DirectBim
                 "0|0|0|L|P|E|#E9ECF0\n0|0|-0.01|L-0.1|P-0.1|0.02|#FFE9A8");
             ajout("Prise de courant", "Appareillage", "L=0.08;H=0.08",
                 "0|0|0|L|0.03|H|#F4F4F4\n0|-0.016|H/2-0.015|0.03|0.01|0.03|#2B2B2E");
+            ajout("Interrupteur simple", "Appareillage", "L=0.08;H=0.08",
+                "0|0|0|L|0.03|H|#F4F4F4\n0|-0.016|H/2-0.02|0.02|0.01|0.04|#2B2B2E");
             ajout("Armoire 3 colonnes", "Équipements électriques", "L=2.4;H=2.0;P=0.6",
                 "-L/3|0|0|L/3-0.02|P|H|#B8C0CC\n0|0|0|L/3-0.02|P|H|#B8C0CC\nL/3|0|0|L/3-0.02|P|H|#B8C0CC\n0|-P/2-0.01|H-0.2|L|0.02|0.1|#2B2B2E");
             // familles d'architecture : portes et fenêtres se posent sur un mur (au plus proche), la profondeur P prend l'épaisseur du mur
