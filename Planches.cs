@@ -292,7 +292,7 @@ namespace DirectBim
             string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : "";
             // le centre d'étiquette : centre de l'emprise
             var o2 = new Objet { Dossier = _dossierSel, Type = "equipement", Nom = "Pièce", X = (x0 + x1) / 2, Y = (y0 + y1) / 2, Z = z, LX = x1 - x0, LY = y1 - y0, LZ = 0.01, Couleur = "#DDE1E6" };
-            o2.Params["Catégorie"] = "Pièces"; o2.Params["Famille"] = "Pièce"; o2.Params["Numéro"] = n.ToString(); o2.Params["Surface (m²)"] = aire.ToString("0.##", Inv); o2.Params["Périmètre (m)"] = per.ToString("0.##", Inv);
+            o2.Params["Catégorie"] = "Pièces"; o2.Params["Famille"] = "Pièce"; o2.Params["Numéro"] = n.ToString(); o2.Params["Surface (m²)"] = aire.ToString("0.##", Inv); o2.Params["Périmètre (m)"] = per.ToString("0.##", Inv); o2.Params["Hauteur (m)"] = "2.7";
             o2.Params["Contour"] = string.Join(";", contour.Select(c => c[0].ToString("0.###", Inv) + "," + c[1].ToString("0.###", Inv)));
             if (niveau.Length > 0) o2.Params["Niveau"] = niveau;
             AssurerAncre(o2); _projet.Objets.Add(o2); Diffuser(o2);

@@ -643,13 +643,22 @@ namespace DirectBim
                 case "Ensemble": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Ensemble); return b == null ? "" : b.Nom; }
                 case "Pièce": return PieceDe(o);   // comme le paramètre « Pièce » d'une instance de famille dans Revit : la pièce qui contient l'objet
                 case "Surface (m²)": if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur, 3)); return "";   // surface d'une face du mur (comme « Surface » d'un mur dans Revit)
-                case "Volume (m³)": if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur * o.Largeur, 3)); return "";
+                case "Volume (m³)": if (!o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces") return VolumePiece(o); if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur * o.Largeur, 3)); return "";
                 case "Section (mm)": return Fenetre.SectionTexte(o);
                 case "Désignation": return Fenetre.Designation(o);
                 case "Longueur (m)": return o.EstCdc ? f(new Vector3D(o.X2 - o.X, o.Y2 - o.Y, o.Z2 - o.Z).Length) : "";
             }
             string v2;
             return o.Params.TryGetValue(c, out v2) ? v2 : "";
+        }
+
+        /// <summary>Volume d'une pièce = surface × hauteur (paramètre « Hauteur (m) », 2,70 par défaut). Revit : volume borné par Niveau + Décalage de base et Limite supérieure + Décalage de limite ; ici une hauteur unique (supposition).</summary>
+        internal static string VolumePiece(Objet o)
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture; double a, h = 2.7;
+            if (!o.Params.TryGetValue("Surface (m²)", out string sa) || !double.TryParse(sa.Replace(',', '.'), System.Globalization.NumberStyles.Float, ci, out a)) return "";
+            if (o.Params.TryGetValue("Hauteur (m)", out string sh)) double.TryParse(sh.Replace(',', '.'), System.Globalization.NumberStyles.Float, ci, out h);
+            return Math.Round(a * h, 3).ToString("0.###", ci);
         }
 
         static bool FiltreOk(string v, string op, string cible)

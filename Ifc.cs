@@ -105,9 +105,10 @@ namespace DirectBim
                     if (o.Params.ContainsKey("Contour"))
                         foreach (string c in o.Params["Contour"].Split(';')) { var xy = c.Split(','); double a, b; if (xy.Length == 2 && double.TryParse(xy[0], NumberStyles.Float, Inv, out a) && double.TryParse(xy[1], NumberStyles.Float, Inv, out b)) pts.Add(new[] { a, b }); }
                     if (pts.Count < 3) continue;
+                    double hPiece = 2.7; { double hh; string sh; if (o.Params.TryGetValue("Hauteur (m)", out sh) && double.TryParse(sh.Replace(',', '.'), NumberStyles.Float, Inv, out hh) && hh > 0) hPiece = hh; }
                     int poly = e("IFCPOLYLINE((" + string.Join(",", pts.Concat(new[] { pts[0] }).Select(q => ref_(e("IFCCARTESIANPOINT((" + R(q[0]) + "," + R(q[1]) + "))")))) + "))");
                     int profS = e("IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$," + ref_(poly) + ")");
-                    int solS = e("IFCEXTRUDEDAREASOLID(" + ref_(profS) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(2.7) + ")");
+                    int solS = e("IFCEXTRUDEDAREASOLID(" + ref_(profS) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(hPiece) + ")");
                     int repS = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(solS) + "))");
                     int pdsS = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(repS) + "))");
                     int ptS = e("IFCCARTESIANPOINT((0.,0.," + R(o.Z) + "))"), axS = e("IFCAXIS2PLACEMENT3D(" + ref_(ptS) + ",$,$)");
