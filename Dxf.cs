@@ -69,4 +69,94 @@ namespace DirectBim
             return sb.ToString();
         }
     }
+
+    /// <summary>Un trait lu dans un DXF (unités du dessin) et son calque.</summary>
+    public class TraitDxf { public double X1, Y1, X2, Y2; public string Calque; }
+
+    /// <summary>Lecteur DXF minimal et sans dépendance : LINE, LWPOLYLINE (fermée ou non), POLYLINE/VERTEX, CIRCLE et ARC, tous ramenés à des traits droits. Ignorés : TEXT, HATCH, INSERT (blocs), SPLINE, ELLIPSE, les rayons de courbure (bulge) des polylignes. Fonctionne sur le DXF texte (pas sur le DXF binaire ni le DWG).</summary>
+    public static class DxfLecture
+    {
+        public class Resultat { public List<TraitDxf> Traits = new List<TraitDxf>(); public int Ignores; public double MetresParUnite = 0; public bool Binaire; }
+
+        static readonly double[] MetresInsUnits = { 0, 0.0254, 0.3048, 1609.344, 0.001, 0.01, 1, 1000, 1e-6, 2.54e-8, 1e-9, 0.9144 };   // $INSUNITS 0..11 : sans, pouce, pied, mille, mm, cm, m, km, micron, microinch, nm, yard
+
+        static double D(string v) { double d; return double.TryParse((v ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }
+
+        public static Resultat Lire(string texte)
+        {
+            var res = new Resultat();
+            if (texte.StartsWith("AutoCAD Binary DXF")) { res.Binaire = true; return res; }
+            var l = texte.Replace("\r", "").Split('\n');
+            var codes = new List<int>(); var vals = new List<string>();
+            for (int i = 0; i + 1 < l.Length; i += 2) { int c; if (!int.TryParse(l[i].Trim(), out c)) { i--; continue; } codes.Add(c); vals.Add(l[i + 1].Trim()); }
+            int n = codes.Count, k = 0; string section = "";
+            while (k < n)
+            {
+                if (codes[k] == 0 && vals[k] == "SECTION" && k + 1 < n) { section = vals[k + 1]; k += 2; continue; }
+                if (section == "HEADER" && codes[k] == 9 && vals[k] == "$INSUNITS" && k + 1 < n) { int u = (int)D(vals[k + 1]); if (u > 0 && u < MetresInsUnits.Length) res.MetresParUnite = MetresInsUnits[u]; k += 2; continue; }
+                if (section == "ENTITIES" && codes[k] == 0 && vals[k] != "SECTION" && vals[k] != "ENDSEC" && vals[k] != "EOF")
+                {
+                    string type = vals[k]; int fin = k + 1;
+                    while (fin < n && codes[fin] != 0) fin++;
+                    if (type == "POLYLINE") { while (fin < n && !(codes[fin] == 0 && vals[fin] == "SEQEND")) { fin++; while (fin < n && codes[fin] != 0) fin++; } if (fin < n) { fin++; while (fin < n && codes[fin] != 0) fin++; } }
+                    Entite(res, type, codes, vals, k + 1, fin);
+                    k = fin; continue;
+                }
+                k++;
+            }
+            return res;
+        }
+
+        static void Entite(Resultat r, string type, List<int> c, List<string> v, int a, int b)
+        {
+            string calque = "0"; double x1 = 0, y1 = 0, x2 = 0, y2 = 0, cx = 0, cy = 0, ray = 0, a0 = 0, a1 = 360; int ferme = 0;
+            var pts = new List<double[]>(); double px = double.NaN;
+            for (int i = a; i < b; i++)
+            {
+                switch (c[i])
+                {
+                    case 8: if (type != "VERTEX") calque = v[i]; break;
+                    case 70: if (type == "LWPOLYLINE" || type == "POLYLINE") ferme = (int)D(v[i]) & 1; break;
+                    case 10: if (type == "LWPOLYLINE") px = D(v[i]); else { x1 = D(v[i]); cx = x1; } break;
+                    case 20: if (type == "LWPOLYLINE") { if (!double.IsNaN(px)) pts.Add(new[] { px, D(v[i]) }); px = double.NaN; } else { y1 = D(v[i]); cy = y1; } break;
+                    case 11: x2 = D(v[i]); break;
+                    case 21: y2 = D(v[i]); break;
+                    case 40: ray = D(v[i]); break;
+                    case 50: a0 = D(v[i]); break;
+                    case 51: a1 = D(v[i]); break;
+                }
+            }
+            if (type == "LINE") r.Traits.Add(new TraitDxf { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Calque = calque });
+            else if (type == "LWPOLYLINE") Poly(r, pts, ferme == 1, calque);
+            else if (type == "POLYLINE")
+            {
+                // les sommets sont des entités VERTEX consécutives (déjà dans [a, b[ : on les relit)
+                var sm = new List<double[]>(); double vx = 0, vy = 0; bool dans = false;
+                for (int i = a; i < b; i++)
+                {
+                    if (c[i] == 0 && v[i] == "VERTEX") { if (dans) sm.Add(new[] { vx, vy }); dans = true; vx = vy = 0; }
+                    else if (dans && c[i] == 10) vx = D(v[i]); else if (dans && c[i] == 20) vy = D(v[i]);
+                }
+                if (dans) sm.Add(new[] { vx, vy });
+                Poly(r, sm, ferme == 1, calque);
+            }
+            else if (type == "CIRCLE" || type == "ARC")
+            {
+                double d0 = type == "CIRCLE" ? 0 : a0, d1 = type == "CIRCLE" ? 360 : a1; if (d1 <= d0) d1 += 360;
+                int seg = Math.Max(4, (int)Math.Ceiling((d1 - d0) / 7.5));   // un segment par 7,5° (48 pour un cercle, comme le cercle de détail)
+                for (int i = 0; i < seg; i++)
+                {
+                    double t0 = (d0 + (d1 - d0) * i / seg) * Math.PI / 180, t1 = (d0 + (d1 - d0) * (i + 1) / seg) * Math.PI / 180;
+                    r.Traits.Add(new TraitDxf { X1 = cx + ray * Math.Cos(t0), Y1 = cy + ray * Math.Sin(t0), X2 = cx + ray * Math.Cos(t1), Y2 = cy + ray * Math.Sin(t1), Calque = calque });
+                }
+            }
+            else if (type != "VERTEX" && type != "SEQEND") r.Ignores++;
+        }
+
+        static void Poly(Resultat r, List<double[]> p, bool ferme, string calque)
+        {
+            for (int i = 0; i + 1 < p.Count; i++) r.Traits.Add(new TraitDxf { X1 = p[i][0], Y1 = p[i][1], X2 = p[i + 1][0], Y2 = p[i + 1][1], Calque = calque });
+            if (ferme && p.Count > 2) r.Traits.Add(new TraitDxf { X1 = p[p.Count - 1][0], Y1 = p[p.Count - 1][1], X2 = p[0][0], Y2 = p[0][1], Calque = calque });
+        }
+    }
 }

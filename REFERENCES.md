@@ -2,6 +2,9 @@
 
 Règle : DirectBIM garde la main sur son code et son vocabulaire. Une dépendance n'entre que pour un format ou un calcul que l'on ne veut pas réécrire, jamais pour l'interface ni le modèle. La seule dépendance NuGet actuelle est `Microsoft.Web.WebView2`. Les licences marquées « à vérifier » viennent de ma connaissance et n'ont pas été relues sur le dépôt : à contrôler avant tout ajout.
 
+## Règle en vigueur jusqu'au choix de la licence (décision de l'utilisateur, 2026-12-08)
+L'utilisateur veut d'abord développer DirectBIM à fond avant de choisir sa licence. Donc : aucune dépendance sous licence GPL, LGPL, AGPL ou communautaire dans le produit ; seulement MIT, BSD, Apache-2, Boost, ISC, ou notre propre code. Les logiciels sous licences contaminantes ne servent que d'outils externes (contrôle) ou de référence de comportement.
+
 ## Interdit comme source de code
 - **ZWCAD** (ZWSOFT) : commercial et propriétaire, pas open source ([contrat de licence](https://www.zwsoft.com/zwcad/support/zwcad-eula)). On peut l'utiliser comme utilitaire pour ouvrir et vérifier les DXF/DWG que DirectBIM écrit ; on ne copie ni code ni comportement interne, et il ne dit rien du comportement de Revit.
 - **Revit, AutoCAD** : références de comportement uniquement, par l'aide officielle Autodesk et l'enregistreur (`outils/revit-enregistreur`).
@@ -130,7 +133,7 @@ Playwright (Apache-2), GitHub Actions, Chrome headless, ezdxf, pypdf, qpdf : dé
 5. Nomenclatures : ClosedXML pour l'export Excel.
 
 ## Ce qui est fait avec ces références
-- Export DXF d'une planche (`Dxf.cs`), sans dépendance, relu et audité avec ezdxf (voir AVANCEMENT.md).
+- Export DXF d'une planche et import DXF en lignes de détail (`Dxf.cs`, `ImportDxf.cs`), sans dépendance, contrôlés avec ezdxf (voir AVANCEMENT.md).
 
 ## À décider (choix de direction, pour l'utilisateur)
 1. Import DXF/DWG comme fond de plan (« Lier un CAD » de Revit) : ajouter netDxf ou ACadSharp, ou écrire notre lecteur DXF (texte, simple) ?

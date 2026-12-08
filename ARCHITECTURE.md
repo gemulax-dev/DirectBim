@@ -134,7 +134,7 @@ Accroches : `snapObjets` (page.html) cherche extrémité/milieu/intersection/cen
 Nomenclatures sur planche : `Placements` accepte les Items `liste` ; `Fenetre.TableauListe` (via `FenetreListe.Tableau()`) fournit les lignes ; aperçu = Grid, PDF = cellules vectorielles (`ExporterPdf`). `PlacerListeSurPlanche` ajoute le nom de la liste à « Vues placées ».
 
 ## DXF (Dxf.cs)
-`DxfMini` écrit un DXF R2000 (LINE, LWPOLYLINE fermée, TEXT centré ; accents en \\U+XXXX). `FenetrePlanche.EcrireDxf` reprend la couche vectorielle des vues (JSON de `VecteurCapture`) comme le PDF. Références open source : `REFERENCES.md`.
+`DxfMini` écrit un DXF R2000 (LINE, LWPOLYLINE fermée, TEXT centré ; accents en \\U+XXXX). `FenetrePlanche.EcrireDxf` reprend la couche vectorielle des vues (JSON de `VecteurCapture`) comme le PDF. `DxfLecture.Lire` (lecteur DXF texte) alimente `Fenetre.ImporterDxfTexte` (ImportDxf.cs) : traits → lignes de détail du niveau actif. Références open source : `REFERENCES.md`.
 
 ## Coupes vectorielles
 `primsSec()` (page.html) : pour une vue Coupe/Élévation, `__vecteur()` renvoie polygones et traits en coordonnées (droite, haut) de la vue. Chaque objet (murs, sols, CDC, parties de familles, portes/fenêtres) est projeté ; coupé par le plan d = 0 → intersection du volume (murs `mur`, dalles `sol` + hachures, autres `fam`), sinon enveloppe projetée en `bas`, trait fin ; tri du plus loin au plus proche, découpe au cadre w/h. Même `DessinerVecteur` que les plans. Pas de lignes cachées ; pas dessiné à l'écran. Tests : `test_interaction.py` (« coupe vectorielle »), Autotest `coupe vectorielle sur planche`.
