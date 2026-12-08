@@ -163,7 +163,7 @@ namespace DirectBim
                         if (pl != null) { OuvrirPlanche(pl); note("planche ouverte : " + pl.Nom + " | " + pl.Valeur("Vues placées (id|x|y|largeur|hauteur en mm)")); } else note("aucune planche avec des vues");
                         phase = 22; depuis = DateTime.Now;
                     }
-                    else if (phase == 22 && (sec > 40 || (sec > 12 && File.Exists(Path.Combine(sortie, "planche-test.pdf"))))) { marque("11-planche"); note("PDF : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); phase = 23; depuis = DateTime.Now; }
+                    else if (phase == 22 && (sec > 40 || (sec > 12 && File.Exists(Path.Combine(sortie, "planche-test.pdf"))))) { marque("11-planche"); note("PDF : " + (File.Exists(Path.Combine(sortie, "planche-test.pdf")) ? new FileInfo(Path.Combine(sortie, "planche-test.pdf")).Length + " octets" : "absent")); note("DXF de planche : " + (File.Exists(Path.Combine(sortie, "planche-test.dxf")) ? new FileInfo(Path.Combine(sortie, "planche-test.dxf")).Length + " octets" : "absent") + (File.Exists(Path.Combine(sortie, "dxf-erreur.txt")) ? " (erreur : voir dxf-erreur.txt)" : "")); phase = 23; depuis = DateTime.Now; }
                     else if (phase == 23 && sec > 3)
                     {
                         foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close();

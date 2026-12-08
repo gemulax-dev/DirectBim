@@ -586,10 +586,18 @@ namespace DirectBim
             Title = "Planche : " + p.Nom; Width = 1100; Height = 760; Background = new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6));
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8) };
             var bAct = new Button { Content = "Actualiser les images", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
-            var bPdf = new Button { Content = "Exporter en PDF", Padding = new Thickness(10, 3, 10, 3) };
+            var bPdf = new Button { Content = "Exporter en PDF", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 6, 0) };
+            var bDxf = new Button { Content = "Exporter en DXF", Padding = new Thickness(10, 3, 10, 3) };
+            bDxf.Click += (s, e) =>
+            {
+                var d = new Microsoft.Win32.SaveFileDialog { Filter = "DXF|*.dxf", FileName = _p.Nom.Replace(':', '-').Replace('/', '-') + ".dxf" };
+                if (d.ShowDialog() != true) return;
+                try { int n = EcrireDxf(d.FileName); _etat.Text = "DXF écrit (" + n + " vue(s) vectorielle(s)) : " + d.FileName; }
+                catch (Exception ex) { _etat.Text = "Export DXF impossible : " + ex.Message; }
+            };
             bAct.Click += async (s, e) => await Actualiser();
             bPdf.Click += (s, e) => ExporterPdf(null);
-            bar.Children.Add(bAct); bar.Children.Add(bPdf); bar.Children.Add(_etat);
+            bar.Children.Add(bAct); bar.Children.Add(bPdf); bar.Children.Add(bDxf); bar.Children.Add(_etat);
             var vb = new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(12), Child = _feuille };
             var dock = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top); dock.Children.Add(bar); dock.Children.Add(vb);
@@ -722,6 +730,7 @@ namespace DirectBim
             };
         }
 
+        public int BilanDxf;
         public async Task Actualiser()
         {
             Item avant = _f.VueActive();
@@ -736,7 +745,7 @@ namespace DirectBim
             _f.RevenirVue(avant);
             BilanVecteurs = _vecteurs.Count + " vue(s) vectorielle(s) sur " + _pl.Count;
             _etat.Text = _pl.Count + " vue(s) à jour";
-            if (DossierTest != null) ExporterPdf(System.IO.Path.Combine(DossierTest, "planche-test.pdf"));
+            if (DossierTest != null) { try { BilanDxf = EcrireDxf(System.IO.Path.Combine(DossierTest, "planche-test.dxf")); } catch (Exception ex) { BilanDxf = -1; File.WriteAllText(System.IO.Path.Combine(DossierTest, "dxf-erreur.txt"), ex.ToString()); } ExporterPdf(System.IO.Path.Combine(DossierTest, "planche-test.pdf")); }
         }
 
         /// <summary>Couche vectorielle du plan (poché, hachures, traits à plume, cotes, textes) posée sur l'image.</summary>
@@ -781,6 +790,48 @@ namespace DirectBim
                         pdf.Lien(cx - rr * sx, cy - rr * sy, 2 * rr * sx, 2 * rr * sy, q.GetProperty("fol").GetString());
                     }
             }
+        }
+
+        /// <summary>Même couche vectorielle que le PDF, écrite en DXF (mm de la planche). Les polygones couleur et les hachures ne sont pas repris : contours seulement.</summary>
+        static void DessinerVecteurDxf(DxfMini dxf, string json, double x, double y, double w, double h)
+        {
+            using (var d = System.Text.Json.JsonDocument.Parse(json))
+            {
+                var R = d.RootElement; var rc = R.GetProperty("rect");
+                double x0 = rc[0].GetDouble(), x1 = rc[1].GetDouble(), y0 = rc[2].GetDouble(), y1 = rc[3].GetDouble();
+                double sx = w / (x1 - x0), sy = h / (y1 - y0);
+                Func<System.Text.Json.JsonElement, double[]> pt = e => new[] { x + (e[0].GetDouble() - x0) * sx, y + (e[1].GetDouble() - y0) * sy };
+                foreach (var q in R.GetProperty("polys").EnumerateArray())
+                {
+                    string k = q.GetProperty("k").GetString();
+                    if (k == "coul") continue;
+                    dxf.PolyligneFermee(k == "mur" ? "MURS" : k == "sol" ? "SOLS" : k == "fam" ? "FAMILLES" : "ARRIERE-PLAN", k == "mur" ? 7 : 8, q.GetProperty("pts").EnumerateArray().Select(pt).ToList());
+                }
+                foreach (var l in R.GetProperty("lines").EnumerateArray())
+                {
+                    var a = pt(l.GetProperty("a")); var b = pt(l.GetProperty("b"));
+                    dxf.Ligne("TRAITS", 7, a[0], a[1], b[0], b[1]);
+                }
+                foreach (var t in R.GetProperty("texts").EnumerateArray())
+                    dxf.TexteCentre("TEXTES", 7, x + (t.GetProperty("x").GetDouble() - x0) * sx, y + (t.GetProperty("y").GetDouble() - y0) * sy, t.GetProperty("h").GetDouble() * sx * 0.9, t.GetProperty("rot").GetDouble(), t.GetProperty("txt").GetString());
+            }
+        }
+
+        /// <summary>Écrit la planche en DXF : cadre, puis la couche vectorielle de chaque vue placée (vues sans vecteur et nomenclatures ignorées).</summary>
+        public int EcrireDxf(string chemin)
+        {
+            var dxf = new DxfMini();
+            double W = _fmt[0], H = _fmt[1];
+            dxf.PolyligneFermee("CADRE", 7, new List<double[]> { new[] { 5.0, 5.0 }, new[] { W - 5, 5.0 }, new[] { W - 5, H - 5 }, new[] { 5.0, H - 5 } });
+            int vues = 0;
+            foreach (Placement r in _pl)
+            {
+                string vec; if (!_vecteurs.TryGetValue(r.Id, out vec)) continue;
+                double x = r.X - r.L / 2, y = r.Y - r.H / 2;
+                try { DessinerVecteurDxf(dxf, vec, x, y, r.L, r.H); vues++; } catch { }
+            }
+            File.WriteAllText(chemin, dxf.Texte(), new System.Text.UTF8Encoding(false));
+            return vues;
         }
 
         public void ExporterPour(string chemin) { ExporterPdf(chemin); }
