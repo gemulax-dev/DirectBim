@@ -773,17 +773,35 @@ namespace DirectBim
                 bool totaux = _liste.Valeur("Totaux généraux", "Oui") != "Non";               // Revit : « Grand totals »
                 var groupes = tous.GroupBy(o => Val(o, regroupe), StringComparer.CurrentCultureIgnoreCase);
                 var groupesTries = ordreGroupes ? groupes.OrderByDescending(g => g.Key, new Naturel()) : groupes.OrderBy(g => g.Key, new Naturel());
+                string pied = _liste.Valeur("Pied de groupe", "Aucun");                        // Revit : « Footer » (Title, count, and totals / Title and totals / Count and totals / Totals only)
+                bool entete = _liste.Valeur("En-tête de groupe", "Non") == "Oui";             // Revit : « Header »
+                bool videApres = _liste.Valeur("Ligne vide entre groupes", "Non") == "Oui";    // Revit : « Blank line »
+                Func<string[]> vide = () => cols.Select(c => "").Concat(new[] { "" }).ToArray();
                 if (detaille)
-                    _lignes = groupesTries.SelectMany(g => g).Select(o => new LigneListe
+                {
+                    _lignes = new List<LigneListe>();
+                    foreach (var g in groupesTries)
                     {
-                        O = o, V = cols.Select(c => c.StartsWith("Σ") ? somme(new[] { o }, c) : Val(o, c)).Concat(new[] { "1" }).ToArray()
-                    }).ToList();
+                        var go = g.ToList();
+                        if (entete) { var v = vide(); v[0] = g.Key; _lignes.Add(new LigneListe { O = go[0], Total = true, V = v }); }
+                        foreach (var o in go)
+                            _lignes.Add(new LigneListe { O = o, V = cols.Select(c => c.StartsWith("Σ") ? somme(new[] { o }, c) : Val(o, c)).Concat(new[] { "1" }).ToArray() });
+                        if (pied != "Aucun")
+                        {
+                            var v = cols.Select(c => c.StartsWith("Σ") ? somme(go, c) : "").Concat(new[] { "" }).ToArray();
+                            string n = go.Count.ToString();
+                            v[0] = pied == "Titre, quantité et totaux" ? g.Key + " : " + n : pied == "Titre et totaux" ? g.Key : pied == "Quantité et totaux" ? n : "";
+                            _lignes.Add(new LigneListe { O = go[0], Total = true, V = v });
+                        }
+                        if (videApres) _lignes.Add(new LigneListe { O = go[0], Total = true, V = vide() });
+                    }
+                }
                 else
                     _lignes = groupesTries.Select(g => new LigneListe
                     {
                         O = g.First(),
                         V = cols.Select(c => { if (c.StartsWith("Σ")) return somme(g, c); var vs = g.Select(o => Val(o, c)).Distinct().ToList(); return c == regroupe ? g.Key : vs.Count == 1 ? vs[0] : "*"; }).Concat(new[] { g.Count().ToString() }).ToArray()
-                    }).ToList();
+                    }).SelectMany(l => videApres ? new[] { l, new LigneListe { O = l.O, Total = true, V = vide() } } : new[] { l }).ToList();
                 if (totaux && cols.Any(c => c.StartsWith("Σ")) && _lignes.Count > 0)
                     _lignes.Add(new LigneListe { O = _lignes[0].O, Total = true, V = cols.Select((c, i) => c.StartsWith("Σ") ? somme(tous, c) : i == 0 ? "Total" : "").Concat(new[] { tous.Count.ToString() }).ToArray() });
                 _colonnes.Add("Quantité");

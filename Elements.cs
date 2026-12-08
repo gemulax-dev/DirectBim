@@ -97,6 +97,9 @@ namespace DirectBim
                         new Def("Contenu", "Regrouper par", ""),
                         new Def("Contenu", "Détailler chaque instance", "Non", new[] { "Non", "Oui" }),
                         new Def("Contenu", "Totaux généraux", "Oui", new[] { "Oui", "Non" }),
+                        new Def("Contenu", "En-tête de groupe", "Non", new[] { "Non", "Oui" }),
+                        new Def("Contenu", "Pied de groupe", "Aucun", new[] { "Aucun", "Titre, quantité et totaux", "Titre et totaux", "Quantité et totaux", "Totaux seulement" }),
+                        new Def("Contenu", "Ligne vide entre groupes", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "planche":

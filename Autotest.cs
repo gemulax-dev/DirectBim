@@ -403,6 +403,14 @@ namespace DirectBim
                                     bool tot(System.Collections.Generic.IEnumerable<string[]> t) => t.Skip(1).Any(r => r[0] == "Total");
                                     note("détail de nomenclature : résumé " + rs.Count + " ligne(s) avec total " + tot(rs) + " (True) ; détaillé " + rd.Count + " ligne(s) (>= résumé " + (rd.Count >= rs.Count) + ") avec total " + tot(rd) + " (True) ; sans totaux généraux " + tot(rn) + " (False)");
                                 }
+                                {   // en-tête, pied et ligne vide des groupes (Revit : Header, Footer, Blank line)
+                                    var lgr = new Item { Genre = "liste", Nom = "Groupes test" }; lgr.Params["Source"] = "Tous"; lgr.Params["Colonnes"] = "Catégorie,Σ Volume (m³)"; lgr.Params["Regrouper par"] = "Catégorie"; lgr.Params["Détailler chaque instance"] = "Oui"; lgr.Params["Totaux généraux"] = "Non";
+                                    var g0 = new FenetreListe(_projet, lgr).Tableau(); int ng = g0.Skip(1).Select(r => r[0]).Distinct().Count();
+                                    lgr.Params["En-tête de groupe"] = "Oui"; lgr.Params["Pied de groupe"] = "Titre, quantité et totaux"; lgr.Params["Ligne vide entre groupes"] = "Oui";
+                                    var g1 = new FenetreListe(_projet, lgr).Tableau();
+                                    int vides = g1.Skip(1).Count(r => r.All(c => c.Length == 0)), pieds = g1.Skip(1).Count(r => r[0].Contains(" : "));
+                                    note("groupes de nomenclature : " + g0.Count + " ligne(s) sans options, " + g1.Count + " avec ; groupes " + ng + " ; lignes vides " + vides + " (attendu " + ng + ") ; pieds " + pieds + " (attendu " + ng + ") ; ajout attendu " + (3 * ng) + " : " + (g1.Count - g0.Count));
+                                }
                                 {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
                                     var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
                                     if (cv != null)
