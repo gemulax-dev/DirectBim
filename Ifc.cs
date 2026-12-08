@@ -97,6 +97,7 @@ namespace DirectBim
 
             int compte = 0; var elemDe = new Dictionary<string, int>(); var ouvertures = new List<Tuple<string, int, int>>();
             var espaces = new Dictionary<string, List<int>>();
+            var typesIfc = new Dictionary<string, List<int>>();   // « classe|nom du type » -> occurrences
             foreach (Objet o in p.Objets)
             {
                 string niv = o.Params.ContainsKey("Niveau") ? o.Params["Niveau"] : "";
@@ -167,6 +168,12 @@ namespace DirectBim
                 string fin = cl == "IFCDOOR" ? "," + R(lz) + "," + R(lx) + ",.DOOR.,.NOTDEFINED.,$" : cl == "IFCWINDOW" ? "," + R(lz) + "," + R(lx) + ",.WINDOW.,.NOTDEFINED.,$" : pred;
                 int el = e(cl + "('" + Guid22() + "',$," + T(o.Nom) + ",$,$," + ref_(plo) + "," + ref_(pds) + "," + T(o.Id) + fin + ")");
                 contenu[niv].Add(el); compte++; elemDe[o.Id] = el;
+                if (cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCDOOR" || cl == "IFCWINDOW")
+                {
+                    // type IFC : paramètre « Type » (murs, dalles) sinon « Famille » (portes, fenêtres) ; un IfcXxxType par nom, relié par IfcRelDefinesByType
+                    string nomT; if (!o.Params.TryGetValue("Type", out nomT) || string.IsNullOrWhiteSpace(nomT)) o.Params.TryGetValue("Famille", out nomT);
+                    if (!string.IsNullOrWhiteSpace(nomT)) { var cle = cl + "|" + nomT; List<int> lt; if (!typesIfc.TryGetValue(cle, out lt)) typesIfc[cle] = lt = new List<int>(); lt.Add(el); }
+                }
                 if ((cl == "IFCDOOR" || cl == "IFCWINDOW") && o.Params.ContainsKey("Hôte"))
                 {
                     // ouverture dans le mur hôte : même volume que l'ouvrage, un peu plus épais que le mur pour traverser
@@ -209,6 +216,15 @@ namespace DirectBim
                 int mur; if (!elemDe.TryGetValue(ov.Item1, out mur)) continue;
                 rel.Add("IFCRELVOIDSELEMENT('" + Guid22() + "',$,$,$," + ref_(mur) + "," + ref_(ov.Item2) + ")");
                 rel.Add("IFCRELFILLSELEMENT('" + Guid22() + "',$,$,$," + ref_(ov.Item2) + "," + ref_(ov.Item3) + ")");
+            }
+            foreach (var kv in typesIfc.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                // IFC4 : IfcWallType / IfcSlabType (10 attributs, PredefinedType), IfcDoorType / IfcWindowType (13 attributs, avec OperationType / PartitioningType)
+                int bar = kv.Key.IndexOf('|'); string cT = kv.Key.Substring(0, bar), nT = kv.Key.Substring(bar + 1), g = "'" + Guid22() + "',$," + T(nT) + ",$,$,$,$,$,$";
+                string def = cT == "IFCWALL" ? "IFCWALLTYPE(" + g + ",.STANDARD.)" : cT == "IFCSLAB" ? "IFCSLABTYPE(" + g + ",.FLOOR.)" :
+                             cT == "IFCDOOR" ? "IFCDOORTYPE(" + g + ",.DOOR.,.NOTDEFINED.,.F.,$)" : "IFCWINDOWTYPE(" + g + ",.WINDOW.,.NOTDEFINED.,.F.,$)";
+                int tp = e(def);
+                rel.Add("IFCRELDEFINESBYTYPE('" + Guid22() + "',$,$,$,(" + string.Join(",", kv.Value.Select(ref_)) + ")," + ref_(tp) + ")");
             }
             foreach (var kv in espaces)
                 rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(storey(kv.Key)) + ",(" + string.Join(",", kv.Value.Select(ref_)) + "))");

@@ -555,6 +555,15 @@ namespace DirectBim
                                 Func<string, int> ck = k => System.Text.RegularExpressions.Regex.Matches(ifcK, k).Count;
                                 note("ifc classes : IFCSLAB FLOOR " + ck("IFCSLAB\\([^\\n]*\\.FLOOR\\.") + ", IFCCOVERING CEILING " + ck("IFCCOVERING\\([^\\n]*\\.CEILING\\.") + ", IFCROOF FLAT_ROOF " + ck("IFCROOF\\([^\\n]*\\.FLAT_ROOF\\.") + ", IFCCOLUMN COLUMN " + ck("IFCCOLUMN\\([^\\n]*\\.COLUMN\\.") + " (attendu 1 de chaque)");
                             }
+                            {
+                                var mt = new Projet { Nom = "ifc-types" };
+                                Func<string, string, string, string, Objet> mk = (nom, cat, typ, fam) => { var ob = new Objet { Nom = nom, Dossier = "RDC/" + cat, LX = 4, LY = 0.2, LZ = 2.8, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", cat }, { "Niveau", "RDC" } } }; if (typ != null) ob.Params["Type"] = typ; if (fam != null) ob.Params["Famille"] = fam; return ob; };
+                                mt.Objets.Add(mk("M1", "Murs", "Générique - 200 mm", "Mur de base")); mt.Objets.Add(mk("M2", "Murs", "Générique - 200 mm", "Mur de base")); mt.Objets.Add(mk("M3", "Murs", "Générique - 100 mm", "Mur de base"));
+                                mt.Objets.Add(mk("S1", "Sols", "Dalle 20", null)); mt.Objets.Add(mk("P1", "Portes", null, "Porte simple")); mt.Objets.Add(mk("F1", "Fenêtres", null, "Fenêtre simple"));
+                                var ifcT = Ifc.Exporter(mt, "types");
+                                Func<string, int> ct = k => System.Text.RegularExpressions.Regex.Matches(ifcT, k).Count;
+                                note("ifc types : IFCWALLTYPE " + ct("IFCWALLTYPE\\(") + " (attendu 2), IFCSLABTYPE " + ct("IFCSLABTYPE\\(") + " (1), IFCDOORTYPE " + ct("IFCDOORTYPE\\(") + " (1), IFCWINDOWTYPE " + ct("IFCWINDOWTYPE\\(") + " (1), IFCRELDEFINESBYTYPE " + ct("IFCRELDEFINESBYTYPE\\(") + " (5)");
+                            }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
                         }

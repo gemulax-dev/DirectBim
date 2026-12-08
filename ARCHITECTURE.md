@@ -15,7 +15,7 @@
 | Fenetre.cs | Fenêtre principale, barre d'outils, événements distants, `Afficher()`. |
 | FenetreArbre.cs | Arborescence, panneau de propriétés, items, ouverture des vues et plans (`OuvrirVue`). |
 | FenetreEdition.cs | Sélection, annuler/refaire (instantanés avant/après), déplacer, copier/coller, niveaux auto. |
-| Ifc.cs | Export IFC4 (volumes extrudés, quantités, circuits en IfcDistributionCircuit). |
+| Ifc.cs | Export IFC4 (volumes extrudés, quantités, types IfcWallType / IfcSlabType / IfcDoorType / IfcWindowType, circuits en IfcDistributionCircuit). |
 | Extensions.cs | API d'extensions (`IExtension`, `IContexte`), chargement des DLL de `%LOCALAPPDATA%\DirectBIM\extensions`. |
 | Vue3D.cs | Pont vers la page : scène, géométrie, sélection, plans, caméra, curseurs. `Parasite()` masque les catégories 2D. |
 | PageWeb.cs | Moteur 3D : instancing, arêtes, styles, gizmo, plan (ortho + coupe), picking. |
@@ -130,6 +130,8 @@ Coin (TR) : `CoinObjets` (intersection des axes, on garde la partie cliquée). �
 Accroches : `snapObjets` (page.html) cherche extrémité/milieu/intersection/centre/plus proche sur les arêtes orientées et l'axe des objets à axe, tolérance 12 px, marqueur dans `gSnap`, SO = désactiver ; `tracePoint` les applique à tous les outils de tracé. `pickLigne` : objet à axe le plus proche du curseur (indépendant des nuages de points) pour TR, SL, OF, MM.
 
 ## IFC (Ifc.cs)
+
+Types : murs et dalles → IfcWallType / IfcSlabType (nom = paramètre « Type »), portes et fenêtres → IfcDoorType / IfcWindowType (nom = « Type » sinon « Famille »), un type par nom, relié aux occurrences par IfcRelDefinesByType.
 `Ifc.Exporter(projet, nom)` → texte STEP IFC4. Classes par catégorie (`Classe()`) : Plafonds → IfcCovering (CEILING), Toits → IfcRoof (FLAT_ROOF), Poteaux → IfcColumn (COLUMN), Sols → IfcSlab (FLOOR). Murs et dalles reçoivent aussi un IfcElementQuantity (Qto_WallBaseQuantities / Qto_SlabBaseQuantities, calculés sur la boîte exportée). Un IfcBuildingStorey par `Niveau` (altitude = « Altitude (m) » du niveau), un élément par objet : boîte `IfcExtrudedAreaSolid` (équipement : LX×LY×LZ, base Z, rotation Rot ; CDC : longueur de l'axe × Largeur × Hauteur). Géométrie importée = emprise seulement. Classes : Murs→IfcWall, Sols→IfcSlab, Chemins de câbles→IfcCableCarrierSegment, Conduits→IfcDuctSegment, Appareils d'éclairage→IfcLightFixture, Équipements électriques→IfcElectricDistributionBoard, Appareillage→IfcOutlet (POWEROUTLET) ou, si la famille commence par « Interrupteur », IfcSwitchingDevice (TOGGLESWITCH), sinon IfcBuildingElementProxy. Paramètres → IfcPropertySet « DirectBIM ». Pièces (catégorie « Pièces », param. Contour) → IfcSpace (contour extrudé sur « Hauteur (m) » de la pièce, 2,70 par défaut, rattaché à l'étage par IfcRelAggregates) ; Portes/Fenêtres → IfcDoor/IfcWindow (hauteur/largeur = LZ/LX) ; si « Hôte » est renseigné : IfcOpeningElement de même volume + IfcRelVoidsElement (mur) + IfcRelFillsElement. Autotest : ligne « ifc pièces/ouvertures » (comptes + références cassées). Bouton Fichier > Exporter IFC.
 Nomenclatures sur planche : `Placements` accepte les Items `liste` ; `Fenetre.TableauListe` (via `FenetreListe.Tableau()`) fournit les lignes ; aperçu = Grid, PDF = cellules vectorielles (`ExporterPdf`). `PlacerListeSurPlanche` ajoute le nom de la liste à « Vues placées ».
 
