@@ -123,6 +123,9 @@ namespace DirectBim
                         new Def("Cartouche", "Indice", "A"),
                         new Def("Cartouche", "Statut", "En cours", new[] { "En cours", "Pour diffusion", "Pour exécution" }),
                         new Def("Cartouche", "Date", ""),
+                        new Def("Cartouche", "Dessiné par", ""),
+                        new Def("Cartouche", "Vérifié par", ""),
+                        new Def("Cartouche", "Conçu par", ""),
                         new Def("Cartouche", "Approuvé par", ""),
                         new Def("Cartouche", "Révisions affichées", "Nuages des vues", new[] { "Nuages des vues", "Toutes", "Aucune" })
                     };

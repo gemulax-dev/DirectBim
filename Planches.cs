@@ -747,16 +747,22 @@ namespace DirectBim
         List<string[]> LignesCartouche()
         {
             Func<string, string> v = k => _p.Valeur(k, "");
-            return new List<string[]>
+            var l = new List<string[]>
             {
                 new[] { "Planche", _p.Nom }, new[] { "Numéro", v("Numéro") + (v("Indice").Length > 0 ? "  ·  indice " + v("Indice") : "") },
                 new[] { "Statut", v("Statut") }, new[] { "Émetteur", v("Émetteur") }, new[] { "Date", v("Date").Length > 0 ? v("Date") : DateTime.Now.ToString("dd/MM/yyyy") }
             };
+            foreach (string k in new[] { "Dessiné par", "Vérifié par", "Conçu par", "Approuvé par" })
+                if (v(k).Length > 0) l.Add(new[] { k, v(k) });
+            return l;
         }
+
+        /// <summary>Hauteur du cartouche en mm : 30 pour les cinq lignes de base, 5,2 de plus par ligne de signature renseignée.</summary>
+        public double HauteurCartouche() { return Math.Max(30, LignesCartouche().Count * 5.2 + 4); }
 
         void Cartouche()
         {
-            double l = 120, h = 30, x = _fmt[0] - 5 - l, y = _fmt[1] - 5 - h;
+            double l = 120, h = HauteurCartouche(), x = _fmt[0] - 5 - l, y = _fmt[1] - 5 - h;
             var r = new Rectangle { Width = l, Height = h, Stroke = Brushes.Black, StrokeThickness = 0.5, Fill = Brushes.White };
             Canvas.SetLeft(r, x); Canvas.SetTop(r, y); _feuille.Children.Add(r);
             var trait = new Rectangle { Width = l, Height = 1.2, Fill = Rec };
@@ -774,7 +780,7 @@ namespace DirectBim
         {
             var rv = _f.LignesRevisions(_p); if (rv.Count == 0) return;
             if (rv.Count > 12) rv = rv.Skip(rv.Count - 12).ToList();
-            double l = 120, rh = 5.2, h = (rv.Count + 1) * rh, x = _fmt[0] - 5 - l, y = _fmt[1] - 5 - 30 - h;
+            double l = 120, rh = 5.2, h = (rv.Count + 1) * rh, x = _fmt[0] - 5 - l, y = _fmt[1] - 5 - HauteurCartouche() - h;
             var r = new Rectangle { Width = l, Height = h, Stroke = Brushes.Black, StrokeThickness = 0.5, Fill = Brushes.White };
             Canvas.SetLeft(r, x); Canvas.SetTop(r, y); _feuille.Children.Add(r);
             var t0 = new TextBlock { Text = "Révisions", FontSize = 3.4, FontWeight = FontWeights.Bold }; Canvas.SetLeft(t0, x + 3); Canvas.SetTop(t0, y + 1); _feuille.Children.Add(t0);
@@ -985,7 +991,7 @@ namespace DirectBim
                     }
                 }
                 if (SansCartouche) return;
-                double cl = 120, ch = 30, cx = _fmt[0] - 5 - cl, cy = 5;
+                double cl = 120, ch = HauteurCartouche(), cx = _fmt[0] - 5 - cl, cy = 5;
                 pdf.Rectangle(cx, cy, cl, ch, 0.5);
                 double ty = cy + ch - 6;
                 foreach (string[] c in LignesCartouche()) { pdf.Texte(cx + 3, ty, 3.4, c[0] + " : " + c[1]); ty -= 5.2; }

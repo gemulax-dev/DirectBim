@@ -20,7 +20,7 @@
 | Vue3D.cs | Pont vers la page : scène, géométrie, sélection, plans, caméra, curseurs. `Parasite()` masque les catégories 2D. Vue 3D : message `{t:"3d", box}` ; `box` vient de `BoiteCoupe(vue)` (FenetreArbre.cs : null, "auto" ou six limites) et la page le traduit en six plans de coupe (`boiteCoupe`). |
 | PageWeb.cs | Moteur 3D : instancing, arêtes, styles, gizmo, plan (ortho + coupe), picking. |
 | Ruban.cs | Ruban (Accueil, Insérer, Vue, Gérer, Extensions), onglets de vues ouvertes ({3D} + plans), barre d'état. |
-| Autotest.cs | Mode `--test` pour la CI Windows. Planches : `FormatPlanche` (Planches.cs) donne la taille de feuille tournée selon le paramètre « Orientation ».  `TitreVisible` (Planches.cs) décide de l'affichage du titre d'une vue posée (« Afficher le titre », « Ligne sous le titre »). |
+| Autotest.cs | Mode `--test` pour la CI Windows. Planches : `FormatPlanche` (Planches.cs) donne la taille de feuille tournée selon le paramètre « Orientation ».  `HauteurCartouche` (Planches.cs : cartouche + lignes de signature renseignées, partagé par l'écran, le tableau de révisions et le PDF). `TitreVisible` (Planches.cs) décide de l'affichage du titre d'une vue posée (« Afficher le titre », « Ligne sous le titre »). |
 | Proprietes.cs, Profils.cs, Programme.cs | Panneau, profils utilisateur, démarrage. |
 
 ## Formats

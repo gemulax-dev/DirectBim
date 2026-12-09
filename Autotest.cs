@@ -413,6 +413,15 @@ namespace DirectBim
                                 var lpl = new Item { Genre = "liste", Nom = "Liste des planches test" }; lpl.Params["Source"] = "Planches"; lpl.Params["Colonnes"] = "Numéro,Nom,Format,Vues,Dernière révision"; lpl.Params["Trier par"] = "Numéro";
                                 var tpl = new FenetreListe(_projet, lpl).Tableau(); var lgp = tpl.FirstOrDefault(r => r.Contains("999"));
                                 note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
+                                {   // signatures du cartouche (Revit : Dessiné par, Vérifié par, Conçu par, Approuvé par)
+                                    var fs = new FenetrePlanche(this, pq); double h0 = fs.HauteurCartouche();
+                                    pq.Params["Dessiné par"] = "AB"; pq.Params["Vérifié par"] = "CD"; double h2 = fs.HauteurCartouche();
+                                    pq.Params["Approuvé par"] = "EF"; double h3 = fs.HauteurCartouche();
+                                    var ls = new Item { Genre = "liste", Nom = "Signatures test" }; ls.Params["Source"] = "Planches"; ls.Params["Colonnes"] = "Numéro,Dessiné par,Vérifié par";
+                                    var ts = new FenetreListe(_projet, ls).Tableau(); var lgs = ts.FirstOrDefault(r => r.Contains("999"));
+                                    note("signatures du cartouche : hauteur " + h0 + " / " + h2 + " / " + h3 + " mm (30 / 40,4 / 45,6) ; liste des planches " + (lgs == null ? "ABSENTE" : string.Join(" | ", lgs)) + " (attendu 999 | AB | CD)");
+                                    pq.Params["Dessiné par"] = ""; pq.Params["Vérifié par"] = ""; pq.Params["Approuvé par"] = ""; fs.Close();
+                                }
                                 {   // tri à plusieurs niveaux, croissant / décroissant (Revit : Trier par / Ensuite par)
                                     var lt = new Item { Genre = "liste", Nom = "Tri test" }; lt.Params["Source"] = "Planches"; lt.Params["Colonnes"] = "Numéro,Nom";
                                     lt.Params["Trier par"] = "Numéro|Croissant"; var ta = new FenetreListe(_projet, lt).Tableau();
