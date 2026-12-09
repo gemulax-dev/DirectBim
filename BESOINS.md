@@ -64,3 +64,5 @@ En-tête / Pied / Ligne vide : source Autodesk « About Sorting Fields in a Sche
 - **Papier de l'export d'une vue seule** : format A0 à A4 et orientation choisis dans deux listes ; la vue remplit la page moins 5 mm de marge (supposition : Revit offre aussi Placement et Zoom, non repris). À enregistrer : export d'une vue seule en portrait dans Revit.
 
 - **Alignement des colonnes de nomenclature (`FenetreListe.Alignements`)**. Source Autodesk « Format a Schedule » : chaque champ a une liste « Alignement » (valeurs non énumérées dans la page lue). Supposition : gauche / centre / droite, en-têtes toujours à gauche. À enregistrer : liste d'alignement dans Revit.
+
+- **IFC : tableaux électriques**. PredefinedType DISTRIBUTIONBOARD choisi par supposition (énumération IFC4 : CONSUMERUNIT, DISTRIBUTIONBOARD, MOTORCONTROLCENTRE, SWITCHBOARD de ma connaissance, page non lue). À confirmer sur la page buildingSMART IfcElectricDistributionBoardTypeEnum ; CONSUMERUNIT / SWITCHBOARD selon le type de tableau reste à décider.
