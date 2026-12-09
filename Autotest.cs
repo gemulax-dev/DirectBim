@@ -565,6 +565,12 @@ namespace DirectBim
                                     note("câblage long : longueur " + cir.Valeur("Longueur (m)") + " m, section " + cir.Valeur("Section retenue (mm²)") + " mm², chute " + cir.Valeur("Chute de tension (%)") + " % (attendu <= 3 avec la section choisie : " + (Num(cir.Valeur("Chute de tension (%)")) <= 3 ? "OK" : "ECHEC") + ")");
                                     _projet.Objets.Remove(tabT); fams[1].Y = 0; RecalculerCircuits();
                                 } catch (Exception ex) { note("ECHEC bloc câblage : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // tableau de répartition : nomenclature à la source « Circuits » (une ligne par circuit, regroupée par tableau)
+                                    var lc = new Item { Genre = "liste", Nom = "Tableau de répartition test" }; lc.Params["Source"] = "Circuits"; lc.Params["Colonnes"] = "Tableau,Numéro de circuit,Σ Charge apparente (VA)"; lc.Params["Regrouper par"] = "Tableau"; lc.Params["Détailler chaque instance"] = "Oui";
+                                    var tc = new FenetreListe(_projet, lc).Tableau(); int nCir = _projet.Items.Count(i => i.Genre == "circuit");
+                                    bool tous = _projet.Items.Where(i => i.Genre == "circuit").All(i => tc.Any(r => r.Contains(i.Valeur("Numéro de circuit"))));
+                                    note("tableau de répartition : " + tc.Count + " ligne(s) pour " + nCir + " circuit(s) ; chaque circuit listé " + tous + " (True)");
+                                } catch (Exception ex) { note("ECHEC bloc tableau de répartition : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // facteurs de demande : classification de charge constante, puis par charge
                                     string typ = cir.Valeur("Type de système"); var cl = new Item { Genre = "classification", Nom = typ }; cl.Params["Méthode"] = "Constante"; cl.Params["Facteur de demande (%)"] = "50"; _projet.Items.Add(cl); RecalculerCircuits();
                                     note("facteur de demande constant (classification « " + typ + " ») : charge " + cir.Valeur("Charge apparente (VA)") + " VA, facteur " + cir.Valeur("Facteur de demande (%)") + " % (50), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA (attendu la moitié)");

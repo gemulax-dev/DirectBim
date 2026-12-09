@@ -95,7 +95,7 @@ namespace DirectBim
                 case "liste":
                     return new List<Def>
                     {
-                        new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous", "Planches" }),
+                        new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous", "Planches", "Circuits" }),
                         new Def("Contenu", "Dossier d'arborescence", ""),
                         new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
                         new Def("Contenu", "Colonnes calculées", ""),

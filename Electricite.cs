@@ -255,10 +255,11 @@ namespace DirectBim
         /// <summary>Nomenclatures de départ : liste des pièces (surfaces totalisées) et appareils par pièce.</summary>
         void NomenclatureDepart()
         {
-            string choix = Choisir("Nomenclature", new[] { "Pièces (surfaces)", "Appareils par pièce", "Chemins de câbles (longueurs)", "Conduits (longueurs)", "Raccords de chemins de câbles", "Murs (longueurs, surfaces, volumes)", "Liste des planches" }); if (string.IsNullOrEmpty(choix)) return;
+            string choix = Choisir("Nomenclature", new[] { "Pièces (surfaces)", "Appareils par pièce", "Chemins de câbles (longueurs)", "Conduits (longueurs)", "Raccords de chemins de câbles", "Murs (longueurs, surfaces, volumes)", "Liste des planches", "Tableau de répartition (circuits)" }); if (string.IsNullOrEmpty(choix)) return;
             var l = new Item { Genre = "liste" }; l.Params["Source"] = "Tous";
             if (choix.StartsWith("Pièces")) { l.Nom = "Pièces"; l.Params["Filtres"] = "Catégorie|Equal|Pièces"; l.Params["Colonnes"] = "Numéro,Nom,Niveau,Σ Surface (m²),Σ Volume (m³),Périmètre (m)"; l.Params["Regrouper par"] = "Numéro"; }
             else if (choix.StartsWith("Appareils")) { l.Nom = "Appareils par pièce"; l.Params["Filtres"] = "Circuit|HasValue|"; l.Params["Colonnes"] = "Pièce,Famille,Circuit,Σ Charge apparente (VA)"; l.Params["Regrouper par"] = "Pièce"; }
+            else if (choix.StartsWith("Tableau de répartition")) { l.Nom = "Tableau de répartition"; l.Params["Source"] = "Circuits"; l.Params["Colonnes"] = "Tableau,Numéro de circuit,Nom de la charge,Phase,Nombre de pôles,Σ Charge apparente (VA),Calibre (A),Section retenue (mm²),Chute de tension (%)"; l.Params["Regrouper par"] = "Tableau"; l.Params["Trier par"] = "Numéro de circuit"; }
             else if (choix.StartsWith("Liste des planches")) { l.Nom = "Liste des planches"; l.Params["Source"] = "Planches"; l.Params["Colonnes"] = "Numéro,Nom,Format,Indice,Statut,Date,Vues,Dernière révision"; l.Params["Trier par"] = "Numéro"; }
             else if (choix.StartsWith("Murs")) { l.Nom = "Murs"; l.Params["Filtres"] = "Catégorie|Equal|Murs"; l.Params["Colonnes"] = "Type,Niveau,Σ Longueur (m),Σ Surface (m²),Σ Volume (m³)"; l.Params["Regrouper par"] = "Type"; }
             else if (choix.StartsWith("Conduits")) { l.Nom = "Conduits"; l.Params["Filtres"] = "Catégorie|Equal|Conduits"; l.Params["Colonnes"] = "Désignation,Σ Longueur (m)"; l.Params["Regrouper par"] = "Désignation"; }

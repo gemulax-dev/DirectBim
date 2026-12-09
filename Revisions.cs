@@ -102,5 +102,19 @@ namespace DirectBim
             }
             return res;
         }
+
+        /// <summary>Tableau de répartition : une ligne par circuit (colonnes = paramètres du circuit). Colonnes de départ par SUPPOSITION (non relevées dans Revit).</summary>
+        internal static List<Objet> CircuitsEnObjets(Projet pr)
+        {
+            var res = new List<Objet>();
+            foreach (Item c in pr.Items.Where(i => i.Genre == "circuit"))
+            {
+                var o = new Objet { Id = c.Id, Nom = c.Nom };
+                foreach (var kv in c.Params) o.Params[kv.Key] = kv.Value;
+                foreach (Def d in Schemas.Pour("circuit")) if (!o.Params.ContainsKey(d.Cle)) o.Params[d.Cle] = d.Defaut;
+                res.Add(o);
+            }
+            return res;
+        }
     }
 }

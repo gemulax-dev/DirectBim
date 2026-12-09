@@ -759,7 +759,7 @@ namespace DirectBim
             _maj = true;
             _colonnes = _liste.Valeur("Colonnes", "Nom,Dossier,X,Y,Z").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             string source = _liste.Valeur("Source", "Équipements");
-            IEnumerable<Objet> objets = source == "Planches" ? Fenetre.PlanchesEnObjets(_projet) : _projet.Objets.Where(o => !Fenetre.Parasite(o));
+            IEnumerable<Objet> objets = source == "Planches" ? Fenetre.PlanchesEnObjets(_projet) : source == "Circuits" ? Fenetre.CircuitsEnObjets(_projet) : _projet.Objets.Where(o => !Fenetre.Parasite(o));
             string catRevit = _liste.Valeur("Catégorie Revit", "");
             if (catRevit.Length > 0) objets = objets.Where(o => string.Equals(Val(o, "Catégorie"), catRevit, StringComparison.CurrentCultureIgnoreCase));
             // filtres issus de Revit (« Champ|Opérateur|Valeur » séparés par « ; »)
@@ -852,7 +852,7 @@ namespace DirectBim
             for (int i = 0; i < _colonnes.Count; i++)
             {
                 string c = _colonnes[i];
-                bool modifiable = !groupe && source != "Planches" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
+                bool modifiable = !groupe && source != "Planches" && source != "Circuits" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
                 var col = new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
                 if (alignes[i] > 0) { var st = new Style(typeof(TextBlock)); st.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, alignes[i] == 2 ? TextAlignment.Right : TextAlignment.Center)); col.ElementStyle = st; }
                 _vue.Columns.Add(col);
