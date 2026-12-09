@@ -182,6 +182,13 @@ namespace DirectBim
                             bool diff = cv.Params[cp] != av; RetournerCoupe(cv);
                             note("coupe retournée : " + ok1 + ", A/B échangés " + ech + ", valeur changée " + diff + ", deux fois = origine " + (P(cv.Params[cp].Split(';')[3].Split(',')[1]) == P(av.Split(';')[3].Split(',')[1])) + (ok1 && ech && diff ? " OK" : " ECHEC"));
                         }
+                        {   // décalage de coupe lointaine : remplace la profondeur du plan de coupe, vide = profondeur d'origine
+                            var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe");
+                            string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe"));
+                            dynamic s0 = LireCoupe(cv.Params[cp], ""), s1 = LireCoupe(cv.Params[cp], "2,5"), s2 = LireCoupe(cv.Params[cp], "abc");
+                            bool okd = Math.Abs((double)s0.p[0] + 15) < 0.01 && Math.Abs((double)s1.p[0] + 2.5) < 0.01 && Math.Abs((double)s2.p[0] + 15) < 0.01;
+                            note("décalage de coupe lointaine : défaut " + s0.p[0] + ", 2,5 → " + s1.p[0] + ", texte invalide → " + s2.p[0] + (okd ? " OK" : " ECHEC"));
+                        }
                         phase = 24; depuis = DateTime.Now;
                     }
                     else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }

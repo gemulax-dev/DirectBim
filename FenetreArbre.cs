@@ -450,7 +450,7 @@ namespace DirectBim
             if (typeVue == "Coupe" || typeVue == "Élévation")
             {
                 string cle = it.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe"));
-                var sec = cle == null ? null : LireCoupe(it.Params[cle]);
+                var sec = cle == null ? null : LireCoupe(it.Params[cle], it.Valeur("Décalage de coupe lointaine (m)", ""));
                 if (sec != null)
                 {
                     int nmc = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -483,7 +483,7 @@ namespace DirectBim
 
         /// <summary>Zone cadrée du plan (x min, y min, x max, y max) si elle a été exportée.</summary>
         /// <summary>Lit « origine ; droite ; haut ; regard ; largeur ; hauteur ; profondeur » (mètres) d'une coupe ou élévation.</summary>
-        object LireCoupe(string t)
+        object LireCoupe(string t, string decalage = "")
         {
             string[] g = (t ?? "").Split(';');
             if (g.Length != 7) return null;
@@ -494,6 +494,8 @@ namespace DirectBim
                 if (c.Length != (i < 4 ? 3 : 2)) return null;
                 v[i] = c.Select(x => P(x.Trim())).ToArray();
             }
+            // Revit : « Far Clip Offset » = distance de la ligne de coupe au plan de coupe lointaine ; vide = la profondeur du plan de coupe.
+            double dec; if (!string.IsNullOrWhiteSpace(decalage) && double.TryParse(decalage.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dec) && dec > 0) v[6] = new[] { -dec, 0.0 };
             if (v[4][1] <= v[4][0] || v[5][1] <= v[5][0] || v[6][1] <= v[6][0]) return null;
             return new { o = v[0], r = v[1], u = v[2], d = v[3], w = v[4], h = v[5], p = v[6] };
         }

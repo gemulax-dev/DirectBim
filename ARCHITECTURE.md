@@ -180,3 +180,5 @@ Numéro de détail (Planches.cs) : `NumeroDetail(planche, vue)` = paramètre « 
 Groupes de nomenclature : paramètres « En-tête de groupe », « Pied de groupe », « Ligne vide entre groupes » de l'Item `liste` (Elements.cs) ; `FenetreListe.Remplir` insère des `LigneListe` à `Total = true` (non sélectionnables, exclues des comptes et des pourcentages) autour de chaque groupe.
 
 Export PDF d'une vue seule : `ExporterVuePdf(vue, chemin)` (Planches.cs) fabrique une planche temporaire A3 (hors projet) qui place la vue en plein format ; dessinée avec `FenetrePlanche.SansCartouche = true` (ni cadre, cartouche, révisions ni titre). Bouton « Exporter la vue » (ruban, Fichier) ; Autotest phase 60.
+
+- Coupes : `LireCoupe(texte, décalage)` (FenetreArbre.cs) lit « Plan de coupe » ; le paramètre de vue « Décalage de coupe lointaine (m) » remplace la profondeur.
