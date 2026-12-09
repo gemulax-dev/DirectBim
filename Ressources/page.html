@@ -1902,6 +1902,7 @@ function drawPlan2D() {
 window.__snap = () => lastSnap;
 window.__pickAt = (x, y) => { const h = pick(x, y), o = h && objetScene(h.id); return h ? { id: h.id, c: !!(o && o.c), cat: o && o.cat } : null; };
 window.__cadre = (x, y, h) => { orthoH = h; ortho.zoom = 1; updateOrtho(); const z = ortho.position.z; ortho.position.set(x, y, z); ctlP.target.set(x, y, ctlP.target.z); ctlP.update(); wake(400); };
+window.__boite = () => ({ n: clipPlanes.length, mode, box: boxV });
 window.__emprise = id => { const p = id ? picks.find(q => q.id === id) : picks.find(q => q.parts && (q.box.max.x - q.box.min.x) > (q.box.max.y - q.box.min.y) * 1.5); return p ? { id: p.id, b: [p.box.min.x, p.box.min.y, p.box.max.x, p.box.max.y], sel: selIds.length, outil: String(outil), d: [p.box.max.x - p.box.min.x, p.box.max.y - p.box.min.y] } : null; };
 window.__sim = id => {
   const log = window.__simLog = [];
@@ -2090,6 +2091,16 @@ function exitPlan() {
   setStyle(style3d);
   applyDecorMode();
 }
+// boîte de coupe d'une vue 3D : « auto » = emprise du modèle ; sinon [xmin, ymin, zmin, xmax, ymax, zmax] en mètres
+function boiteCoupe(b) {
+  if (mode !== '3d') return;
+  if (b === 'auto') { const bb = new THREE.Box3().setFromObject(gModel); b = bb.isEmpty() ? null : [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z]; }
+  boxV = Array.isArray(b) && b.length === 6 ? b : null;
+  clipPlanes = boxV ? [new THREE.Plane(V3(1, 0, 0), -b[0]), new THREE.Plane(V3(-1, 0, 0), b[3]), new THREE.Plane(V3(0, 1, 0), -b[1]), new THREE.Plane(V3(0, -1, 0), b[4]), new THREE.Plane(V3(0, 0, 1), -b[2]), new THREE.Plane(V3(0, 0, -1), b[5])] : [];
+  info(boxV ? 'Boîte de coupe : le modèle est limité à la boîte (X ' + b[0].toFixed(1) + ' à ' + b[3].toFixed(1) + ', Y ' + b[1].toFixed(1) + ' à ' + b[4].toFixed(1) + ', Z ' + b[2].toFixed(1) + ' à ' + b[5].toFixed(1) + ' m).' : '');
+  wake();
+}
+let boxV = null;
 function setStyle(s) {
   style = s;
   document.getElementById('selStyle').value = s;
@@ -2355,7 +2366,7 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }
       case 'focus': focusOn(new THREE.Vector3(m.x, m.y, m.z)); break;
       case 'plan': enterPlan(m); break;
-      case '3d': exitPlan(); break;
+      case '3d': exitPlan(); boiteCoupe(m.box); break;
       case 'style': setStyle(m.s); if (mode === '3d') style3d = m.s; break;
       case 'curseurs': setCurseurs(m.l); break;
       case 'geo-vider': geo = null; geoLoading = false; if (lastScene) buildScene(lastScene); break;

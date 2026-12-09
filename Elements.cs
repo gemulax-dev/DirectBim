@@ -69,6 +69,8 @@ namespace DirectBim
                         new Def("Plan", "Sens de vue", "Vers le bas", new[] { "Vers le bas", "Vers le haut" }),
                         new Def("Caméra", "Position X (m)", "0"), new Def("Caméra", "Position Y (m)", "0"), new Def("Caméra", "Position Z (m)", "1.7"),
                         new Def("Caméra", "Azimut (°)", "0"), new Def("Caméra", "Inclinaison (°)", "0"), new Def("Caméra", "Angle de vue (°)", "60"),
+                        new Def("Étendue", "Boîte de coupe", "Non", new[] { "Non", "Oui" }),
+                        new Def("Étendue", "Limites de la boîte (m)", ""),
                         new Def(Ident, "Gabarit de vue", "<Aucun>", new[] { "<Aucun>", "Électricité", "Coordination" }),
                         new Def(Ident, "Titre sur la planche", ""),
                         new Def(Ident, "Afficher le titre", "Oui", new[] { "Oui", "Non", "Si plusieurs vues" }),

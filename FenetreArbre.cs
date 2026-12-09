@@ -475,7 +475,7 @@ namespace DirectBim
             }
             else
             {
-                Envoyer("{\"t\":\"3d\"}");
+                Envoyer(JsonSerializer.Serialize(new { t = "3d", box = BoiteCoupe(it) }));
                 AllerDansVue(it);
                 EnvoyerStyle(CodeStyle(it.Valeur("Style d'affichage"), "arretes"));
             }
@@ -496,6 +496,17 @@ namespace DirectBim
             }
             if (v[4][1] <= v[4][0] || v[5][1] <= v[5][0] || v[6][1] <= v[6][0]) return null;
             return new { o = v[0], r = v[1], u = v[2], d = v[3], w = v[4], h = v[5], p = v[6] };
+        }
+
+        /// <summary>Boîte de coupe d'une vue 3D : null (aucune), "auto" (emprise du modèle) ou les six limites xmin, ymin, zmin, xmax, ymax, zmax en mètres.</summary>
+        internal static object BoiteCoupe(Item it)
+        {
+            if (it.Valeur("Boîte de coupe", "Non") != "Oui") return null;
+            string[] p = it.Valeur("Limites de la boîte (m)", "").Split(',');
+            if (p.Length != 6) return "auto";
+            var b = new double[6];
+            for (int i = 0; i < 6; i++) b[i] = P(p[i]);
+            return b[3] > b[0] && b[4] > b[1] && b[5] > b[2] ? (object)b : "auto";
         }
 
         double[] ZoneCadree(Item it)

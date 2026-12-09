@@ -70,6 +70,12 @@ with sync_playwright() as p:
         send({"t": "scene", "objets": objs, "liens": [], "sel": []}); pg.wait_for_timeout(1500)
         send({"t": "plan", "z": -7.5, "cut": 1.2, "depth": 3, "style": "cachee", "nom": "Plan test"}); pg.wait_for_timeout(2000)
         pg.evaluate("window.__sim('a')"); pg.wait_for_timeout(500)
+    if not REEL:   # boîte de coupe d'une vue 3D : 6 plans de coupe, puis retour sans boîte
+        send({"t": "3d", "box": [-3, -3, -9, 3, 3, -5]}); pg.wait_for_timeout(500)
+        b1 = pg.evaluate("window.__boite()"); send({"t": "3d", "box": "auto"}); pg.wait_for_timeout(500); b2 = pg.evaluate("window.__boite()")
+        send({"t": "3d"}); pg.wait_for_timeout(500); b3 = pg.evaluate("window.__boite()")
+        print('boîte de coupe :', b1['n'], b2['n'], b3['n'], 'OK' if (b1['n'], b2['n'], b3['n']) == (6, 6, 0) and b1['mode'] == '3d' else 'ECHEC')
+        send({"t": "plan", "z": -7.5, "cut": 1.2, "depth": 3, "style": "cachee", "nom": "Plan test"}); pg.wait_for_timeout(1000)
     sims = [m for m in pg.evaluate("window.__log") if m.get('t') == 'sim']
     for m in sims: print(m['d'])
     print(pg.evaluate("JSON.stringify({px: pxWorld(), step: snapStep(), zoom: cam.zoom, w: dom.clientWidth})") if False else '')
