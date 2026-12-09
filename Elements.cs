@@ -214,6 +214,7 @@ namespace DirectBim
                     {
                         new Def("Annotation", "Type", "", null, true),
                         new Def("Nuage de révision", "Révision", ""),
+                        new Def("Nuage de révision", "Sens des arcs", "Extérieur", new[] { "Extérieur", "Intérieur" }),
                         new Def("Altitude", "Affichage", "Haut", new[] { "Haut", "Bas", "Haut et bas" }),
                         new Def("Altitude", "Base relative", "Projet"),
                         new Def("Altitude", "Repère", ""),

@@ -161,6 +161,10 @@ namespace DirectBim.Enregistreur
             var a = new XYZ(x, y, z); var b = new XYZ(x + w, y, z); var c = new XYZ(x + w, y + h, z); var d = new XYZ(x, y + h, z);
             return new List<Curve> { Line.CreateBound(a, b), Line.CreateBound(b, c), Line.CreateBound(c, d), Line.CreateBound(d, a) };
         }
+        static IList<Curve> Horaire(IList<Curve> c)
+        {
+            var r = new List<Curve>(); for (int i = c.Count - 1; i >= 0; i--) r.Add(c[i].CreateReversed()); return r;
+        }
         static IList<Curve> Cercle(double cx, double cy, double r, double z)
         {
             var o = new XYZ(cx, cy, z);
@@ -189,17 +193,28 @@ namespace DirectBim.Enregistreur
 
                     // dimensions en pieds (1 m = 3,2808 ft) ; centrées sur l'origine de la vue
                     double m = 1.0 / M;
-                    var definitions = new List<Tuple<string, IList<Curve>>>
+                    var definitions = new List<Tuple<string, IList<Curve>, int>>
                     {
-                        Tuple.Create("rectangle-4x2m", Rectangle(0, 0, 4 * m, 2 * m, z)),
-                        Tuple.Create("rectangle-1x1m", Rectangle(6 * m, 0, 1 * m, 1 * m, z)),
-                        Tuple.Create("hexagone-r1.5m", Polygone(11 * m, 1 * m, 1.5 * m, 6, z)),
-                        Tuple.Create("cercle-r1m", Cercle(15 * m, 1 * m, 1 * m, z)),
-                        Tuple.Create("bande-8x0.3m", Rectangle(0, -3 * m, 8 * m, 0.3 * m, z))
+                        Tuple.Create("rectangle-4x2m", Rectangle(0, 0, 4 * m, 2 * m, z), 0),
+                        Tuple.Create("rectangle-1x1m", Rectangle(6 * m, 0, 1 * m, 1 * m, z), 0),
+                        Tuple.Create("hexagone-r1.5m", Polygone(11 * m, 1 * m, 1.5 * m, 6, z), 0),
+                        Tuple.Create("cercle-r1m", Cercle(15 * m, 1 * m, 1 * m, z), 0),
+                        Tuple.Create("bande-8x0.3m", Rectangle(0, -3 * m, 8 * m, 0.3 * m, z), 0),
+                        // pour fixer la longueur d'arc (T) : côtés de 2,5 / 3 / 5 / 6 m à l'échelle d'origine
+                        Tuple.Create("carre-2.5m", Rectangle(0, -8 * m, 2.5 * m, 2.5 * m, z), 0),
+                        Tuple.Create("carre-3m", Rectangle(4 * m, -8 * m, 3 * m, 3 * m, z), 0),
+                        Tuple.Create("carre-5m", Rectangle(8 * m, -8 * m, 5 * m, 5 * m, z), 0),
+                        Tuple.Create("carre-6m", Rectangle(14 * m, -8 * m, 6 * m, 6 * m, z), 0),
+                        // sens horaire (le premier rectangle est anti-horaire)
+                        Tuple.Create("rectangle-4x2m-horaire", Horaire(Rectangle(0, -15 * m, 4 * m, 2 * m, z)), 0),
+                        // l'échelle de la vue change-t-elle les arcs ? même rectangle 4x2 m à 1:50 puis 1:200
+                        Tuple.Create("rectangle-4x2m-echelle-50", Rectangle(0, 0, 4 * m, 2 * m, z), 50),
+                        Tuple.Create("rectangle-4x2m-echelle-200", Rectangle(0, 0, 4 * m, 2 * m, z), 200)
                     };
                     foreach (var d in definitions)
                     {
                         var entree = new Dictionary<string, object> { { "cas", d.Item1 }, { "croquis", d.Item2.Select(Courbe).ToList() } };
+                        if (d.Item3 != 0) { using (var ts = new Transaction(doc, "Échelle")) { ts.Start(); vue.Scale = d.Item3; ts.Commit(); } entree["echelle"] = d.Item3; }
                         try
                         {
                             using (var t = new Transaction(doc, d.Item1)) { t.Start(); var rc = RevisionCloud.Create(doc, vue, rev.Id, d.Item2); t.Commit();
@@ -215,6 +230,7 @@ namespace DirectBim.Enregistreur
                         cas.Add(entree);
                     }
 
+                    if (vue.Scale != (int)res["echelle"]) { using (var ts = new Transaction(doc, "Échelle")) { ts.Start(); vue.Scale = (int)res["echelle"]; ts.Commit(); } }
                     // image de la vue avec les nuages (avant l'annulation)
                     try
                     {

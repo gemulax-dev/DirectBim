@@ -244,7 +244,7 @@ namespace DirectBim
                 if (a.Valeur("Type") == "Nuage")
                 {
                     Item rv = Revisions().FirstOrDefault(r => r.Valeur("Numéro") == a.Valeur("Révision"));
-                    return (object)new { id = a.Id, k = "nuage", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Révision"), aff = rv == null ? "Nuage et repère" : rv.Valeur("Affichage", "Nuage et repère") };
+                    return (object)new { id = a.Id, k = "nuage", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = P(a.Valeur("X2")), y2 = P(a.Valeur("Y2")), txt = a.Valeur("Révision"), sens = a.Valeur("Sens des arcs", "Extérieur"), aff = rv == null ? "Nuage et repère" : rv.Valeur("Affichage", "Nuage et repère") };
                 }
                 if (a.Valeur("Type") == "Altitude")
                 {
