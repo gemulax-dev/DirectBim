@@ -1660,15 +1660,15 @@ function clePiece(o) { return planM.couleurs === 'Département' ? (o.dep || '(sa
 function valeursPieces() { return [...new Set(lastScene.objets.filter(q => q.cat === 'Pièces').map(clePiece))].sort((a, b) => a.localeCompare(b, 'fr')); }
 function couleurPiece(o) { return PALETTE_PIECES[valeursPieces().indexOf(clePiece(o)) % PALETTE_PIECES.length]; }
 let sansOuv = false;   // vrai : les murs sont pleins (détection des pièces)
-// Nuage de révision : arcs reproduisant le relevé de Revit (tests/reference/nuage-revit.json, plan 1:100). Pour chaque côté, n = max(1, plancher(L / T)) périodes
-// de longueur P = L / n ; dans chaque période, deux arcs de cercle dont les centres sont sur le côté : petit (rayon 0,2 P, centre à 0,2 P du début) puis grand
-// (rayon 0,35 P, centre à 0,35 P de la fin), raccordés à l'intersection des deux cercles du côté du renflement. Boucle anti-horaire : le renflement relevé est à gauche
-// du sens de tracé (intérieur) ; « interieur = false » le met à droite. T = 0,02 m x échelle (2 m à 1:100) : déduit d'UNE seule échelle, plancher / arrondi à confirmer.
-function nuageArcs(pts, T, interieur) {
-  const arcs = [], sg = interieur ? 1 : -1;
+// Nuage de révision : arcs reproduisant le relevé de Revit (tests/reference/nuage-revit.json : 17 cas, échelles 1:50, 1:100, 1:200). Pour chaque côté, n = plafond(L / T)
+// périodes de longueur P = L / n, avec T = 0,02 m x échelle ; dans chaque période, deux arcs de cercle dont les centres sont sur le côté : petit (rayon 0,2 P, centre à 0,2 P
+// du début) puis grand (rayon 0,35 P, centre à 0,35 P de la fin), raccordés à l'intersection des deux cercles. Le renflement est TOUJOURS à gauche du sens de tracé
+// (boucle anti-horaire : intérieur ; horaire : extérieur), relevé dans Revit. T : borne basse 0,02 retenue, la vraie valeur est dans [0,02 ; 0,025[ x échelle (non départagé).
+function nuageArcs(pts, T) {
+  const arcs = [], sg = 1;
   for (let e = 0; e < pts.length; e++) {
     const S = pts[e], E = pts[(e + 1) % pts.length], dx = E[0] - S[0], dy = E[1] - S[1], L = Math.hypot(dx, dy); if (L < 1e-9) continue;
-    const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(1, Math.floor(L / T + 1e-9)), P = L / n;
+    const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(1, Math.ceil(L / T - 1e-9)), P = L / n;
     const W = (lx, ly) => [S[0] + ux * lx + nx * ly, S[1] + uy * lx + ny * ly];
     for (let i = 0; i < n; i++) {
       const B = i * P, r2 = 0.2 * P, c2 = B + r2, r1 = 0.35 * P, c1 = (i + 1) * P - r1;
@@ -1800,8 +1800,8 @@ function prims2d() {
       const x0 = Math.min(a.x1, a.x2), x1 = Math.max(a.x1, a.x2), y0 = Math.min(a.y1, a.y2), y1 = Math.max(a.y1, a.y2), aff = a.aff || 'Nuage et repère', pen = PLUME.cote;
       if (aff === 'Aucun') continue;
       if (aff === 'Nuage et repère') {
-        const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];   // anti-horaire
-        for (const ar of nuageArcs(c, 0.02 * den, a.sens === 'Intérieur')) for (let k = 0; k < 12; k++) P.lines.push({ a: ar.pl[k], b: ar.pl[k + 1], pen });
+        const c = a.sens === 'Intérieur' ? [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] : [[x0, y0], [x0, y1], [x1, y1], [x1, y0]];   // le renflement est à gauche du tracé : anti-horaire = intérieur, horaire = extérieur
+        for (const ar of nuageArcs(c, 0.02 * den)) for (let k = 0; k < 12; k++) P.lines.push({ a: ar.pl[k], b: ar.pl[k + 1], pen });
       }
       const ts = 0.007 * den, cx = (x0 + x1) / 2, by = y1 + 0.004 * den, T = [[cx - ts / 2, by], [cx + ts / 2, by], [cx, by + ts * 0.87]];
       for (let i = 0; i < 3; i++) P.lines.push({ a: T[i], b: T[(i + 1) % 3], pen });
