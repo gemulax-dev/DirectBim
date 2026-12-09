@@ -112,6 +112,31 @@ namespace DirectBim
                 }
             }
             AppliquerFacteursDemande(circuits.Where(c => parCircuit.ContainsKey(c.Nom)).ToList(), parCircuit);
+            RecalculerTableaux();
+        }
+
+        /// <summary>Totaux de chaque tableau (aide Autodesk « Panel Schedule Properties », page Revit 2018 sur les propriétés de tableau) :
+        /// charge apparente totale = somme des circuits ; courant total connecté = charge totale / (tension × √3) en triphasé
+        /// (formule donnée par l'aide : « Total Connected Load / (L-L Voltage) (sqrt(3)) »), charge totale / tension sinon.
+        /// Hypothèse : la tension du premier circuit du tableau est la tension L-L ; un tableau mixte est traité en triphasé dès qu'un circuit a 3 pôles.</summary>
+        void RecalculerTableaux()
+        {
+            foreach (Objet t in _projet.Objets.Where(EstTableau).ToList())
+            {
+                var cs = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == t.Nom).ToList();
+                double va = cs.Sum(c => Num(c.Valeur("Charge apparente (VA)")));
+                double u = cs.Count == 0 ? 1 : Math.Max(1, Num(cs[0].Valeur("Tension (V)", "230")));
+                bool triphase = cs.Any(c => c.Valeur("Nombre de pôles", "1") == "3");
+                double courant = va / (triphase ? u * Math.Sqrt(3) : u);
+                string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(courant, 2).ToString("0.##", Inv2);
+                string ancienVa = t.Params.ContainsKey("Charge apparente totale (VA)") ? t.Params["Charge apparente totale (VA)"] : "";
+                string ancienA = t.Params.ContainsKey("Courant total connecté (A)") ? t.Params["Courant total connecté (A)"] : "";
+                if (ancienVa != sva || ancienA != sa)
+                {
+                    t.Params["Charge apparente totale (VA)"] = sva; t.Params["Courant total connecté (A)"] = sa;
+                    Diffuser(t);
+                }
+            }
         }
 
         static readonly double[] SectionsCuivre = { 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240 };   // série normalisée (mm²)

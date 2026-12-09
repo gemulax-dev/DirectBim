@@ -553,6 +553,12 @@ namespace DirectBim
                                 try {   // câblage : longueur (somme X + Y + Z depuis le tableau), chute de tension L x R x I
                                     var tabT = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabT.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabT);
                                     fams[1].X = 3; fams[1].Y = 4; fams[1].Z = 0; RecalculerCircuits();
+                                    {   // totaux du tableau : charge totale = somme des circuits ; courant total = charge / tension (1 phase, 230 V par défaut)
+                                        double vaT = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == "TGBT").Sum(i => Num(i.Valeur("Charge apparente (VA)")));
+                                        string attA = Math.Round(vaT / 230, 2).ToString("0.##", Inv2);
+                                        string gotA = tabT.Params.ContainsKey("Courant total connecté (A)") ? tabT.Params["Courant total connecté (A)"] : "absent";
+                                        note("totaux tableau TGBT : " + (tabT.Params.ContainsKey("Charge apparente totale (VA)") ? tabT.Params["Charge apparente totale (VA)"] : "absent") + " VA, courant total connecté " + gotA + " A (attendu " + attA + " A) : " + (gotA == attA ? "OK" : "ECHEC"));
+                                    }
                                     double iA = Num(cir.Valeur("Courant apparent (A)")), vdAtt = 7 * (0.0225 / Num(cir.Valeur("Section retenue (mm²)"))) * iA;
                                     note("câblage : longueur " + cir.Valeur("Longueur (m)") + " m (attendu 7), section retenue " + cir.Valeur("Section retenue (mm²)") + " mm², chute " + cir.Valeur("Chute de tension (V)") + " V = " + Math.Round(vdAtt, 2) + " (" + cir.Valeur("Chute de tension (%)") + " %), contrôle " + cir.Valeur("Contrôle") + " : " + (cir.Valeur("Longueur (m)") == "7" && Math.Abs(Num(cir.Valeur("Chute de tension (V)")) - Math.Round(vdAtt, 2)) < 0.011 ? "OK" : "ECHEC"));
                                     fams[1].Y = 4000; RecalculerCircuits();
