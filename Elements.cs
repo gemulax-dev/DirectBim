@@ -98,6 +98,7 @@ namespace DirectBim
                         new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
                         new Def("Contenu", "Colonnes calculées", ""),
                         new Def("Contenu", "Colonnes masquées", ""),
+                        new Def("Contenu", "Alignement des colonnes", ""),
                         new Def("Contenu", "Filtre (clé=valeur)", ""),
                         new Def("Contenu", "Trier par", "Nom"),
                         new Def("Contenu", "Regrouper par", ""),

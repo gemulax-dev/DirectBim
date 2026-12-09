@@ -608,6 +608,7 @@ namespace DirectBim
 
         internal void RevenirVue(Item avant) { ActiverOnglet(avant); }
         internal Item VueActive() { return _ongletActif; }
+        internal int[] AlignementsListe(Item l, string[] entetes) { return FenetreListe.Alignements(l, entetes); }
         internal List<string[]> TableauListe(Item l) { var w = new FenetreListe(_projet, l); return w.Tableau(); }
 
         /// <summary>Largeurs relatives des colonnes d'un tableau (selon la longueur du texte), pour la feuille et le PDF.</summary>
@@ -691,7 +692,7 @@ namespace DirectBim
                 Item v = _f.ItemParId(r.Id);
                 if (v != null && v.Genre == "liste")
                 {
-                    var tb = _f.TableauListe(v); var lg = Fenetre.LargeursColonnes(tb);
+                    var tb = _f.TableauListe(v); var lg = Fenetre.LargeursColonnes(tb); var al = _f.AlignementsListe(v, tb[0]);
                     var g = new Grid { Width = r.L, Height = r.H, Background = Brushes.White, Tag = r, Cursor = Cursors.SizeAll };
                     foreach (double w in lg) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
                     for (int i = 0; i <= tb.Count; i++) g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -699,7 +700,7 @@ namespace DirectBim
                     var ti = new TextBlock { Text = v.Nom, FontSize = 3.2, FontWeight = FontWeights.Bold, Margin = new Thickness(1, 0, 0, 0) }; Grid.SetColumnSpan(ti, lg.Length); g.Children.Add(ti);
                     for (int i = 0; i < tb.Count; i++) for (int c = 0; c < lg.Length; c++)
                     {
-                        var t = new TextBlock { Text = c < tb[i].Length ? tb[i][c] : "", FontSize = Math.Min(3, Math.Max(1.2, r.H / (tb.Count + 1) * 0.7)), FontWeight = i == 0 ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(1, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, Background = i == 0 ? new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)) : Brushes.Transparent };
+                        var t = new TextBlock { Text = c < tb[i].Length ? tb[i][c] : "", FontSize = Math.Min(3, Math.Max(1.2, r.H / (tb.Count + 1) * 0.7)), FontWeight = i == 0 ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(1, 0, 0, 0), TextAlignment = i > 0 && c < al.Length && al[c] > 0 ? (al[c] == 2 ? TextAlignment.Right : TextAlignment.Center) : TextAlignment.Left, TextTrimming = TextTrimming.CharacterEllipsis, Background = i == 0 ? new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)) : Brushes.Transparent };
                         Grid.SetRow(t, i + 1); Grid.SetColumn(t, c); g.Children.Add(t);
                     }
                     Canvas.SetLeft(g, r.X - r.L / 2); Canvas.SetTop(g, _fmt[1] - r.Y - r.H / 2);
@@ -947,7 +948,7 @@ namespace DirectBim
                     Item lv = _f.ItemParId(r.Id);
                     if (lv != null && lv.Genre == "liste")
                     {
-                        var tb = _f.TableauListe(lv); var lg = Fenetre.LargeursColonnes(tb);
+                        var tb = _f.TableauListe(lv); var lg = Fenetre.LargeursColonnes(tb); var al = _f.AlignementsListe(lv, tb[0]);
                         double lh = Math.Min(5, (r.H - 5) / Math.Max(1, tb.Count)), corps = lh * 0.65, yy = y + r.H - 5;   // le PDF compte les y vers le haut
                         pdf.Texte(x + 1.5, yy + 1, corps * 1.1, lv.Nom);
                         for (int i = 0; i < tb.Count; i++)
@@ -957,7 +958,9 @@ namespace DirectBim
                             {
                                 double cw = lg[c] * r.L; pdf.Rectangle(cx0, yb, cw, lh, 0.2);
                                 string tx = c < tb[i].Length ? tb[i][c] : ""; int max = Math.Max(1, (int)(cw / (corps * 0.5)));
-                                pdf.Texte(cx0 + 0.8, yb + lh * 0.28, corps, tx.Length > max ? tx.Substring(0, max) : tx); cx0 += cw;
+                                if (tx.Length > max) tx = tx.Substring(0, max);
+                                double lt = tx.Length * corps * 0.5, dx = i > 0 && c < al.Length && al[c] == 2 ? Math.Max(0.8, cw - lt - 0.8) : i > 0 && c < al.Length && al[c] == 1 ? Math.Max(0.8, (cw - lt) / 2) : 0.8;
+                                pdf.Texte(cx0 + dx, yb + lh * 0.28, corps, tx); cx0 += cw;
                             }
                         }
                         pdf.Rectangle(x, y, r.L, r.H, 0.35); continue;

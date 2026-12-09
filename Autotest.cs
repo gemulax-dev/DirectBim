@@ -435,6 +435,11 @@ namespace DirectBim
                                     bool memeOrdre = mq0.Count == mq1.Count && mq0.Zip(mq1, (a, b) => a[0] == b[0]).All(x => x);
                                     note("colonne masquée : " + mq0[0].Length + " -> " + mq1[0].Length + " colonne(s) (attendu 2 -> 1) ; mêmes lignes dans le même ordre " + memeOrdre + " (True)");
                                 }
+                                {   // alignement des colonnes (Revit : Formatting > Alignment)
+                                    var la = new Item { Genre = "liste", Nom = "Alignement test" }; la.Params["Alignement des colonnes"] = "Dossier=Droite ; Nom=Centre ; X=Bizarre";
+                                    var ae = new[] { "Nom", "Dossier", "X" }; var av = FenetreListe.Alignements(la, ae);
+                                    note("alignement des colonnes : " + string.Join(",", av) + " (attendu 1,2,0)");
+                                }
                                 {   // en-tête, pied et ligne vide des groupes (Revit : Header, Footer, Blank line)
                                     var lgr = new Item { Genre = "liste", Nom = "Groupes test" }; lgr.Params["Source"] = "Tous"; lgr.Params["Colonnes"] = "Catégorie,Σ Volume (m³)"; lgr.Params["Regrouper par"] = "Catégorie"; lgr.Params["Détailler chaque instance"] = "Oui"; lgr.Params["Totaux généraux"] = "Non";
                                     var g0 = new FenetreListe(_projet, lgr).Tableau(); int ng = g0.Skip(1).Select(r => r[0]).Distinct().Count();

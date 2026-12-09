@@ -575,6 +575,20 @@ namespace DirectBim
 
         /// <summary>Le tableau tel qu'affiché : première ligne = en-têtes, puis une ligne par groupe ou objet.</summary>
         public List<string[]> Tableau() { var t = new List<string[]> { _colonnes.ToArray() }; t.AddRange(_lignes.Select(l => l.V.ToArray())); return t; }
+        /// <summary>Alignement de chaque colonne affichée (Revit : Formatting > Alignment) : 0 gauche, 1 centre, 2 droite. Paramètre « Colonne=Droite ; Colonne=Centre » ; sans réglage : gauche.</summary>
+        public static int[] Alignements(Item liste, string[] entetes)
+        {
+            var r = new int[entetes.Length];
+            foreach (string d in liste.Valeur("Alignement des colonnes", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eg = d.LastIndexOf('='); if (eg <= 0) continue;
+                string nom = d.Substring(0, eg).Trim(), a = d.Substring(eg + 1).Trim().ToLowerInvariant();
+                int v = a == "droite" ? 2 : a == "centre" ? 1 : a == "gauche" ? 0 : -1; if (v < 0) continue;
+                for (int i = 0; i < entetes.Length; i++) if (entetes[i] == nom) r[i] = v;
+            }
+            return r;
+        }
+        public int[] AlignementsColonnes() { return Alignements(_liste, _colonnes.ToArray()); }
         public string Resume { get { return _compte.Text + " | " + string.Join(" ; ", _lignes.Take(6).Select(l => string.Join(" / ", l.V))); } }
         public void SelectionnerLigne(int i) { if (i >= 0 && i < _lignes.Count) { _vue.SelectedIndex = i; _vue.ScrollIntoView(_lignes[i]); } }
 
@@ -834,11 +848,14 @@ namespace DirectBim
             }
 
             _vue.Columns.Clear();
+            var alignes = AlignementsColonnes();
             for (int i = 0; i < _colonnes.Count; i++)
             {
                 string c = _colonnes[i];
                 bool modifiable = !groupe && source != "Planches" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
-                _vue.Columns.Add(new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable });
+                var col = new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
+                if (alignes[i] > 0) { var st = new Style(typeof(TextBlock)); st.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, alignes[i] == 2 ? TextAlignment.Right : TextAlignment.Center)); col.ElementStyle = st; }
+                _vue.Columns.Add(col);
             }
             _vue.ItemsSource = _lignes;
             _compte.Text = groupe ? _lignes.Count(l => !l.Total) + " groupe(s), " + _lignes.Where(l => !l.Total).Sum(l => { int q; return int.TryParse(l.V[_colonnes.IndexOf("Quantité")], out q) ? q : 0; }) + " objet(s)" : _lignes.Count + " ligne(s)";
