@@ -34,6 +34,8 @@ namespace DirectBim.Enregistreur
             app.Idling += OnIdling;
             RibbonPanel panneau = app.CreateRibbonPanel("Enregistreur DirectBIM");
             panneau.AddItem(new PushButtonData("DbimMarque", "Marque", typeof(Application).Assembly.Location, typeof(Marque).FullName));
+            panneau.AddItem(new PushButtonData("DbimInventaire", "Inventaire", typeof(Application).Assembly.Location, typeof(Inventaire).FullName));
+            panneau.AddItem(new PushButtonData("DbimScenarioNuage", "Scénario nuage", typeof(Application).Assembly.Location, typeof(ScenarioNuage).FullName));
             return Result.Succeeded;
         }
 

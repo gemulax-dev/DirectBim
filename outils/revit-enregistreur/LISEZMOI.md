@@ -23,3 +23,10 @@ Colle ceci à ton Claude Code :
 
 ## Lecture
 `python3 analyser.py fichier.jsonl [essai]` résume ce qui a bougé : déplacement, rotation, prolongement, faces avant/après.
+
+## Inventaire et scénario « nuage de révision » (ajoutés le 2026-12-09, NON COMPILÉS)
+Deux boutons de plus dans l'onglet « Enregistreur DirectBIM » (fichier `Inventaire.cs`). Ouvrir un petit projet d'essai avec un plan, puis :
+1. **Inventaire** : écrit `Documents\DirectBIM-enregistrement\inventaire-*.json` (commandes de Revit, catégories, types, paramètres avec leur type de donnée, vues, planches, révisions, styles de ligne, motifs, matériaux). Ne modifie rien.
+2. **Scénario nuage** (dans un plan) : crée des nuages de révision (rectangle 4x2 m et 1x1 m, hexagone, cercle, bande fine 8x0,3 m), relève le croquis, les arcs réellement générés par Revit (centre, rayon, angle) et les paramètres, exporte une image de la vue, puis ANNULE tout (le projet n'est pas modifié) : `scenario-nuage-*.json` + `scenario-nuage-*.png`.
+Envoyer les fichiers (ou les coller dans le dépôt, dossier `reference/`). Si la compilation échoue (l'API n'a pas pu être vérifiée sans les DLL Revit), coller les erreurs à Claude Code.
+
