@@ -180,7 +180,12 @@ namespace DirectBim
         void ChoisirOutil(string k)
         {
             _cdcDernier = null; _murDernier = null; _conduitDernier = null;
-            if (k == "nuage" && RevisionCourante() == null) { _etat.Text = "Nuage de révision : crée d'abord une révision (bouton Révision)."; return; }
+            if (k == "nuage" && RevisionCourante() == null)
+            {
+                // Revit : un projet a toujours au moins une révision ; sans aucune, on en crée une. Si toutes sont émises, une nouvelle est nécessaire (bouton Révision).
+                if (Revisions().Count == 0) CreerRevision("Révision 1");
+                else { _etat.Text = "Nuage de révision : toutes les révisions sont émises, crée une nouvelle révision (bouton Révision)."; return; }
+            }
             try { _web.Focus(); } catch { }
             if (k.StartsWith("fam:"))
             {

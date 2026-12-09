@@ -99,7 +99,7 @@ function makeCtlP() {
   if (ctlP) ctlP.dispose();
   ctlP = new OrbitControls(ortho, dom);
   ctlP.enableRotate = false;
-  ctlP.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+  ctlP.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // comme Revit : le clic gauche sélectionne (cadre, déplacement d'objet), il ne déplace pas le plan ; molette enfoncée = panoramique
   ctlP.zoomToCursor = true;
   ctlP.screenSpacePanning = true;
   ctlP.enabled = false;
