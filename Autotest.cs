@@ -518,6 +518,15 @@ namespace DirectBim
                                 _selIds.Clear(); _selIds.Add(fams[1].Id); SelectionnerCircuit(); note("sélection circuit : " + _selIds.Count + " (attendu 1)");
                                 var lt = ListeTableau("TGBT"); _projet.Items.Add(lt); var fl3 = new FenetreListe(_projet, lt) { Owner = this }; fl3.Show();
                                 note("tableau : " + fl3.Resume); fl3.Close();
+                                try {   // câblage : longueur (somme X + Y + Z depuis le tableau), chute de tension L x R x I
+                                    var tabT = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabT.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabT);
+                                    fams[1].X = 3; fams[1].Y = 4; fams[1].Z = 0; RecalculerCircuits();
+                                    double iA = Num(cir.Valeur("Courant apparent (A)")), vdAtt = 7 * (0.0225 / Num(cir.Valeur("Section retenue (mm²)"))) * iA;
+                                    note("câblage : longueur " + cir.Valeur("Longueur (m)") + " m (attendu 7), section retenue " + cir.Valeur("Section retenue (mm²)") + " mm², chute " + cir.Valeur("Chute de tension (V)") + " V = " + Math.Round(vdAtt, 2) + " (" + cir.Valeur("Chute de tension (%)") + " %), contrôle " + cir.Valeur("Contrôle") + " : " + (cir.Valeur("Longueur (m)") == "7" && Math.Abs(Num(cir.Valeur("Chute de tension (V)")) - Math.Round(vdAtt, 2)) < 0.011 ? "OK" : "ECHEC"));
+                                    fams[1].Y = 4000; RecalculerCircuits();
+                                    note("câblage long : longueur " + cir.Valeur("Longueur (m)") + " m, section " + cir.Valeur("Section retenue (mm²)") + " mm², chute " + cir.Valeur("Chute de tension (%)") + " % (attendu <= 3 avec la section choisie : " + (Num(cir.Valeur("Chute de tension (%)")) <= 3 ? "OK" : "ECHEC") + ")");
+                                    _projet.Objets.Remove(tabT); fams[1].Y = 0; RecalculerCircuits();
+                                } catch (Exception ex) { note("ECHEC bloc câblage : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // facteurs de demande : classification de charge constante, puis par charge
                                     string typ = cir.Valeur("Type de système"); var cl = new Item { Genre = "classification", Nom = typ }; cl.Params["Méthode"] = "Constante"; cl.Params["Facteur de demande (%)"] = "50"; _projet.Items.Add(cl); RecalculerCircuits();
                                     note("facteur de demande constant (classification « " + typ + " ») : charge " + cir.Valeur("Charge apparente (VA)") + " VA, facteur " + cir.Valeur("Facteur de demande (%)") + " % (50), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA (attendu la moitié)");

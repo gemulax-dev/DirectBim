@@ -90,7 +90,18 @@ namespace DirectBim
                 double[] serie = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
                 if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = (serie.FirstOrDefault(s => s >= a) > 0 ? serie.First(s => s >= a) : Math.Ceiling(a)).ToString("0", Inv2);
                 double cal = Num(c.Valeur("Calibre (A)"));
-                string ctrl = a <= 0 ? "" : cal >= a ? "OK" : "Calibre insuffisant";
+                // câblage : longueur, section (donnée, sinon la plus petite qui tient 3 %), chute de tension
+                double lg = LongueurCircuit(c, os), vd = 0, pc = 0; string retenue = "";
+                if (a > 0 && lg > 0)
+                {
+                    double sec = Num(c.Valeur("Section (mm²)"));
+                    if (sec <= 0) { sec = SectionsCuivre.FirstOrDefault(s => ChuteTension(lg, s, a) / u * 100 <= 3); if (sec <= 0) sec = SectionsCuivre[SectionsCuivre.Length - 1]; }
+                    retenue = sec.ToString("0.#", Inv2); vd = ChuteTension(lg, sec, a); pc = vd / u * 100;
+                }
+                string slg = Math.Round(lg, 1).ToString("0.#", Inv2), svd = Math.Round(vd, 2).ToString("0.##", Inv2), spc = Math.Round(pc, 2).ToString("0.##", Inv2);
+                if (c.Valeur("Longueur (m)") != slg || c.Valeur("Section retenue (mm²)") != retenue || c.Valeur("Chute de tension (V)") != svd || c.Valeur("Chute de tension (%)") != spc)
+                { c.Params["Longueur (m)"] = slg; c.Params["Section retenue (mm²)"] = retenue; c.Params["Chute de tension (V)"] = svd; c.Params["Chute de tension (%)"] = spc; DiffuserItem(c); }
+                string ctrl = a <= 0 ? "" : cal < a ? "Calibre insuffisant" : pc > 3 ? "Chute de tension > 3 %" : "OK";
                 if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
                 foreach (Objet o in os)   // les colonnes du tableau lisent les appareils : on y recopie phase, calibre et contrôle du circuit
                     foreach (string cle in new[] { "Phase", "Calibre (A)", "Contrôle" }) o.Params[cle] = c.Valeur(cle);
@@ -101,6 +112,27 @@ namespace DirectBim
                 }
             }
             AppliquerFacteursDemande(circuits.Where(c => parCircuit.ContainsKey(c.Nom)).ToList(), parCircuit);
+        }
+
+        static readonly double[] SectionsCuivre = { 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240 };   // série normalisée (mm²)
+
+        /// <summary>Chute de tension (V) = L x R x I (aide Autodesk « About Wire Sizing » : L longueur aller, R résistance du conducteur par unité de longueur, I courant).
+        /// R = résistivité / section ; résistivité du cuivre 0,0225 ohm.mm²/m : valeur de départ à moi (Revit la lit dans les tables du type de fil).</summary>
+        static double ChuteTension(double longueur, double section, double courant) { return longueur * (0.0225 / section) * courant; }
+
+        /// <summary>Longueur du circuit (m) = somme des distances le long de X, Y et Z (aide Autodesk « About Circuit Properties » : Length). Le parcours (tableau, puis
+        /// toujours l'appareil le plus proche non relié) est une SUPPOSITION : l'aide ne décrit pas l'ordre des appareils.</summary>
+        double LongueurCircuit(Item c, List<Objet> appareils)
+        {
+            var tab = _projet.Objets.FirstOrDefault(o => EstTableau(o) && o.Nom == c.Valeur("Tableau"));
+            var reste = new List<Objet>(appareils); double x = 0, y = 0, z = 0, tot = 0;
+            if (tab != null) { x = tab.X; y = tab.Y; z = tab.Z; } else { x = reste[0].X; y = reste[0].Y; z = reste[0].Z; reste.RemoveAt(0); }
+            while (reste.Count > 0)
+            {
+                Objet p = reste.OrderBy(o => Math.Abs(o.X - x) + Math.Abs(o.Y - y) + Math.Abs(o.Z - z)).First();
+                tot += Math.Abs(p.X - x) + Math.Abs(p.Y - y) + Math.Abs(p.Z - z); x = p.X; y = p.Y; z = p.Z; reste.Remove(p);
+            }
+            return tot;
         }
 
         /// <summary>Classification de charge d'un circuit : celle qu'on lui a donnée, sinon son type de système (Éclairage, Force, Autre).</summary>

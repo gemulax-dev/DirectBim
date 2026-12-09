@@ -181,6 +181,11 @@ namespace DirectBim
                         new Def("Charges", "Nombre d'éléments", "", null, true),
                         new Def("Protection", "Calibre (A)", ""),
                         new Def("Protection", "Contrôle", "", null, true),
+                        new Def("Câblage", "Longueur (m)", "", null, true),
+                        new Def("Câblage", "Section (mm²)", ""),
+                        new Def("Câblage", "Section retenue (mm²)", "", null, true),
+                        new Def("Câblage", "Chute de tension (V)", "", null, true),
+                        new Def("Câblage", "Chute de tension (%)", "", null, true),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "revision":
