@@ -44,9 +44,10 @@ namespace DirectBim
             };
             Func<string, UIElement[], TabItem> onglet = (titre, groupes) =>
             {
-                var h = new StackPanel { Orientation = Orientation.Horizontal, Background = FondRuban, Height = 92 };
+                var h = new StackPanel { Orientation = Orientation.Horizontal, Background = FondRuban, MinHeight = 92 };   // hauteur libre : toutes les lignes de boutons visibles
                 foreach (var g in groupes) h.Children.Add(g);
-                return new TabItem { Header = titre, Content = h, FontSize = 12, Padding = new Thickness(12, 3, 12, 3) };
+                var defil = new ScrollViewer { Content = h, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };   // groupes à droite atteignables
+                return new TabItem { Header = titre, Content = defil, FontSize = 12, Padding = new Thickness(12, 3, 12, 3) };
             };
 
             // modifier
