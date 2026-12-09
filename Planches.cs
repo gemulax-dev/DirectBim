@@ -118,6 +118,43 @@ namespace DirectBim
             _etat.Text = it.Nom + " créée : modifie « Plan de coupe » dans les propriétés pour changer sa profondeur ou sa hauteur.";
         }
 
+        /// <summary>
+        /// Retourne une coupe (Revit : la commande de retournement posée sur le repère de coupe inverse le sens de regard). Droite et regard sont inversés, la plage de
+        /// largeur est symétrisée : A et B s'échangent, le repère montre l'autre côté. Retourner deux fois redonne la coupe d'origine. Renvoie faux si ce n'est pas une coupe.
+        /// </summary>
+        internal bool RetournerCoupe(Item v)
+        {
+            if (v == null || v.Genre != "vue" || v.Valeur("Type de vue") != "Coupe") return false;
+            string cle = v.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe")); if (cle == null) return false;
+            string[] g = v.Params[cle].Split(';'); if (g.Length != 7) return false;
+            try
+            {
+                Func<string, double[]> lire = t => t.Split(',').Select(c => P(c.Trim())).ToArray();
+                Func<double, string> f = x => (Math.Round(x, 3) + 0.0).ToString("0.###", Inv);
+                double[] r = lire(g[1]), d = lire(g[3]), w = lire(g[4]);
+                if (r.Length != 3 || d.Length != 3 || w.Length != 2) return false;
+                g[1] = " " + string.Join(",", r.Select(x => f(-x))) + " ";
+                g[3] = " " + string.Join(",", d.Select(x => f(-x))) + " ";
+                g[4] = " " + f(-w[1]) + "," + f(-w[0]) + " ";
+                v.Params[cle] = string.Join(";", g).Trim();
+            }
+            catch { return false; }
+            v.Params["Modifié par"] = _moi.Pseudo;
+            DiffuserItem(v);
+            return true;
+        }
+
+        /// <summary>Commande « Retourner la coupe » : la vue active (ou la sélection) si c'est une coupe.</summary>
+        void RetournerCoupeActive()
+        {
+            Item v = _ongletActif ?? _selItem;
+            if (v == null || v.Genre != "vue" || v.Valeur("Type de vue") != "Coupe") { _etat.Text = "Ouvre ou sélectionne une coupe à retourner."; return; }
+            if (!RetournerCoupe(v)) { _etat.Text = "« " + v.Nom + " » n'a pas de plan de coupe lisible."; return; }
+            _sale = true; EnvoyerAnnots();
+            if (_ongletActif == v) OuvrirItem(v);
+            _etat.Text = v.Nom + " retournée : elle regarde de l'autre côté.";
+        }
+
         /// <summary>Crée les quatre élévations (Nord, Sud, Est, Ouest) autour de l'emprise du modèle : chaque vue regarde la façade du côté indiqué, depuis l'extérieur (hypothèse : le nom est celui de la façade montrée).</summary>
         internal int CreerElevations()
         {

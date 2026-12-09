@@ -174,6 +174,14 @@ namespace DirectBim
                         TracerCoupe(cx - 25, cy - 4, cx + 25, cy - 4, -7.5);
                         note("coupe native : " + _projet.Items.Count(x => x.Genre == "vue" && x.Nom.StartsWith("Coupe ")) + " créée(s)");
                         { var rp = Reperes(); note("repères de coupe : " + rp.Count + (rp.Count >= 1 ? " OK" : " ECHEC")); }
+                        {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
+                            var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
+                            var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);
+                            bool ok1 = RetournerCoupe(cv); var r1 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);
+                            bool ech = Math.Abs((double)r1.ax - (double)r0.bx) < 0.01 && Math.Abs((double)r1.ay - (double)r0.by) < 0.01 && Math.Abs((double)r1.bx - (double)r0.ax) < 0.01 && Math.Abs((double)r1.by - (double)r0.ay) < 0.01;
+                            bool diff = cv.Params[cp] != av; RetournerCoupe(cv);
+                            note("coupe retournée : " + ok1 + ", A/B échangés " + ech + ", valeur changée " + diff + ", deux fois = origine " + (P(cv.Params[cp].Split(';')[3].Split(',')[1]) == P(av.Split(';')[3].Split(',')[1])) + (ok1 && ech && diff ? " OK" : " ECHEC"));
+                        }
                         phase = 24; depuis = DateTime.Now;
                     }
                     else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }
