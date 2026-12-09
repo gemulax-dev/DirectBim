@@ -444,6 +444,12 @@ namespace DirectBim
                                     bool memeOrdre = mq0.Count == mq1.Count && mq0.Zip(mq1, (a, b) => a[0] == b[0]).All(x => x);
                                     note("colonne masquée : " + mq0[0].Length + " -> " + mq1[0].Length + " colonne(s) (attendu 2 -> 1) ; mêmes lignes dans le même ordre " + memeOrdre + " (True)");
                                 }
+                                {   // format de champ (Revit : Field Format)
+                                    string ff1 = FenetreListe.FormaterValeur("3,14159", "Fixe", 1, "m"), ff2 = FenetreListe.FormaterValeur("2", "Fixe", 2, ""), ff3 = FenetreListe.FormaterValeur("0.25", "Pourcentage", 0, ""), ff4 = FenetreListe.FormaterValeur("1.5000", "Général", 0, ""), ff5 = FenetreListe.FormaterValeur("abc", "Fixe", 2, "m");
+                                    var lf = new Item { Genre = "liste", Nom = "Format test" }; lf.Params["Format des colonnes"] = "B=Fixe,1,kW";
+                                    var tf = new System.Collections.Generic.List<string[]> { new[] { "A", "1.234" }, new[] { "A", "5" } }; FenetreListe.AppliquerFormats(lf, new[] { "A", "B" }, tf);
+                                    note("format de champ : " + ff1 + " | " + ff2 + " | " + ff3 + " | " + ff4 + " | " + ff5 + " | " + tf[0][1] + " ; " + tf[1][1] + " (attendu 3.1 m | 2.00 | 25 % | 1.5 | abc | 1.2 kW ; 5.0 kW)");
+                                }
                                 {   // alignement des colonnes (Revit : Formatting > Alignment)
                                     var la = new Item { Genre = "liste", Nom = "Alignement test" }; la.Params["Alignement des colonnes"] = "Dossier=Droite ; Nom=Centre ; X=Bizarre";
                                     var ae = new[] { "Nom", "Dossier", "X" }; var av = FenetreListe.Alignements(la, ae);

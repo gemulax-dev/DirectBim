@@ -589,6 +589,33 @@ namespace DirectBim
             return r;
         }
         public int[] AlignementsColonnes() { return Alignements(_liste, _colonnes.ToArray()); }
+        /// <summary>
+        /// Format de champ (Revit : Formatting > Field Format, aide « Formatting Units and Number Fields in a Schedule ») : paramètre « Format des colonnes » =
+        /// « Colonne=Mode,Décimales,Symbole ; … ». Modes : Général (jusqu'à 6 décimales, zéros finaux retirés), Fixe (décimales imposées, zéros conservés),
+        /// Pourcentage (valeur x 100 et « % »). Symbole facultatif ajouté après le nombre. Les cellules non numériques restent telles quelles.
+        /// </summary>
+        public static string FormaterValeur(string v, string mode, int decimales, string symbole)
+        {
+            double x; if (!Formule.Nombre(v, out x)) return v;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string m = (mode ?? "").Trim().ToLowerInvariant(), r;
+            if (m.StartsWith("pourc")) r = Math.Round(x * 100, Math.Max(0, Math.Min(decimales, 15))).ToString("F" + Math.Max(0, Math.Min(decimales, 15)), inv) + " %";
+            else if (m.StartsWith("fix")) r = Math.Round(x, Math.Max(0, Math.Min(decimales, 15))).ToString("F" + Math.Max(0, Math.Min(decimales, 15)), inv);
+            else r = Math.Round(x, 6).ToString("0.######", inv);
+            return string.IsNullOrEmpty(symbole) ? r : r + " " + symbole;
+        }
+        public static void AppliquerFormats(Item liste, string[] entetes, IEnumerable<string[]> lignes)
+        {
+            foreach (string d in liste.Valeur("Format des colonnes", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eg = d.LastIndexOf('='); if (eg <= 0) continue;
+                string nom = d.Substring(0, eg).Trim(); string[] p = d.Substring(eg + 1).Split(',');
+                int dec = 2; if (p.Length > 1) int.TryParse(p[1].Trim(), out dec);
+                string sym = p.Length > 2 ? p[2].Trim() : "";
+                for (int i = 0; i < entetes.Length; i++)
+                    if (entetes[i] == nom) foreach (var l in lignes) if (i < l.Length) l[i] = FormaterValeur(l[i], p[0], dec, sym);
+            }
+        }
         public string Resume { get { return _compte.Text + " | " + string.Join(" ; ", _lignes.Take(6).Select(l => string.Join(" / ", l.V))); } }
         public void SelectionnerLigne(int i) { if (i >= 0 && i < _lignes.Count) { _vue.SelectedIndex = i; _vue.ScrollIntoView(_lignes[i]); } }
 
@@ -835,6 +862,7 @@ namespace DirectBim
             }
             else _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
             AjouterColonnesCalculees();
+            AppliquerFormats(_liste, _colonnes.ToArray(), _lignes.Select(l => l.V));
             // champ masqué (Revit : « Hidden field ») : sert au tri, au filtre et aux calculs, mais n'est pas affiché
             var masquees = _liste.Valeur("Colonnes masquées", "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             if (masquees.Count > 0)
