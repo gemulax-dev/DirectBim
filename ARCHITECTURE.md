@@ -15,7 +15,7 @@
 | Fenetre.cs | Fenêtre principale, barre d'outils, événements distants, `Afficher()`. |
 | FenetreArbre.cs | Arborescence, panneau de propriétés, items, ouverture des vues et plans (`OuvrirVue`). |
 | FenetreEdition.cs | Sélection, annuler/refaire (instantanés avant/après), déplacer, copier/coller, niveaux auto. |
-| Ifc.cs | Export IFC4 (volumes extrudés, quantités, types IfcWallType / IfcSlabType / IfcDoorType / IfcWindowType, circuits en IfcDistributionCircuit). |
+| Ifc.cs | Export IFC4 (volumes extrudés, quantités, types IfcWallType / IfcSlabType / IfcDoorType / IfcWindowType, matériaux IfcMaterial via le paramètre « Matériau », circuits en IfcDistributionCircuit). |
 | Extensions.cs | API d'extensions (`IExtension`, `IContexte`), chargement des DLL de `%LOCALAPPDATA%\DirectBIM\extensions`. |
 | Vue3D.cs | Pont vers la page : scène, géométrie, sélection, plans, caméra, curseurs. `Parasite()` masque les catégories 2D. Vue 3D : message `{t:"3d", box}` ; `box` vient de `BoiteCoupe(vue)` (FenetreArbre.cs : null, "auto" ou six limites) et la page le traduit en six plans de coupe (`boiteCoupe`). |
 | PageWeb.cs | Moteur 3D : instancing, arêtes, styles, gizmo, plan (ortho + coupe), picking. |

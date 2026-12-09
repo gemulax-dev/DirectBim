@@ -584,6 +584,14 @@ namespace DirectBim
                                 Func<string, int> ct = k => System.Text.RegularExpressions.Regex.Matches(ifcT, k).Count;
                                 note("ifc types : IFCWALLTYPE " + ct("IFCWALLTYPE\\(") + " (attendu 2), IFCSLABTYPE " + ct("IFCSLABTYPE\\(") + " (1), IFCDOORTYPE " + ct("IFCDOORTYPE\\(") + " (1), IFCWINDOWTYPE " + ct("IFCWINDOWTYPE\\(") + " (1), IFCRELDEFINESBYTYPE " + ct("IFCRELDEFINESBYTYPE\\(") + " (5)");
                             }
+                            {
+                                var mm = new Projet { Nom = "ifc-materiaux" };
+                                Func<string, string, Objet> mk2 = (nom, mat) => { var ob = new Objet { Nom = nom, Dossier = "RDC/Murs", LX = 4, LY = 0.2, LZ = 2.8, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Murs" }, { "Niveau", "RDC" } } }; if (mat != null) ob.Params["Matériau"] = mat; return ob; };
+                                mm.Objets.Add(mk2("M1", "Béton")); mm.Objets.Add(mk2("M2", "Béton")); mm.Objets.Add(mk2("M3", "Brique")); mm.Objets.Add(mk2("M4", null));
+                                var ifcM = Ifc.Exporter(mm, "materiaux");
+                                Func<string, int> cm = x => System.Text.RegularExpressions.Regex.Matches(ifcM, x).Count;
+                                note("ifc matériaux : IFCMATERIAL " + cm("IFCMATERIAL\\(") + " (attendu 2), IFCRELASSOCIATESMATERIAL " + cm("IFCRELASSOCIATESMATERIAL\\(") + " (2)");
+                            }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
                         }

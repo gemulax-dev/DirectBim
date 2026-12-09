@@ -97,6 +97,7 @@ namespace DirectBim
 
             int compte = 0; var elemDe = new Dictionary<string, int>(); var ouvertures = new List<Tuple<string, int, int>>();
             var espaces = new Dictionary<string, List<int>>();
+            var materiaux = new Dictionary<string, List<int>>();   // nom du matériau -> occurrences
             var typesIfc = new Dictionary<string, List<int>>();   // « classe|nom du type » -> occurrences
             foreach (Objet o in p.Objets)
             {
@@ -174,6 +175,7 @@ namespace DirectBim
                     string nomT; if (!o.Params.TryGetValue("Type", out nomT) || string.IsNullOrWhiteSpace(nomT)) o.Params.TryGetValue("Famille", out nomT);
                     if (!string.IsNullOrWhiteSpace(nomT)) { var cle = cl + "|" + nomT; List<int> lt; if (!typesIfc.TryGetValue(cle, out lt)) typesIfc[cle] = lt = new List<int>(); lt.Add(el); }
                 }
+                { string nomM; if (o.Params.TryGetValue("Matériau", out nomM) && !string.IsNullOrWhiteSpace(nomM)) { List<int> lm; if (!materiaux.TryGetValue(nomM, out lm)) materiaux[nomM] = lm = new List<int>(); lm.Add(el); } }
                 if ((cl == "IFCDOOR" || cl == "IFCWINDOW") && o.Params.ContainsKey("Hôte"))
                 {
                     // ouverture dans le mur hôte : même volume que l'ouvrage, un peu plus épais que le mur pour traverser
@@ -225,6 +227,12 @@ namespace DirectBim
                              cT == "IFCDOOR" ? "IFCDOORTYPE(" + g + ",.DOOR.,.NOTDEFINED.,.F.,$)" : "IFCWINDOWTYPE(" + g + ",.WINDOW.,.NOTDEFINED.,.F.,$)";
                 int tp = e(def);
                 rel.Add("IFCRELDEFINESBYTYPE('" + Guid22() + "',$,$,$,(" + string.Join(",", kv.Value.Select(ref_)) + ")," + ref_(tp) + ")");
+            }
+            foreach (var kv in materiaux.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                // IfcMaterial (nom) associé aux occurrences par IfcRelAssociatesMaterial
+                int mat = e("IFCMATERIAL(" + T(kv.Key) + ",$,$)");
+                rel.Add("IFCRELASSOCIATESMATERIAL('" + Guid22() + "',$,$,$,(" + string.Join(",", kv.Value.Select(ref_)) + ")," + ref_(mat) + ")");
             }
             foreach (var kv in espaces)
                 rel.Add("IFCRELAGGREGATES('" + Guid22() + "',$,$,$," + ref_(storey(kv.Key)) + ",(" + string.Join(",", kv.Value.Select(ref_)) + "))");
