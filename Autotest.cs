@@ -605,6 +605,12 @@ namespace DirectBim
                                 Func<string, int> cm = x => System.Text.RegularExpressions.Regex.Matches(ifcM, x).Count;
                                 note("ifc matériaux : IFCMATERIAL " + cm("IFCMATERIAL\\(") + " (attendu 2), IFCRELASSOCIATESMATERIAL " + cm("IFCRELASSOCIATESMATERIAL\\(") + " (2)");
                             }
+                            {
+                                var me = new Projet { Nom = "ifc-tableau" };
+                                me.Objets.Add(new Objet { Nom = "TD1", Dossier = "RDC/Équipements électriques", LX = 0.6, LY = 0.2, LZ = 1.8, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Équipements électriques" }, { "Niveau", "RDC" } } });
+                                var ifcE = Ifc.Exporter(me, "tableau");
+                                note("ifc tableau : IFCELECTRICDISTRIBUTIONBOARD DISTRIBUTIONBOARD " + System.Text.RegularExpressions.Regex.Matches(ifcE, "IFCELECTRICDISTRIBUTIONBOARD\\([^\\n]*\\.DISTRIBUTIONBOARD\\.").Count + " (attendu 1)");
+                            }
                             { var ch = Schemas.Pour("vue").First(d => d.Cle == "Échelle de la vue").Choix; note("échelles de vue : " + string.Join(" ", ch) + " (attendu 1:10 1:25 1:500 présents : " + (new[] { "1:10", "1:25", "1:500" }.All(ch.Contains) ? "oui" : "NON") + ")"); }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));

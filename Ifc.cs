@@ -164,6 +164,7 @@ namespace DirectBim
                 if (cl == "IFCROOF") pred = ",.FLAT_ROOF.";
                 if (cl == "IFCCOLUMN") pred = ",.COLUMN.";
                 if (cl == "IFCOUTLET") pred = ",.POWEROUTLET.";
+                if (cl == "IFCELECTRICDISTRIBUTIONBOARD") pred = ",.DISTRIBUTIONBOARD.";   // IFC4 : IfcElectricDistributionBoardTypeEnum (énumération de ma connaissance, page buildingSMART non lisible)
                 if (cl == "IFCSWITCHINGDEVICE") pred = ",.TOGGLESWITCH.";
                 if (cl == "IFCCABLECARRIERFITTING") { string fm = o.Params.ContainsKey("Famille") ? o.Params["Famille"] : ""; pred = fm.StartsWith("Coude") ? ",.BEND." : fm == "Té" ? ",.TEE." : fm == "Croix" ? ",.CROSS." : fm == "Transition" ? ",.TRANSITION." : ",.NOTDEFINED."; }
                 string fin = cl == "IFCDOOR" ? "," + R(lz) + "," + R(lx) + ",.DOOR.,.NOTDEFINED.,$" : cl == "IFCWINDOW" ? "," + R(lz) + "," + R(lx) + ",.WINDOW.,.NOTDEFINED.,$" : pred;
