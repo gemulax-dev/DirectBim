@@ -284,12 +284,14 @@ namespace DirectBim
                         }
                         note("signets du jeu de planches : " + System.Text.RegularExpressions.Regex.Matches(tj, "/Title <FEFF").Count + " signet(s) pour " + pj + " page(s) (égaux), plan du document " + tj.Contains("/Outlines"));
                         Item vp = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") != "3D") ?? _projet.Items.FirstOrDefault(i => i.Genre == "vue");
-                        _tVue = vp == null ? System.Threading.Tasks.Task.FromResult(false) : ExporterVuePdf(vp, Path.Combine(sortie, "vue-seule.pdf")); phase = 60; depuis = DateTime.Now;
+                        _tVue = vp == null ? System.Threading.Tasks.Task.FromResult(false) : ExporterVuePdf(vp, Path.Combine(sortie, "vue-seule.pdf"), "A4", "Portrait"); phase = 60; depuis = DateTime.Now;
                     }
                     else if (phase == 60 && (_tVue.IsCompleted || sec > 120))
                     {
                         string fv = Path.Combine(sortie, "vue-seule.pdf"); string tv = File.Exists(fv) ? File.ReadAllText(fv, Encoding.Latin1) : "";
                         note("export d'une vue seule : " + (_tVue.IsCompleted ? _tVue.Result : false) + " (True), " + System.Text.RegularExpressions.Regex.Matches(tv, "/Type /Page /Parent").Count + " page(s) (1), cartouche absent " + !tv.Contains("Num\u00e9ro :") + " (True), " + (File.Exists(fv) ? new FileInfo(fv).Length : 0) + " octets, fin " + tv.TrimEnd().EndsWith("%%EOF") + " (True)");
+                        { var mb = System.Text.RegularExpressions.Regex.Match(tv, @"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]"); bool pt = mb.Success && Math.Abs(P(mb.Groups[1].Value) - 210 * 72 / 25.4) < 1 && Math.Abs(P(mb.Groups[2].Value) - 297 * 72 / 25.4) < 1;
+                          note("vue seule en A4 portrait : page " + (mb.Success ? mb.Groups[1].Value + " x " + mb.Groups[2].Value : "introuvable") + " pt (595 x 842) " + (pt ? "OK" : "ECHEC")); }
                         note("FIN OK"); Fin(t);
                     }
                     else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }

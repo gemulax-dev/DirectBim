@@ -408,14 +408,14 @@ namespace DirectBim
 
         /// <summary>
         /// Export PDF d'une seule vue (Revit : « Current Window » de « Export a PDF File » : le contenu de la fenêtre active, sans planche). La vue remplit
-        /// une page A3 paysage, sans cartouche ni tableau de révisions (supposition : Revit ajuste la taille de papier à l'export, ici format fixe).
+        /// une page au format et à l'orientation choisis (A3 paysage par défaut), sans cartouche ni tableau de révisions.
         /// </summary>
-        internal async Task<bool> ExporterVuePdf(Item vue, string chemin)
+        internal async Task<bool> ExporterVuePdf(Item vue, string chemin, string format = "A3", string orientation = "Paysage")
         {
             try
             {
                 var tmp = new Item { Genre = "planche", Nom = vue.Nom };
-                tmp.Params["Format"] = "A3";
+                tmp.Params["Format"] = format; tmp.Params["Orientation"] = orientation;
                 double[] f = FormatPlanche(tmp);
                 tmp.Params[ClePlacements] = vue.Id + "|" + (f[0] / 2).ToString("0.#", Inv) + "|" + (f[1] / 2).ToString("0.#", Inv) + "|" + (f[0] - 10).ToString("0.#", Inv) + "|" + (f[1] - 10).ToString("0.#", Inv);
                 var w = new FenetrePlanche(this, tmp) { SansCartouche = true };
@@ -432,8 +432,10 @@ namespace DirectBim
             Item v = _ongletActif;
             if (v == null || v.Genre != "vue") { _etat.Text = "Exporter la vue : ouvre d'abord une vue."; return; }
             var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = v.Nom.Replace(':', '-').Replace('/', '-') + ".pdf" }; if (d.ShowDialog() != true) return;
+            string fmt = Choisir("Format du papier", new[] { "A3", "A4", "A2", "A1", "A0" }); if (string.IsNullOrEmpty(fmt)) return;
+            string ori = Choisir("Orientation", new[] { "Paysage", "Portrait" }); if (string.IsNullOrEmpty(ori)) return;
             _etat.Text = "Export de la vue en cours…";
-            bool ok = await ExporterVuePdf(v, d.FileName);
+            bool ok = await ExporterVuePdf(v, d.FileName, fmt, ori);
             if (ok) _etat.Text = "Vue exportée : " + d.FileName;
         }
 
