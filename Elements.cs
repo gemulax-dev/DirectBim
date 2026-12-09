@@ -43,6 +43,8 @@ namespace DirectBim
         static readonly string[] OuiNon = { "Oui", "Non" };
         public const string Ident = "Données d'identification";
 
+        public static readonly string[] Echelles = { "1:10", "1:20", "1:25", "1:50", "1:100", "1:200", "1:500" };
+
         public static List<Def> Pour(string genre)
         {
             switch (genre)
@@ -60,7 +62,7 @@ namespace DirectBim
                         new Def("Graphiques", "Type de vue", "3D", new[] { "3D", "Plan", "Plan de plafond", "Coupe", "Élévation", "Détail", "Dessin", "Légende" }),
                         new Def("Graphiques", "Dossier d'arborescence", ""),
                         new Def("Graphiques", "Style d'affichage", "Ombré avec arêtes", new[] { "Filaire", "Lignes cachées", "Ombré", "Ombré avec arêtes" }),
-                        new Def("Graphiques", "Échelle de la vue", "1:100", new[] { "1:20", "1:50", "1:100", "1:200" }),
+                        new Def("Graphiques", "Échelle de la vue", "1:100", Schemas.Echelles),
                         new Def("Graphiques", "Discipline", "Électricité", new[] { "Électricité", "Coordination", "Architecture", "Structure" }),
                         new Def("Plan", "Niveau", "", new string[0]),
                         new Def("Plan", "Hauteur de coupe (m)", "3.5"),
@@ -86,7 +88,7 @@ namespace DirectBim
                 case "legende":
                     return new List<Def>
                     {
-                        new Def("Graphiques", "Échelle", "1:50", new[] { "1:20", "1:50", "1:100", "1:200" }),
+                        new Def("Graphiques", "Échelle", "1:50", Schemas.Echelles),
                         new Def(Ident, "Description", "", null, false, true),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
