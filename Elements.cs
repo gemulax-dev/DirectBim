@@ -113,6 +113,8 @@ namespace DirectBim
                         new Def("Contenu", "Pied de groupe", "Aucun", new[] { "Aucun", "Titre, quantité et totaux", "Titre et totaux", "Quantité et totaux", "Totaux seulement" }),
                         new Def("Contenu", "Ligne vide entre groupes", "Non", new[] { "Non", "Oui" }),
                         new Def("Contenu", "Ligne vide avant les données", "Non", new[] { "Non", "Oui" }),
+                        new Def("Contenu", "Afficher le titre", "Oui", new[] { "Oui", "Non" }),
+                        new Def("Contenu", "Afficher les en-têtes", "Oui", new[] { "Oui", "Non" }),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "planche":

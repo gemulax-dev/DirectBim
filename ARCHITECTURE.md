@@ -182,6 +182,7 @@ Numéro de détail (Planches.cs) : `NumeroDetail(planche, vue)` = paramètre « 
 
 Groupes de nomenclature : paramètres « En-tête de groupe », « Pied de groupe », « Ligne vide entre groupes » de l'Item `liste` (Elements.cs) ; `FenetreListe.Remplir` insère des `LigneListe` à `Total = true` (non sélectionnables, exclues des comptes et des pourcentages) autour de chaque groupe.
 Ligne vide avant les données : paramètre « Ligne vide avant les données » ; `FenetreListe.Remplir` insère une `LigneListe` vide (`Total = true`) en tête après masquage des colonnes ; `CellEditEnding` ignore les lignes `Total`.
+Titre et en-têtes : paramètres « Afficher le titre » / « Afficher les en-têtes » ; `FenetreListe.PourPlanche` retire la ligne d'en-têtes et dit si le titre s'affiche ; utilisé par la planche à l'écran et au PDF (`Planches.cs`), pas par la grille de la vue.
 
 Export PDF d'une vue seule : `ExporterVuePdf(vue, chemin)` (Planches.cs) fabrique une planche temporaire A3 (hors projet) qui place la vue en plein format ; dessinée avec `FenetrePlanche.SansCartouche = true` (ni cadre, cartouche, révisions ni titre). Bouton « Exporter la vue » (ruban, Fichier) ; Autotest phase 60.
 

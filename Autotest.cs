@@ -483,6 +483,13 @@ namespace DirectBim
                                     bool vb = b1.Count == b0.Count + 1 && b1[1].All(c => c.Length == 0) && b1[0].SequenceEqual(b0[0]) && (b0.Count < 2 || b1[2].SequenceEqual(b0[1]));
                                     note("ligne vide avant les données : " + b0.Count + " ligne(s) sans, " + b1.Count + " avec ; ligne 1 vide, en-tête et données inchangés : " + vb + " (True)");
                                 }
+                                {   // titre et en-têtes d'une nomenclature sur la planche (Revit : Show title / Show headers)
+                                    var la = new Item { Genre = "liste", Nom = "Apparence test" }; la.Params["Source"] = "Tous"; la.Params["Colonnes"] = "Nom,Dossier";
+                                    var a0 = new FenetreListe(_projet, la).Tableau(); bool tq0, eq0, tq1, eq1; var p0 = FenetreListe.PourPlanche(la, a0, out tq0, out eq0);
+                                    la.Params["Afficher le titre"] = "Non"; la.Params["Afficher les en-têtes"] = "Non"; var p1 = FenetreListe.PourPlanche(la, a0, out tq1, out eq1);
+                                    bool va = p0.Count == a0.Count && tq0 && eq0 && p1.Count == a0.Count - 1 && !tq1 && !eq1 && (p1.Count == 0 || p1[0].SequenceEqual(a0[1]));
+                                    note("titre et en-têtes de nomenclature : " + p0.Count + " ligne(s) par défaut, " + p1.Count + " sans en-têtes ; titre masqué " + !tq1 + " ; données conservées : " + va + " (True)");
+                                }
                                 {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
                                     var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
                                     if (cv != null)

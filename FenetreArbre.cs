@@ -573,6 +573,12 @@ namespace DirectBim
         List<LigneListe> _lignes = new List<LigneListe>();
         bool _maj;
 
+        /// <summary>Revit : « Show title » / « Show headers » (Appearance). Pour une planche : le tableau sans la ligne d'en-têtes si elle est masquée ; titre et en-têtes dit si chacun s'affiche.</summary>
+        public static List<string[]> PourPlanche(Item liste, List<string[]> tb, out bool titre, out bool entetes)
+        {
+            titre = liste.Valeur("Afficher le titre", "Oui") != "Non"; entetes = liste.Valeur("Afficher les en-têtes", "Oui") != "Non";
+            return entetes || tb.Count == 0 ? tb : tb.Skip(1).ToList();
+        }
         /// <summary>Le tableau tel qu'affiché : première ligne = en-têtes, puis une ligne par groupe ou objet.</summary>
         public List<string[]> Tableau() { var t = new List<string[]> { _colonnes.Select(c => Titre(_liste, c)).ToArray() }; t.AddRange(_lignes.Select(l => l.V.ToArray())); return t; }
         /// <summary>Titre d'une colonne (Revit : « Heading » d'un champ, renommable sans changer le champ). Paramètre « Titres des colonnes » = « Colonne=Titre ; Colonne=Titre » ; sans réglage : le nom du champ.</summary>
