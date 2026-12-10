@@ -662,7 +662,7 @@ namespace DirectBim
                 var tb = e.EditingElement as TextBox;
                 var col = e.Column as DataGridBoundColumn;
                 var f = Owner as Fenetre;
-                if (l == null || tb == null || col == null || f == null) return;
+                if (l == null || l.Total || tb == null || col == null || f == null) return;
                 int i = int.Parse(((Binding)col.Binding).Path.Path.Trim('[', ']'));
                 string nouveau = tb.Text;
                 if (nouveau == l.V[i]) return;
@@ -918,6 +918,9 @@ namespace DirectBim
                 }
             }
 
+            // Revit : « Blank row before data » (Appearance) : une ligne vide entre l'en-tête et les données, dans la vue et sur la planche
+            if (_liste.Valeur("Ligne vide avant les données", "Non") == "Oui" && _lignes.Count > 0)
+                _lignes.Insert(0, new LigneListe { O = _lignes[0].O, Total = true, V = _colonnes.Select(c => "").ToArray() });
             _vue.Columns.Clear();
             var alignes = AlignementsColonnes();
             for (int i = 0; i < _colonnes.Count; i++)

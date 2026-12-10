@@ -477,6 +477,12 @@ namespace DirectBim
                                     int vides = g1.Skip(1).Count(r => r.All(c => c.Length == 0)), pieds = g1.Skip(1).Count(r => r[0].Contains(" : "));
                                     note("groupes de nomenclature : " + g0.Count + " ligne(s) sans options, " + g1.Count + " avec ; groupes " + ng + " ; lignes vides " + vides + " (attendu " + ng + ") ; pieds " + pieds + " (attendu " + ng + ") ; ajout attendu " + (3 * ng) + " : " + (g1.Count - g0.Count));
                                 }
+                                {   // ligne vide avant les données (Revit : Blank row before data)
+                                    var lb = new Item { Genre = "liste", Nom = "Vide avant test" }; lb.Params["Source"] = "Tous"; lb.Params["Colonnes"] = "Nom,Dossier";
+                                    var b0 = new FenetreListe(_projet, lb).Tableau(); lb.Params["Ligne vide avant les données"] = "Oui"; var b1 = new FenetreListe(_projet, lb).Tableau();
+                                    bool vb = b1.Count == b0.Count + 1 && b1[1].All(c => c.Length == 0) && b1[0].SequenceEqual(b0[0]) && (b0.Count < 2 || b1[2].SequenceEqual(b0[1]));
+                                    note("ligne vide avant les données : " + b0.Count + " ligne(s) sans, " + b1.Count + " avec ; ligne 1 vide, en-tête et données inchangés : " + vb + " (True)");
+                                }
                                 {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
                                     var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
                                     if (cv != null)

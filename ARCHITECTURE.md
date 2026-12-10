@@ -181,6 +181,7 @@ Numéro de détail (Planches.cs) : `NumeroDetail(planche, vue)` = paramètre « 
 `Conduits.cs` : outil `conduit` (ruban « Conduit », « Diamètre conduit » = `SectionConduit`) → `Tracer("conduit")` → `TracerConduit` : objet `cdc` de catégorie « Conduits » (Famille « Conduit », Largeur = Hauteur = diamètre, Param « Diamètre (m) »), parcours via `_conduitDernier` (remis à zéro avec `_cdcDernier`), montée quand `_conduitAlt` change. Dans page.html `estReseau(cat)` regroupe CDC et conduits (plan, jonctions, coupes). `Designation` donne « Conduit Ø25 » ; Ifc.cs : IFCCABLECARRIERSEGMENT `.CONDUITSEGMENT.` avec `IFCCIRCLEPROFILEDEF`. Tests : `tools/test_interaction.py` (« conduit dans le plan »), Autotest (bloc « conduits »).
 
 Groupes de nomenclature : paramètres « En-tête de groupe », « Pied de groupe », « Ligne vide entre groupes » de l'Item `liste` (Elements.cs) ; `FenetreListe.Remplir` insère des `LigneListe` à `Total = true` (non sélectionnables, exclues des comptes et des pourcentages) autour de chaque groupe.
+Ligne vide avant les données : paramètre « Ligne vide avant les données » ; `FenetreListe.Remplir` insère une `LigneListe` vide (`Total = true`) en tête après masquage des colonnes ; `CellEditEnding` ignore les lignes `Total`.
 
 Export PDF d'une vue seule : `ExporterVuePdf(vue, chemin)` (Planches.cs) fabrique une planche temporaire A3 (hors projet) qui place la vue en plein format ; dessinée avec `FenetrePlanche.SansCartouche = true` (ni cadre, cartouche, révisions ni titre). Bouton « Exporter la vue » (ruban, Fichier) ; Autotest phase 60.
 
