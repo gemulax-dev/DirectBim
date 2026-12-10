@@ -131,12 +131,45 @@ namespace DirectBim
                 string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(courant, 2).ToString("0.##", Inv2);
                 string ancienVa = t.Params.ContainsKey("Charge apparente totale (VA)") ? t.Params["Charge apparente totale (VA)"] : "";
                 string ancienA = t.Params.ContainsKey("Courant total connecté (A)") ? t.Params["Courant total connecté (A)"] : "";
-                if (ancienVa != sva || ancienA != sa)
+                bool change = ancienVa != sva || ancienA != sa;
+                if (change) { t.Params["Charge apparente totale (VA)"] = sva; t.Params["Courant total connecté (A)"] = sa; }
+                if (cs.Count > 0) foreach (var kv in ChargesParPhase(cs, u, triphase))
                 {
-                    t.Params["Charge apparente totale (VA)"] = sva; t.Params["Courant total connecté (A)"] = sa;
-                    Diffuser(t);
+                    string sv = Math.Round(kv.Value.Item1, 1).ToString("0.#", Inv2), sc = Math.Round(kv.Value.Item2, 2).ToString("0.##", Inv2);
+                    string kC = "Charge " + kv.Key + " (VA)", kI = "Courant " + kv.Key + " (A)";
+                    if (!t.Params.ContainsKey(kC) || t.Params[kC] != sv || !t.Params.ContainsKey(kI) || t.Params[kI] != sc) { t.Params[kC] = sv; t.Params[kI] = sc; change = true; }
                 }
+                if (change) Diffuser(t);
             }
+        }
+
+        /// <summary>Charge (VA) et courant (A) de chacune des phases L1, L2, L3 d'un tableau. Source Autodesk « Current Calculations » : total = somme des phases ;
+        /// triphasé équilibré : charge de phase / tension phase-neutre ; déséquilibré : Revit décompose en couches (partagée par les 3 phases : plus petite charge / tension
+        /// phase-neutre ; partagée par 2 phases : écart entre la 2e et la plus petite, doublé, / tension entre phases ; sur 1 phase : reste / tension phase-neutre) et chaque phase
+        /// somme les couches qu'elle porte. SUPPOSITIONS : un circuit « L1-L2-L3 » répartit sa charge à parts égales ; la tension du tableau est la tension entre phases
+        /// (tension phase-neutre = U / √3), comme pour le courant total ; sans circuit triphasé, courant = charge / tension.</summary>
+        static Dictionary<string, Tuple<double, double>> ChargesParPhase(List<Item> circuits, double u, bool triphase)
+        {
+            var ch = new Dictionary<string, double> { { "L1", 0 }, { "L2", 0 }, { "L3", 0 } };
+            foreach (Item c in circuits)
+            {
+                double va = Num(c.Valeur("Charge apparente (VA)")); string ph = c.Valeur("Phase");
+                if (ch.ContainsKey(ph)) ch[ph] += va;
+                else if (ph == "L1-L2-L3" || c.Valeur("Nombre de pôles", "1") == "3") foreach (string k in ch.Keys.ToList()) ch[k] += va / 3;
+            }
+            var res = new Dictionary<string, Tuple<double, double>>();
+            if (!triphase) { foreach (var kv in ch) res[kv.Key] = Tuple.Create(kv.Value, kv.Value / u); return res; }
+            double lg = u / Math.Sqrt(3), plusPetite = ch.Values.Min();
+            var ordre = ch.OrderBy(kv => kv.Value).Select(kv => kv.Key).ToList();   // croissant ; égalités : L1, L2, L3
+            double deuxieme = ch[ordre[1]];
+            for (int r = 0; r < 3; r++)
+            {
+                string k = ordre[r]; double i = plusPetite / lg;
+                if (r >= 1) i += 2 * (deuxieme - plusPetite) / u;
+                if (r == 2) i += (ch[k] - deuxieme) / lg;
+                res[k] = Tuple.Create(ch[k], i);
+            }
+            return res;
         }
 
         static readonly double[] SectionsCuivre = { 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240 };   // série normalisée (mm²)
