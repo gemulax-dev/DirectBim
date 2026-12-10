@@ -574,7 +574,17 @@ namespace DirectBim
         bool _maj;
 
         /// <summary>Le tableau tel qu'affiché : première ligne = en-têtes, puis une ligne par groupe ou objet.</summary>
-        public List<string[]> Tableau() { var t = new List<string[]> { _colonnes.ToArray() }; t.AddRange(_lignes.Select(l => l.V.ToArray())); return t; }
+        public List<string[]> Tableau() { var t = new List<string[]> { _colonnes.Select(c => Titre(_liste, c)).ToArray() }; t.AddRange(_lignes.Select(l => l.V.ToArray())); return t; }
+        /// <summary>Titre d'une colonne (Revit : « Heading » d'un champ, renommable sans changer le champ). Paramètre « Titres des colonnes » = « Colonne=Titre ; Colonne=Titre » ; sans réglage : le nom du champ.</summary>
+        public static string Titre(Item liste, string colonne)
+        {
+            foreach (string d in liste.Valeur("Titres des colonnes", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eg = d.IndexOf('='); if (eg <= 0) continue;
+                if (d.Substring(0, eg).Trim() == colonne) { string t = d.Substring(eg + 1).Trim(); if (t.Length > 0) return t; }
+            }
+            return colonne;
+        }
         /// <summary>Alignement de chaque colonne affichée (Revit : Formatting > Alignment) : 0 gauche, 1 centre, 2 droite. Paramètre « Colonne=Droite ; Colonne=Centre » ; sans réglage : gauche.</summary>
         public static int[] Alignements(Item liste, string[] entetes)
         {
@@ -584,7 +594,7 @@ namespace DirectBim
                 int eg = d.LastIndexOf('='); if (eg <= 0) continue;
                 string nom = d.Substring(0, eg).Trim(), a = d.Substring(eg + 1).Trim().ToLowerInvariant();
                 int v = a == "droite" ? 2 : a == "centre" ? 1 : a == "gauche" ? 0 : -1; if (v < 0) continue;
-                for (int i = 0; i < entetes.Length; i++) if (entetes[i] == nom) r[i] = v;
+                for (int i = 0; i < entetes.Length; i++) if (entetes[i] == nom || Titre(liste, nom) == entetes[i]) r[i] = v;
             }
             return r;
         }
@@ -881,7 +891,7 @@ namespace DirectBim
             {
                 string c = _colonnes[i];
                 bool modifiable = !groupe && source != "Planches" && source != "Circuits" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
-                var col = new DataGridTextColumn { Header = c, Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
+                var col = new DataGridTextColumn { Header = Titre(_liste, c), Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
                 if (alignes[i] > 0) { var st = new Style(typeof(TextBlock)); st.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, alignes[i] == 2 ? TextAlignment.Right : TextAlignment.Center)); col.ElementStyle = st; }
                 _vue.Columns.Add(col);
             }
@@ -925,7 +935,7 @@ namespace DirectBim
             var opt = ExportTexte.Demander(this); if (opt == null) return;
             var d = new SaveFileDialog { Filter = "Texte délimité (*.csv;*.txt)|*.csv;*.txt", FileName = _liste.Nom + (opt[0] == "Tabulation" ? ".txt" : ".csv") };
             if (d.ShowDialog() != true) return;
-            var lignes = new List<string[]> { _colonnes.ToArray() }; lignes.AddRange(_lignes.Select(l => l.V.ToArray()));
+            var lignes = new List<string[]> { _colonnes.Select(c => Titre(_liste, c)).ToArray() }; lignes.AddRange(_lignes.Select(l => l.V.ToArray()));
             File.WriteAllText(d.FileName, ExportTexte.Ecrire(lignes, opt[0], opt[1]), new UTF8Encoding(true));
         }
     }

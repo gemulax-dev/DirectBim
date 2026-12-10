@@ -455,6 +455,11 @@ namespace DirectBim
                                     var ae = new[] { "Nom", "Dossier", "X" }; var av = FenetreListe.Alignements(la, ae);
                                     note("alignement des colonnes : " + string.Join(",", av) + " (attendu 1,2,0)");
                                 }
+                                {   // titres des colonnes (Revit : Heading d'un champ)
+                                    var lh = new Item { Genre = "liste", Nom = "Titres test" }; lh.Params["Source"] = "Tous"; lh.Params["Colonnes"] = "Nom,Dossier"; lh.Params["Titres des colonnes"] = "Dossier=Emplacement ; Nom=";
+                                    var th = new FenetreListe(_projet, lh).Tableau(); var ah = FenetreListe.Alignements(new Item { Genre = "liste", Params = { ["Titres des colonnes"] = "Dossier=Emplacement", ["Alignement des colonnes"] = "Dossier=Droite" } }, new[] { "Nom", "Emplacement" });
+                                    note("titres des colonnes : " + string.Join(",", th[0]) + " (attendu Nom,Emplacement) ; alignement " + string.Join(",", ah) + " (attendu 0,2)");
+                                }
                                 {   // en-tête, pied et ligne vide des groupes (Revit : Header, Footer, Blank line)
                                     var lgr = new Item { Genre = "liste", Nom = "Groupes test" }; lgr.Params["Source"] = "Tous"; lgr.Params["Colonnes"] = "Catégorie,Σ Volume (m³)"; lgr.Params["Regrouper par"] = "Catégorie"; lgr.Params["Détailler chaque instance"] = "Oui"; lgr.Params["Totaux généraux"] = "Non";
                                     var g0 = new FenetreListe(_projet, lgr).Tableau(); int ng = g0.Skip(1).Select(r => r[0]).Distinct().Count();
