@@ -13,7 +13,7 @@
 | Modele.cs | `Projet`, `Objet`, `Item`, `Evenement`. `.dbim` = JSON. |
 | Elements.cs / Lexique.cs | Schémas des paramètres par genre (bloc, vue, niveau, planche, liste, lien) et vocabulaire. |
 | Fenetre.cs | Fenêtre principale, barre d'outils, événements distants, `Afficher()`. |
-| FenetreArbre.cs | Arborescence, panneau de propriétés, items, ouverture des vues et plans (`OuvrirVue`). |
+| FenetreArbre.cs | Arborescence, panneau de propriétés, items, ouverture des vues et plans (`OuvrirVue`). Zone cadrée d'un plan : `ZoneCadree(vue)` lit « Zone cadrée (m) » (xmin,ymin,xmax,ymax), ignorée si « Rogner la vue » = Non ; envoyée dans le champ `crop` du message `plan` (plans de coupe, cadrage et couche vectorielle de page.html). |
 | FenetreEdition.cs | Sélection, annuler/refaire (instantanés avant/après), déplacer, copier/coller, niveaux auto. |
 | Ifc.cs | Export IFC4 (volumes extrudés, quantités, types IfcWallType / IfcSlabType / IfcDoorType / IfcWindowType / IfcCableCarrierSegmentType, matériaux IfcMaterial via le paramètre « Matériau », circuits en IfcDistributionCircuit). |
 | Extensions.cs | API d'extensions (`IExtension`, `IContexte`), chargement des DLL de `%LOCALAPPDATA%\DirectBIM\extensions`. |

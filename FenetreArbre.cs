@@ -519,8 +519,9 @@ namespace DirectBim
             return b[3] > b[0] && b[4] > b[1] && b[5] > b[2] ? (object)b : "auto";
         }
 
-        double[] ZoneCadree(Item it)
+        internal double[] ZoneCadree(Item it)
         {
+            if (it.Valeur("Rogner la vue", "Oui") == "Non") return null;   // Revit : « Ne pas rogner la vue » ; la zone reste enregistrée
             string[] p = it.Valeur("Zone cadrée (m)", "").Split(',');
             if (p.Length != 4) return null;
             var z = new double[4];
