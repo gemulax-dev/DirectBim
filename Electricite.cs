@@ -73,11 +73,62 @@ namespace DirectBim
             return c;
         }
 
-        /// <summary>Charge apparente (somme des appareils) et courant apparent de chaque circuit ; un circuit sans appareil disparaît.</summary>
+        /// <summary>Bouton « Réserve » : réserve un emplacement libre du tableau (aide Autodesk « Assign spares on a circuits panel » : « Spare » dans la description du circuit,
+        /// charge par phase modifiable, verrouillée par défaut, comptée dans les totaux du tableau selon un réglage). SUPPOSITIONS : la réserve prend le plus petit numéro libre et la
+        /// phase la moins chargée ; une seule charge (VA) sur une seule phase (Revit en accepte une par phase) ; pas de verrouillage ni de rééquilibrage à gérer ici.</summary>
+        void CreerReserve()
+        {
+            var tableaux = _projet.Objets.Where(EstTableau).Select(o => o.Nom).Concat(_projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Valeur("Tableau"))).Where(x => x.Length > 0).Distinct().OrderBy(x => x).ToList();
+            string tableau = tableaux.Count > 0 ? Choisir("Tableau de cette réserve", tableaux.ToArray()) : Demander("Nom du tableau");
+            if (string.IsNullOrWhiteSpace(tableau)) return;
+            CreerReserve(tableau.Trim(), 0);
+        }
+
+        /// <summary>Crée un circuit de réserve (sans appareil) : numéro libre le plus bas, phase la moins chargée.</summary>
+        Item CreerReserve(string tableau, double va)
+        {
+            var pris = new HashSet<int>(_projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == tableau).Select(i => (int)Num(i.Valeur("Numéro de circuit"))));
+            int n = 1; while (pris.Contains(n)) n++;
+            var charge = new Dictionary<string, double> { { "L1", 0 }, { "L2", 0 }, { "L3", 0 } };
+            foreach (var ci in _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == tableau && charge.ContainsKey(i.Valeur("Phase"))))
+                charge[ci.Valeur("Phase")] += Num(ci.Valeur("Charge apparente (VA)"));
+            var c = new Item { Genre = "circuit", Nom = tableau + "-" + n };
+            c.Params["Tableau"] = tableau; c.Params["Numéro de circuit"] = n.ToString(); c.Params["Nom de la charge"] = "Réserve"; c.Params["Réserve"] = "Oui";
+            c.Params["Type de système"] = "Autre"; c.Params["Phase"] = charge.OrderBy(kv => kv.Value).First().Key; c.Params["Tension (V)"] = "230"; c.Params["Nombre de pôles"] = "1";
+            c.Params["Charge de la réserve (VA)"] = va.ToString("0.#", Inv2); c.Params["Modifié par"] = _moi.Pseudo;
+            _projet.Items.Add(c);
+            RecalculerCircuits();
+            DiffuserItem(c);
+            ArbreDiffere();
+            _etat.Text = "Réserve " + c.Nom + " créée (phase " + c.Valeur("Phase") + ").";
+            return c;
+        }
+
+        static bool EstReserve(Item c) { return c.Valeur("Réserve", "Non") == "Oui"; }
+
+        /// <summary>Réserve : pas d'appareil, charge = « Charge de la réserve (VA) » ; calibre de départ comme un circuit ; ni câblage ni demande.</summary>
+        void RecalculerReserve(Item c)
+        {
+            double va = Math.Max(0, Num(c.Valeur("Charge de la réserve (VA)"))), u = Math.Max(1, Num(c.Valeur("Tension (V)", "230")));
+            double a = va / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
+            double[] serie = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
+            if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = (serie.FirstOrDefault(s => s >= a) > 0 ? serie.First(s => s >= a) : Math.Ceiling(a)).ToString("0", Inv2);
+            string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2);
+            string ctrl = a <= 0 ? "Réserve" : Num(c.Valeur("Calibre (A)")) < a ? "Calibre insuffisant" : "Réserve";
+            var nv = new Dictionary<string, string> { { "Charge apparente (VA)", sva }, { "Courant apparent (A)", sa }, { "Charge estimée (VA)", sva }, { "Facteur de demande (%)", "100" }, { "Nombre d'éléments", "0" }, { "Contrôle", ctrl } };
+            bool change = false;
+            foreach (var kv in nv) if (c.Valeur(kv.Key) != kv.Value) { c.Params[kv.Key] = kv.Value; change = true; }
+            if (change) DiffuserItem(c);
+        }
+
+        /// <summary>Charge apparente (somme des appareils) et courant apparent de chaque circuit ; un circuit sans appareil disparaît (sauf une réserve).</summary>
         void RecalculerCircuits()
         {
             var circuits = _projet.Items.Where(i => i.Genre == "circuit").ToList();
             if (circuits.Count == 0) return;
+            foreach (Item r in circuits.Where(EstReserve).ToList()) RecalculerReserve(r);
+            circuits = circuits.Where(c => !EstReserve(c)).ToList();
+            if (circuits.Count == 0) { RecalculerTableaux(); return; }
             var parCircuit = _projet.Objets.Where(o => o.Params.ContainsKey("Circuit")).GroupBy(o => o.Params["Circuit"]).ToDictionary(g => g.Key, g => g.ToList());
             foreach (Item c in circuits)
             {
@@ -123,7 +174,10 @@ namespace DirectBim
         {
             foreach (Objet t in _projet.Objets.Where(EstTableau).ToList())
             {
-                var cs = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == t.Nom).ToList();
+                bool change = false;
+                if (!t.Params.ContainsKey("Inclure les réserves dans les totaux")) { t.Params["Inclure les réserves dans les totaux"] = "Non"; change = true; }   // valeur de départ SUPPOSÉE
+                bool avecReserves = t.Params.ContainsKey("Inclure les réserves dans les totaux") && t.Params["Inclure les réserves dans les totaux"] == "Oui";
+                var cs = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == t.Nom && (avecReserves || !EstReserve(i))).ToList();
                 double va = cs.Sum(c => Num(c.Valeur("Charge apparente (VA)")));
                 double u = cs.Count == 0 ? 1 : Math.Max(1, Num(cs[0].Valeur("Tension (V)", "230")));
                 bool triphase = cs.Any(c => c.Valeur("Nombre de pôles", "1") == "3");
@@ -131,7 +185,7 @@ namespace DirectBim
                 string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(courant, 2).ToString("0.##", Inv2);
                 string ancienVa = t.Params.ContainsKey("Charge apparente totale (VA)") ? t.Params["Charge apparente totale (VA)"] : "";
                 string ancienA = t.Params.ContainsKey("Courant total connecté (A)") ? t.Params["Courant total connecté (A)"] : "";
-                bool change = ancienVa != sva || ancienA != sa;
+                change = change || ancienVa != sva || ancienA != sa;
                 if (change) { t.Params["Charge apparente totale (VA)"] = sva; t.Params["Courant total connecté (A)"] = sa; }
                 if (cs.Count > 0) foreach (var kv in ChargesParPhase(cs, u, triphase))
                 {
@@ -245,7 +299,7 @@ namespace DirectBim
         void AjouterAuCircuit()
         {
             var objs = _selIds.Select(Trouver).Where(o => o != null && !o.EstCdc && !EstTableau(o)).ToList();
-            var noms = _projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Nom).OrderBy(x => x, new Naturel()).ToArray();
+            var noms = _projet.Items.Where(i => i.Genre == "circuit" && !EstReserve(i)).Select(i => i.Nom).OrderBy(x => x, new Naturel()).ToArray();
             if (objs.Count == 0 || noms.Length == 0) { _etat.Text = "Ajouter au circuit : sélectionne des appareils ; il faut au moins un circuit."; return; }
             string nom = Choisir("Circuit", noms); if (string.IsNullOrEmpty(nom)) return;
             Item c = _projet.Items.First(i => i.Genre == "circuit" && i.Nom == nom);

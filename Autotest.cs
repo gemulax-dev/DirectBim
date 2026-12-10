@@ -637,6 +637,18 @@ namespace DirectBim
                                     _projet.Items.Remove(cl); RecalculerCircuits();
                                     note("sans classification : facteur " + cir.Valeur("Facteur de demande (%)") + " % (attendu 100), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA = charge " + cir.Valeur("Charge apparente (VA)"));
                                 } catch (Exception ex) { note("ECHEC bloc classification de charge constante, puis : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
+                                try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
+                                    var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
+                                    RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");
+                                    var res = CreerReserve("TGBT", 460); RecalculerCircuits();
+                                    bool survit = _projet.Items.Contains(res), numOk = res.Valeur("Numéro de circuit").Length > 0 && res.Nom == "TGBT-" + res.Valeur("Numéro de circuit");
+                                    double sans = Num(tabR.Params["Charge apparente totale (VA)"]);
+                                    tabR.Params["Inclure les réserves dans les totaux"] = "Oui"; RecalculerCircuits();
+                                    double avec = Num(tabR.Params["Charge apparente totale (VA)"]);
+                                    note("réserve " + res.Nom + " : survit au recalcul " + survit + " (True), numéro libre " + numOk + " (True), charge " + res.Valeur("Charge apparente (VA)") + " VA (460), courant " + res.Valeur("Courant apparent (A)") + " A (2), contrôle " + res.Valeur("Contrôle")
+                                        + " ; totaux du tableau : sans réserves " + sans + " (attendu " + avant + "), avec réserves " + avec + " (attendu " + (avant + 460) + ") : " + (survit && numOk && sans == avant && avec == avant + 460 ? "OK" : "ECHEC"));
+                                    _projet.Items.Remove(res); _projet.Objets.Remove(tabR); RecalculerCircuits();
+                                } catch (Exception ex) { note("ECHEC bloc réserve : " + ex.GetType().Name + " " + ex.Message); }
                                 { var pls = _projet.Items.FirstOrDefault(i => i.Genre == "planche");
                                   if (pls != null) { pls.Params["Vues placées"] = (pls.Valeur("Vues placées") + ", " + lt.Nom).Trim(' ', ','); var pl2 = PlacementsDe(pls); var tab = TableauListe(lt);
                                     note("nomenclature sur planche : " + pl2.Count(r => r.Id == lt.Id) + " placement(s), tableau " + tab.Count + " lignes x " + tab[0].Length + " colonnes");
