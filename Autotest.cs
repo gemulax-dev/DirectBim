@@ -460,6 +460,15 @@ namespace DirectBim
                                     var th = new FenetreListe(_projet, lh).Tableau(); var ah = FenetreListe.Alignements(new Item { Genre = "liste", Params = { ["Titres des colonnes"] = "Dossier=Emplacement", ["Alignement des colonnes"] = "Dossier=Droite" } }, new[] { "Nom", "Emplacement" });
                                     note("titres des colonnes : " + string.Join(",", th[0]) + " (attendu Nom,Emplacement) ; alignement " + string.Join(",", ah) + " (attendu 0,2)");
                                 }
+                                {   // filtres de nomenclature (Revit : onglet Filtre, 8 filtres au plus, tous requis)
+                                    var lf = new Item { Genre = "liste", Nom = "Filtres test" }; lf.Params["Source"] = "Tous"; lf.Params["Colonnes"] = "Nom,Catégorie";
+                                    int tout = new FenetreListe(_projet, lf).Tableau().Count - 1;
+                                    string cat0 = _projet.Objets.Where(o => !Fenetre.Parasite(o)).Select(o => o.Params.ContainsKey("Catégorie") ? o.Params["Catégorie"] : "").FirstOrDefault(c => c.Length > 0) ?? "";
+                                    lf.Params["Filtres"] = "Catégorie|égal|" + cat0; int egal = new FenetreListe(_projet, lf).Tableau().Count - 1;
+                                    lf.Params["Filtres"] = "Catégorie|différent|" + cat0; int diff = new FenetreListe(_projet, lf).Tableau().Count - 1;
+                                    lf.Params["Filtres"] = "Catégorie|égal|" + cat0 + " ; Nom|a une valeur|"; int deux = new FenetreListe(_projet, lf).Tableau().Count - 1;
+                                    note("filtres de nomenclature : tout " + tout + ", égal " + egal + ", différent " + diff + " (égal + différent = " + (egal + diff) + ", attendu " + tout + ") ; deux filtres " + deux + " (<= " + egal + ") ; opérateurs " + FenetreListe.OperateurFiltre("≥") + "," + FenetreListe.OperateurFiltre("ne contient pas"));
+                                }
                                 {   // en-tête, pied et ligne vide des groupes (Revit : Header, Footer, Blank line)
                                     var lgr = new Item { Genre = "liste", Nom = "Groupes test" }; lgr.Params["Source"] = "Tous"; lgr.Params["Colonnes"] = "Catégorie,Σ Volume (m³)"; lgr.Params["Regrouper par"] = "Catégorie"; lgr.Params["Détailler chaque instance"] = "Oui"; lgr.Params["Totaux généraux"] = "Non";
                                     var g0 = new FenetreListe(_projet, lgr).Tableau(); int ng = g0.Skip(1).Select(r => r[0]).Distinct().Count();

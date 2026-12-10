@@ -725,6 +725,44 @@ namespace DirectBim
             return Math.Round(a * h, 3).ToString("0.###", ci);
         }
 
+        /// <summary>Opérateurs de filtre (Revit : onglet Filtre, jusqu'à 8 filtres liés par ET). Noms français ou anglais acceptés ; la page d'aide Autodesk ne nomme pas les opérateurs : la liste vient de l'API Revit (ScheduleFilterType).</summary>
+        public static string OperateurFiltre(string op)
+        {
+            string o = (op ?? "").Trim().ToLowerInvariant();
+            switch (o)
+            {
+                case "=": case "égal": case "egal": case "est égal à": case "equal": return "Equal";
+                case "<>": case "!=": case "différent": case "different": case "n'est pas égal à": case "notequal": return "NotEqual";
+                case "contient": case "contains": return "Contains";
+                case "ne contient pas": case "notcontains": return "NotContains";
+                case "commence par": case "beginswith": return "BeginsWith";
+                case "ne commence pas par": case "notbeginswith": return "NotBeginsWith";
+                case "finit par": case "se termine par": case "endswith": return "EndsWith";
+                case "ne finit pas par": case "ne se termine pas par": case "notendswith": return "NotEndsWith";
+                case "a une valeur": case "hasvalue": return "HasValue";
+                case "n'a pas de valeur": case "hasnovalue": return "HasNoValue";
+                case ">": case "supérieur à": case "superieur a": case "greaterthan": return "GreaterThan";
+                case ">=": case "≥": case "supérieur ou égal à": case "greaterthanorequal": return "GreaterThanOrEqual";
+                case "<": case "inférieur à": case "inferieur a": case "lessthan": return "LessThan";
+                case "<=": case "≤": case "inférieur ou égal à": case "lessthanorequal": return "LessThanOrEqual";
+            }
+            return op ?? "";
+        }
+
+        /// <summary>Applique les filtres « Champ|Opérateur|Valeur ; … » (8 au plus, tous requis) à une valeur lue par <paramref name="lire"/>.</summary>
+        public static bool FiltresOk(string filtres, Func<string, string> lire)
+        {
+            int n = 0;
+            foreach (string fl in (filtres ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] p = fl.Split('|');
+                if (p.Length < 2 || p[0].Trim().Length == 0) continue;
+                if (++n > 8) break;
+                if (!FiltreOk(lire(p[0].Trim()), OperateurFiltre(p[1]), p.Length > 2 ? p[2].Trim() : "")) return false;
+            }
+            return true;
+        }
+
         static bool FiltreOk(string v, string op, string cible)
         {
             var cmp = StringComparison.CurrentCultureIgnoreCase;
@@ -800,13 +838,8 @@ namespace DirectBim
             string catRevit = _liste.Valeur("Catégorie Revit", "");
             if (catRevit.Length > 0) objets = objets.Where(o => string.Equals(Val(o, "Catégorie"), catRevit, StringComparison.CurrentCultureIgnoreCase));
             // filtres issus de Revit (« Champ|Opérateur|Valeur » séparés par « ; »)
-            foreach (string fl in _liste.Valeur("Filtres", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                string[] p = fl.Split('|');
-                if (p.Length < 3 || p[0].Length == 0) continue;
-                string champ = p[0], op = p[1], cible = p[2];
-                objets = objets.Where(o => FiltreOk(Val(o, champ), op, cible));
-            }
+            string filtres = _liste.Valeur("Filtres", "");
+            if (filtres.Length > 0) objets = objets.Where(o => FiltresOk(filtres, c => Val(o, c)));
             if (source == "Équipements") objets = objets.Where(o => !o.EstCdc);
             else if (source == "CDC") objets = objets.Where(o => o.EstCdc);
             string filtre = _liste.Valeur("Filtre (clé=valeur)");
