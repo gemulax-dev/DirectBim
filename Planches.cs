@@ -928,6 +928,13 @@ namespace DirectBim
             return vues;
         }
 
+        /// <summary>Option « Couleur à l'impression » d'une planche : 0 Couleur, 1 Niveaux de gris, 2 Lignes noires (aide Autodesk « Print Setup Dialog », Colors).</summary>
+        public static int ModeCouleur(Item planche)
+        {
+            string v = (planche == null ? "" : planche.Valeur("Couleur à l'impression", "Couleur") ?? "").Trim();
+            return v.Equals("Niveaux de gris", StringComparison.OrdinalIgnoreCase) ? 1 : v.Equals("Lignes noires", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
+        }
+
         public void ExporterPour(string chemin) { ExporterPdf(chemin); }
 
         void ExporterPdf(string chemin)
@@ -952,6 +959,7 @@ namespace DirectBim
         public void DessinerPdf(PdfMini pdf)
         {
             {
+                pdf.Couleur = ModeCouleur(_p);
                 if (!SansCartouche) pdf.Rectangle(5, 5, _fmt[0] - 10, _fmt[1] - 10, 0.5);
                 foreach (Placement r in _pl)
                 {
@@ -979,11 +987,12 @@ namespace DirectBim
                     byte[] png;
                     if (_images.TryGetValue(r.Id, out png))
                     {
-                        var bi = Charger(png);
+                        BitmapSource bi = Charger(png); bool gris = pdf.Couleur != 0;
+                        if (gris) { var fg = new FormatConvertedBitmap(bi, PixelFormats.Gray8, null, 0); fg.Freeze(); bi = fg; }
                         var enc = new JpegBitmapEncoder { QualityLevel = 92 }; enc.Frames.Add(BitmapFrame.Create(bi));
                         byte[] jpg; using (var ms = new MemoryStream()) { enc.Save(ms); jpg = ms.ToArray(); }
                         double k = Math.Min((r.L - 1) / bi.PixelWidth, (r.H - 1) / bi.PixelHeight), w = bi.PixelWidth * k, h = bi.PixelHeight * k;
-                        pdf.Image(jpg, bi.PixelWidth, bi.PixelHeight, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h);
+                        pdf.Image(jpg, bi.PixelWidth, bi.PixelHeight, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h, gris);
                         string vec;
                         if (_vecteurs.TryGetValue(r.Id, out vec)) { try { DessinerVecteur(pdf, vec, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h); } catch { } }
                     }

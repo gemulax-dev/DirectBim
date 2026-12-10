@@ -16,6 +16,9 @@ namespace DirectBim
         List<byte[]> _imgs = new List<byte[]>(); List<int[]> _dims = new List<int[]>(); List<ZoneLien> _liens = new List<ZoneLien>(); string _nom = "";
         readonly List<Page> _pages = new List<Page>();
         const double MM = 72.0 / 25.4;
+        /// <summary>Couleur à l'impression (aide Autodesk « Print Setup Dialog », option Colors) : 0 = Couleur, 1 = Niveaux de gris (tout en gris), 2 = Lignes noires (traits et textes noirs, aplats et images en gris). Lu au moment de dessiner.</summary>
+        public int Couleur;
+        public static double Gris(double r, double g, double b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
         readonly List<KeyValuePair<int, string>> _signets = new List<KeyValuePair<int, string>>();
         /// <summary>Ajoute un signet (table des matières du PDF) qui mène à la page en cours.</summary>
         public void Signet(string titre) { _signets.Add(new KeyValuePair<int, string>(_pages.Count, titre ?? "")); }
@@ -40,6 +43,7 @@ namespace DirectBim
         public void PolygoneCouleur(IList<double[]> p, double r, double g, double b)
         {
             if (p.Count < 3) return;
+            if (Couleur != 0) { double gr = Gris(r, g, b); r = gr; g = gr; b = gr; }
             var sb = new StringBuilder("q /GS5 gs " + N(r) + " " + N(g) + " " + N(b) + " rg ");
             for (int i = 0; i < p.Count; i++) sb.Append(N(p[i][0] * MM) + " " + N(p[i][1] * MM) + (i == 0 ? " m " : " l "));
             _c.Append(sb + "f Q\n");
@@ -61,9 +65,9 @@ namespace DirectBim
             double ox = x - (w / 2) * c + (corps * 0.35) * s, oy = y - (w / 2) * s - (corps * 0.35) * c;
             _c.Append("BT /F1 " + N(corps * MM) + " Tf " + N(c) + " " + N(s) + " " + N(-s) + " " + N(c) + " " + N(ox * MM) + " " + N(oy * MM) + " Tm (" + sb + ") Tj ET\n");
         }
-        public void Image(byte[] jpg, int pw, int ph, double x, double y, double l, double h)
+        public void Image(byte[] jpg, int pw, int ph, double x, double y, double l, double h, bool gris = false)
         {
-            _imgs.Add(jpg); _dims.Add(new[] { pw, ph });
+            _imgs.Add(jpg); _dims.Add(new[] { pw, ph, gris ? 1 : 0 });
             _c.Append("q " + N(l * MM) + " 0 0 " + N(h * MM) + " " + N(x * MM) + " " + N(y * MM) + " cm /Im" + _imgs.Count + " Do Q\n");
         }
         public void Texte(double x, double y, double corps, string t)
@@ -101,7 +105,7 @@ namespace DirectBim
                 for (int i = 0; i < nIm; i++)
                 {
                     debut(flux0 + 2 + i);
-                    e("<< /Type /XObject /Subtype /Image /Width " + p.Dims[i][0] + " /Height " + p.Dims[i][1] + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.Imgs[i].Length + " >>\nstream\n");
+                    e("<< /Type /XObject /Subtype /Image /Width " + p.Dims[i][0] + " /Height " + p.Dims[i][1] + " /ColorSpace /" + (p.Dims[i].Length > 2 && p.Dims[i][2] == 1 ? "DeviceGray" : "DeviceRGB") + " /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.Imgs[i].Length + " >>\nstream\n");
                     ms.Write(p.Imgs[i], 0, p.Imgs[i].Length); e("\nendstream\nendobj\n");
                 }
                 foreach (var a in annots)

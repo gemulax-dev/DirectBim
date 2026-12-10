@@ -124,6 +124,7 @@ namespace DirectBim
                         new Def(Ident, "Numéro", ""),
                         new Def(Ident, "Format", "A3", new[] { "A0", "A1", "A2", "A3", "A4" }),
                         new Def(Ident, "Orientation", "Paysage", new[] { "Paysage", "Portrait" }),
+                        new Def(Ident, "Couleur à l'impression", "Couleur", new[] { "Couleur", "Niveaux de gris", "Lignes noires" }),
                         new Def(Ident, "Vues placées", "", null, false, true),
                         new Def(Ident, "Modifié par", "", null, true),
                         new Def("Cartouche", "Émetteur", ""),
