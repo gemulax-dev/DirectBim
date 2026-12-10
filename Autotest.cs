@@ -675,6 +675,14 @@ namespace DirectBim
                                 note("ifc matériaux : IFCMATERIAL " + cm("IFCMATERIAL\\(") + " (attendu 2), IFCRELASSOCIATESMATERIAL " + cm("IFCRELASSOCIATESMATERIAL\\(") + " (2)");
                             }
                             {
+                                var mp = new Projet { Nom = "ifc-pset" };
+                                mp.Objets.Add(new Objet { Nom = "Mur A", Dossier = "RDC/Murs", LX = 4, LY = 0.2, LZ = 2.7, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Murs" }, { "Niveau", "RDC" }, { "Type", "Mur 20" }, { "Fonction", "Extérieur" }, { "Porteur", "Oui" }, { "Résistance au feu", "REI60" } } });
+                                mp.Objets.Add(new Objet { Nom = "Dalle A", Dossier = "RDC/Sols", LX = 4, LY = 4, LZ = 0.2, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Sols" }, { "Niveau", "RDC" } } });
+                                var ifcP = Ifc.Exporter(mp, "pset");
+                                Func<string, int> cp = x => System.Text.RegularExpressions.Regex.Matches(ifcP, x).Count;
+                                note("ifc pset : Pset_WallCommon " + cp("Pset_WallCommon") + " (1), Pset_SlabCommon " + cp("Pset_SlabCommon") + " (1), IsExternal vrai " + cp("'IsExternal',\\$,IFCBOOLEAN\\(\\.T\\.\\)") + " (1), IsExternal faux " + cp("'IsExternal',\\$,IFCBOOLEAN\\(\\.F\\.\\)") + " (1), LoadBearing vrai " + cp("'LoadBearing',\\$,IFCBOOLEAN\\(\\.T\\.\\)") + " (1), FireRating REI60 " + cp("'FireRating',\\$,IFCLABEL\\('REI60'") + " (1), Reference " + cp("'Reference',\\$,IFCIDENTIFIER\\('Mur 20'") + " (1)");
+                            }
+                            {
                                 var mq = new Projet { Nom = "ifc-pieces-qto" };
                                 mq.Objets.Add(new Objet { Nom = "Salon", Dossier = "RDC/Pièces", Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Pièces" }, { "Niveau", "RDC" }, { "Numéro", "1" }, { "Contour", "0,0;4,0;4,6;0,6" }, { "Hauteur (m)", "3" } } });
                                 var ifcQ = Ifc.Exporter(mq, "pieces-qto");
