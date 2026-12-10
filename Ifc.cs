@@ -121,6 +121,18 @@ namespace DirectBim
                     string numS = o.Params.ContainsKey("Numéro") ? o.Params["Numéro"] : "";
                     int sp = e("IFCSPACE('" + Guid22() + "',$," + T(numS) + ",$,$," + ref_(plS) + "," + ref_(pdsS) + "," + T(o.Nom) + ",.ELEMENT.,.INTERNAL.,$)");
                     List<int> ls; if (!espaces.TryGetValue(niv, out ls)) espaces[niv] = ls = new List<int>(); ls.Add(sp); compte++;
+                    {   // quantités de base IFC4 d'une pièce (Qto_SpaceBaseQuantities) : surface du contour (formule du lacet), périmètre, hauteur, volume
+                        double aire = 0, perim = 0;
+                        for (int i = 0; i < pts.Count; i++) { var u = pts[i]; var w = pts[(i + 1) % pts.Count]; aire += u[0] * w[1] - w[0] * u[1]; perim += Math.Sqrt((w[0] - u[0]) * (w[0] - u[0]) + (w[1] - u[1]) * (w[1] - u[1])); }
+                        aire = Math.Abs(aire) / 2;
+                        var qsS = new List<int>();
+                        Action<string, string, double> qS = (nom, typ, v) => qsS.Add(e(typ + "(" + T(nom) + ",$,$," + R(v) + ",$)"));
+                        qS("Height", "IFCQUANTITYLENGTH", hPiece); qS("GrossPerimeter", "IFCQUANTITYLENGTH", perim);
+                        qS("GrossFloorArea", "IFCQUANTITYAREA", aire); qS("NetFloorArea", "IFCQUANTITYAREA", aire);
+                        qS("GrossVolume", "IFCQUANTITYVOLUME", aire * hPiece); qS("NetVolume", "IFCQUANTITYVOLUME", aire * hPiece);
+                        int eqS = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_SpaceBaseQuantities") + ",$,$,(" + string.Join(",", qsS.Select(ref_)) + "))");
+                        rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(eqS) + ")");
+                    }
                     var propsS = new List<int>();
                     foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && k.Key != "Contour" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
                         propsS.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));

@@ -668,6 +668,13 @@ namespace DirectBim
                                 note("ifc matériaux : IFCMATERIAL " + cm("IFCMATERIAL\\(") + " (attendu 2), IFCRELASSOCIATESMATERIAL " + cm("IFCRELASSOCIATESMATERIAL\\(") + " (2)");
                             }
                             {
+                                var mq = new Projet { Nom = "ifc-pieces-qto" };
+                                mq.Objets.Add(new Objet { Nom = "Salon", Dossier = "RDC/Pièces", Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Pièces" }, { "Niveau", "RDC" }, { "Numéro", "1" }, { "Contour", "0,0;4,0;4,6;0,6" }, { "Hauteur (m)", "3" } } });
+                                var ifcQ = Ifc.Exporter(mq, "pieces-qto");
+                                Func<string, int> cq = x => System.Text.RegularExpressions.Regex.Matches(ifcQ, x).Count;
+                                note("ifc quantités pièce : IFCELEMENTQUANTITY Qto_SpaceBaseQuantities " + cq("Qto_SpaceBaseQuantities") + " (attendu 1), GrossFloorArea 24 : " + cq("'GrossFloorArea',\\$,\\$,24\\.") + " (1), GrossPerimeter 20 : " + cq("'GrossPerimeter',\\$,\\$,20\\.") + " (1), GrossVolume 72 : " + cq("'GrossVolume',\\$,\\$,72\\.") + " (1), Height 3 : " + cq("'Height',\\$,\\$,3\\.") + " (1)");
+                            }
+                            {
                                 var me = new Projet { Nom = "ifc-tableau" };
                                 me.Objets.Add(new Objet { Nom = "TD1", Dossier = "RDC/Équipements électriques", LX = 0.6, LY = 0.2, LZ = 1.8, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Équipements électriques" }, { "Niveau", "RDC" } } });
                                 var ifcE = Ifc.Exporter(me, "tableau");
