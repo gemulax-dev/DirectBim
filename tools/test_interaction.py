@@ -270,6 +270,14 @@ with sync_playwright() as p:
         mu = [q for q in vs['polys'] if q['k'] == 'mur']
         ok = len(mu) == 1 and abs(min(p[0] for p in mu[0]['pts']) - 1.9) < 0.02 and abs(max(p[0] for p in mu[0]['pts']) - 2.1) < 0.02 and abs(max(p[1] for p in mu[0]['pts']) - 2.8) < 0.02
         print('coupe vectorielle :', ks, 'traits', len(vs['lines']), 'rect', [round(x, 2) for x in vs['rect']], 'OK' if ok and ks.count('sol') == 1 and ks.count('bas') >= 1 and len(vs['lines']) > 30 else 'ECHEC')
+        # niveaux dans la coupe : un trait mixte horizontal par niveau dans la hauteur de la vue, nom et altitude écrits ; niveau hors cadre ignoré
+        send({"t": "plan", "z": 0, "cut": 0, "depth": 1, "style": "cachee", "nom": "Coupe niveaux", "sec": dict(o=[0, 0, -7.5], r=[1, 0, 0], u=[0, 0, 1], d=[0, -1, 0], w=[-5, 5], h=[-0.5, 4], p=[-15, 0]), "niv": [dict(nom="RDC", alt=0.0, z=-7.5), dict(nom="R+1", alt=2.8, z=-4.7), dict(nom="Toit", alt=40.0, z=9.0)]}); pg.wait_for_timeout(800)
+        vn = json.loads(pg.evaluate("window.__vecteur()"))
+        tn = [t['txt'] for t in vn['texts']]
+        hz = [l for l in vn['lines'] if abs(l['a'][1] - l['b'][1]) < 1e-9 and abs(l['a'][1] - 2.8) < 1e-6]
+        print('niveaux dans la coupe :', tn, 'traits au niveau R+1', len(hz), 'OK' if 'RDC  ±0,00' in tn and 'R+1  +2,80' in tn and not any('Toit' in t for t in tn) and len(hz) >= 5 and max(l['b'][0] for l in hz) <= 5.0001 else 'ECHEC')
+        send({"t": "plan", "z": 0, "cut": 0, "depth": 1, "style": "cachee", "nom": "Coupe sans niveaux", "sec": dict(o=[0, 0, -7.5], r=[1, 0, 0], u=[0, 0, 1], d=[0, -1, 0], w=[-5, 5], h=[-0.5, 4], p=[-15, 0]), "niv": []}); pg.wait_for_timeout(500)
+        vn0 = json.loads(pg.evaluate("window.__vecteur()")); print('sans niveaux :', len(vn0['texts']), 'texte(s) (0)', 'OK' if not vn0['texts'] else 'ECHEC')
         def luminaire(i, x, y, z): return dict(id='lu%d' % i, src='lu%d' % i, c=False, x=x, y=y, z=z, lx=0.6, ly=0.6, lz=0.1, col='#FFFFFF', cat='Appareils d\'éclairage', cx=x, cy=y, cz=z, ax=x, ay=y, az=z, parts=[dict(x=0, y=0, z=0, lx=0.6, ly=0.6, lz=0.1, col='#FFFFFF')])
         plaf = dict(id='pf1', src='pf1', c=False, x=0, y=0, z=-4.84, lx=8, ly=6, lz=0.02, col='#E9ECF0', cat='Plafonds', cx=0, cy=0, cz=-4.83, ax=0, ay=0, az=-4.83)
         send({"t": "patch", "objets": [luminaire(1, -1, 1, -4.92), luminaire(2, 2, -1, -4.92), plaf], "sel": []}); pg.wait_for_timeout(300)

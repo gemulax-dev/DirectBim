@@ -454,7 +454,7 @@ namespace DirectBim
                 if (sec != null)
                 {
                     int nmc = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
-                    Envoyer(JsonSerializer.Serialize(new { t = "plan", z = 0.0, cut = 0.0, depth = 1.0, style = CodeStyle(it.Valeur("Style d'affichage"), "cachee"), nom = it.Nom, sec }));
+                    Envoyer(JsonSerializer.Serialize(new { t = "plan", z = 0.0, cut = 0.0, depth = 1.0, style = CodeStyle(it.Valeur("Style d'affichage"), "cachee"), nom = it.Nom, sec, niv = NiveauxCoupe(it) }));
                     _etat.Text = typeVue + " : " + it.Nom + (nmc > 0 ? " · " + nmc + " catégorie(s) masquée(s) par la vue" : "");
                     return;
                 }
@@ -482,6 +482,14 @@ namespace DirectBim
         }
 
         /// <summary>Zone cadrée du plan (x min, y min, x max, y max) si elle a été exportée.</summary>
+        /// <summary>Niveaux tracés dans une coupe ou une élévation : nom, altitude affichée (m) et altitude interne z (m) ; vide si « Afficher les niveaux » vaut Non.</summary>
+        internal object[] NiveauxCoupe(Item vue)
+        {
+            if (vue.Valeur("Afficher les niveaux", "Oui") == "Non") return new object[0];
+            return _projet.Items.Where(x => x.Genre == "niveau").OrderBy(x => P(x.Valeur("Altitude (m)", "0")))
+                .Select(x => (object)new { nom = x.Nom, alt = P(x.Valeur("Altitude (m)", "0")), z = P(x.Valeur("Altitude (m)", "0")) + Decalage(x) }).ToArray();
+        }
+
         /// <summary>Lit « origine ; droite ; haut ; regard ; largeur ; hauteur ; profondeur » (mètres) d'une coupe ou élévation.</summary>
         object LireCoupe(string t, string decalage = "")
         {

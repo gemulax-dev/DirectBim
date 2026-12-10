@@ -189,6 +189,13 @@ namespace DirectBim
                             bool okd = Math.Abs((double)s0.p[0] + 15) < 0.01 && Math.Abs((double)s1.p[0] + 2.5) < 0.01 && Math.Abs((double)s2.p[0] + 15) < 0.01;
                             note("décalage de coupe lointaine : défaut " + s0.p[0] + ", 2,5 → " + s1.p[0] + ", texte invalide → " + s2.p[0] + (okd ? " OK" : " ECHEC"));
                         }
+                        {   // niveaux dans les coupes : un par niveau du projet avec altitude, vide si « Afficher les niveaux » vaut Non
+                            var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe");
+                            int nn = _projet.Items.Count(x => x.Genre == "niveau");
+                            string av = cv.Valeur("Afficher les niveaux", "Oui");
+                            int n1 = NiveauxCoupe(cv).Length; cv.Params["Afficher les niveaux"] = "Non"; int n0 = NiveauxCoupe(cv).Length; cv.Params["Afficher les niveaux"] = av;
+                            note("niveaux dans la coupe : " + n1 + " sur " + nn + " niveau(x), « Non » → " + n0 + (nn > 0 && n1 == nn && n0 == 0 ? " OK" : " ECHEC"));
+                        }
                         phase = 24; depuis = DateTime.Now;
                     }
                     else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }
