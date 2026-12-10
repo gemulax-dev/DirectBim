@@ -186,3 +186,5 @@ Ligne vide avant les données : paramètre « Ligne vide avant les données » ;
 Export PDF d'une vue seule : `ExporterVuePdf(vue, chemin)` (Planches.cs) fabrique une planche temporaire A3 (hors projet) qui place la vue en plein format ; dessinée avec `FenetrePlanche.SansCartouche = true` (ni cadre, cartouche, révisions ni titre). Bouton « Exporter la vue » (ruban, Fichier) ; Autotest phase 60.
 
 - Coupes : `LireCoupe(texte, décalage)` (FenetreArbre.cs) lit « Plan de coupe » ; le paramètre de vue « Décalage de coupe lointaine (m) » remplace la profondeur.
+
+Phases du tableau : `RecalculerTableaux` (Electricite.cs) écrit « Charge L1/L2/L3 (VA) » et « Courant L1/L2/L3 (A) » sur l'objet tableau via `ChargesParPhase(circuits, tension, triphasé)` (méthode des couches de l'aide Autodesk « Current Calculations »). Étape Autotest : « phases du tableau » et « courants par phase ».
