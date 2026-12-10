@@ -684,10 +684,11 @@ namespace DirectBim
                             }
                             {
                                 var mq = new Projet { Nom = "ifc-pieces-qto" };
-                                mq.Objets.Add(new Objet { Nom = "Salon", Dossier = "RDC/Pièces", Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Pièces" }, { "Niveau", "RDC" }, { "Numéro", "1" }, { "Contour", "0,0;4,0;4,6;0,6" }, { "Hauteur (m)", "3" } } });
+                                mq.Objets.Add(new Objet { Nom = "Salon", Dossier = "RDC/Pièces", Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Pièces" }, { "Niveau", "RDC" }, { "Numéro", "1" }, { "Département", "Séjour" }, { "Contour", "0,0;4,0;4,6;0,6" }, { "Hauteur (m)", "3" } } });
                                 var ifcQ = Ifc.Exporter(mq, "pieces-qto");
                                 Func<string, int> cq = x => System.Text.RegularExpressions.Regex.Matches(ifcQ, x).Count;
                                 note("ifc quantités pièce : IFCELEMENTQUANTITY Qto_SpaceBaseQuantities " + cq("Qto_SpaceBaseQuantities") + " (attendu 1), GrossFloorArea 24 : " + cq("'GrossFloorArea',\\$,\\$,24\\.") + " (1), GrossPerimeter 20 : " + cq("'GrossPerimeter',\\$,\\$,20\\.") + " (1), GrossVolume 72 : " + cq("'GrossVolume',\\$,\\$,72\\.") + " (1), Height 3 : " + cq("'Height',\\$,\\$,3\\.") + " (1)");
+                                note("ifc pset pièce : Pset_SpaceCommon " + cq("Pset_SpaceCommon") + " (1), Reference 1 : " + cq("'Reference',\\$,IFCIDENTIFIER\\('1'\\)") + " (1), Category (département) : " + cq("'Category',\\$,IFCLABEL\\('S") + " (1), GrossPlannedArea 24 : " + cq("'GrossPlannedArea',\\$,IFCAREAMEASURE\\(24\\.") + " (1), IsExternal faux : " + cq("'IsExternal',\\$,IFCBOOLEAN\\(\\.F\\.\\)") + " (1)");
                             }
                             {
                                 var me = new Projet { Nom = "ifc-tableau" };

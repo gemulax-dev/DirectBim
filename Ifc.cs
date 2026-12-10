@@ -132,6 +132,16 @@ namespace DirectBim
                         qS("GrossVolume", "IFCQUANTITYVOLUME", aire * hPiece); qS("NetVolume", "IFCQUANTITYVOLUME", aire * hPiece);
                         int eqS = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_SpaceBaseQuantities") + ",$,$,(" + string.Join(",", qsS.Select(ref_)) + "))");
                         rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(eqS) + ")");
+                        // jeu standard IFC4 Pset_SpaceCommon : Reference (numéro), Category (département), IsExternal, surfaces prévues = surface du contour
+                        var pcS = new List<int>();
+                        if (numS != "") pcS.Add(e("IFCPROPERTYSINGLEVALUE('Reference',$,IFCIDENTIFIER(" + T(numS) + "),$)"));
+                        string depS = o.Params.ContainsKey("Département") ? o.Params["Département"] : "";
+                        if (depS != "") pcS.Add(e("IFCPROPERTYSINGLEVALUE('Category',$,IFCLABEL(" + T(depS) + "),$)"));
+                        pcS.Add(e("IFCPROPERTYSINGLEVALUE('IsExternal',$,IFCBOOLEAN(.F.),$)"));
+                        pcS.Add(e("IFCPROPERTYSINGLEVALUE('GrossPlannedArea',$,IFCAREAMEASURE(" + R(aire) + "),$)"));
+                        pcS.Add(e("IFCPROPERTYSINGLEVALUE('NetPlannedArea',$,IFCAREAMEASURE(" + R(aire) + "),$)"));
+                        int psS = e("IFCPROPERTYSET('" + Guid22() + "',$," + T("Pset_SpaceCommon") + ",$,(" + string.Join(",", pcS.Select(ref_)) + "))");
+                        rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(psS) + ")");
                     }
                     var propsS = new List<int>();
                     foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && k.Key != "Contour" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
