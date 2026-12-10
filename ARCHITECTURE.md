@@ -191,3 +191,5 @@ Export PDF d'une vue seule : `ExporterVuePdf(vue, chemin)` (Planches.cs) fabriqu
 - Coupes : `LireCoupe(texte, décalage)` (FenetreArbre.cs) lit « Plan de coupe » ; le paramètre de vue « Décalage de coupe lointaine (m) » remplace la profondeur.
 
 Phases du tableau : `RecalculerTableaux` (Electricite.cs) écrit « Charge L1/L2/L3 (VA) » et « Courant L1/L2/L3 (A) » sur l'objet tableau via `ChargesParPhase(circuits, tension, triphasé)` (méthode des couches de l'aide Autodesk « Current Calculations »). Étape Autotest : « phases du tableau » et « courants par phase ».
+
+Couleur à l'impression : paramètre de planche « Couleur à l'impression » (Couleur / Niveaux de gris / Lignes noires) lu par `FenetrePlanche.ModeCouleur` ; `DessinerPdf` fixe `PdfMini.Couleur` (0, 1, 2) : `PolygoneCouleur` convertit en gris (0,299 R + 0,587 V + 0,114 B) et `PdfMini.Image(..., gris)` écrit une image `DeviceGray` (image réencodée en Gray8 dans `DessinerPdf`).
