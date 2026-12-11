@@ -197,3 +197,4 @@ Phases du tableau : `RecalculerTableaux` (Electricite.cs) écrit « Charge L1/L2
 Couleur à l'impression : paramètre de planche « Couleur à l'impression » (Couleur / Niveaux de gris / Lignes noires) lu par `FenetrePlanche.ModeCouleur` ; `DessinerPdf` fixe `PdfMini.Couleur` (0, 1, 2) : `PolygoneCouleur` convertit en gris (0,299 R + 0,587 V + 0,114 B) et `PdfMini.Image(..., gris)` écrit une image `DeviceGray` (image réencodée en Gray8 dans `DessinerPdf`).
 
 - Ifc.cs : les appareils électriques (luminaires, prises, interrupteurs, tableaux) reçoivent `Pset_ElectricalDeviceCommon` (RatedVoltage, NumberOfPoles) quand « Tension (V) » / « Nombre de pôles » existent.
+- Ifc.cs : les circuits (IfcDistributionCircuit) reçoivent `Pset_DistributionSystemTypeElectrical` (MaximumAllowedVoltageDrop = 3 % de la tension, NumberOfLiveConductors = pôles, Diversity = facteur de demande / 100), en plus du jeu `DirectBIM`.

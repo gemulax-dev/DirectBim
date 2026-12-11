@@ -306,6 +306,14 @@ namespace DirectBim
                 var pc = new List<int>();
                 foreach (var kv in ci.Params.Where(k => !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
                     pc.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
+                {
+                    // Pset_DistributionSystemTypeElectrical (schéma IFC 4.3, buildingSMART) : MaximumAllowedVoltageDrop (IfcElectricVoltageMeasure, ici 3 % de la tension = seuil du contrôle), NumberOfLiveConductors (IfcCountMeasure = pôles), Diversity (IfcPositiveRatioMeasure = facteur de demande / 100)
+                    double uc, fd; int np; var pd = new List<int>();
+                    if (double.TryParse(ci.Valeur("Tension (V)", ""), System.Globalization.NumberStyles.Float, Inv, out uc) && uc > 0) pd.Add(e("IFCPROPERTYSINGLEVALUE('MaximumAllowedVoltageDrop',$,IFCELECTRICVOLTAGEMEASURE(" + R(uc * 0.03) + "),$)"));
+                    if (int.TryParse(ci.Valeur("Nombre de pôles", ""), out np) && np > 0) pd.Add(e("IFCPROPERTYSINGLEVALUE('NumberOfLiveConductors',$,IFCCOUNTMEASURE(" + R(np) + "),$)"));
+                    if (double.TryParse(ci.Valeur("Facteur de demande (%)", ""), System.Globalization.NumberStyles.Float, Inv, out fd) && fd > 0) pd.Add(e("IFCPROPERTYSINGLEVALUE('Diversity',$,IFCPOSITIVERATIOMEASURE(" + R(fd / 100) + "),$)"));
+                    if (pd.Count > 0) { int psD = e("IFCPROPERTYSET('" + Guid22() + "',$,'Pset_DistributionSystemTypeElectrical',$,(" + string.Join(",", pd.Select(ref_)) + "))"); rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sys) + ")," + ref_(psD) + ")"); }
+                }
                 if (pc.Count > 0) { int psC = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", pc.Select(ref_)) + "))"); rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sys) + ")," + ref_(psC) + ")"); }
             }
             foreach (string r in rel) e(r);

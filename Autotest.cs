@@ -723,6 +723,15 @@ namespace DirectBim
                                 Func<string, int> cv = x => System.Text.RegularExpressions.Regex.Matches(ifcV, x).Count;
                                 note("ifc pset appareil : Pset_ElectricalDeviceCommon " + cv("Pset_ElectricalDeviceCommon") + " (attendu 1), RatedVoltage 400 : " + cv("'RatedVoltage',\\$,IFCELECTRICVOLTAGEMEASURE\\(400\\.\\)") + " (1), NumberOfPoles 3 : " + cv("'NumberOfPoles',\\$,IFCINTEGER\\(3\\)") + " (1)");
                             }
+                            {
+                                var mc2 = new Projet { Nom = "ifc-circuit" };
+                                mc2.Objets.Add(new Objet { Nom = "Prise 1", Dossier = "RDC/Appareillage", LX = 0.1, LY = 0.1, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Appareillage" }, { "Niveau", "RDC" }, { "Circuit", "C1" } } });
+                                var cir = new Item { Genre = "circuit", Nom = "C1" }; cir.Params["Tableau"] = "T1"; cir.Params["Tension (V)"] = "400"; cir.Params["Nombre de pôles"] = "3"; cir.Params["Facteur de demande (%)"] = "80";
+                                mc2.Items.Add(cir);
+                                var ifcC = Ifc.Exporter(mc2, "circuit");
+                                Func<string, int> cc = x => System.Text.RegularExpressions.Regex.Matches(ifcC, x).Count;
+                                note("ifc pset circuit : Pset_DistributionSystemTypeElectrical " + cc("Pset_DistributionSystemTypeElectrical") + " (attendu 1), MaximumAllowedVoltageDrop 12 : " + cc("'MaximumAllowedVoltageDrop',\\$,IFCELECTRICVOLTAGEMEASURE\\(12\\.\\)") + " (1), NumberOfLiveConductors 3 : " + cc("'NumberOfLiveConductors',\\$,IFCCOUNTMEASURE\\(3\\.\\)") + " (1), Diversity 0,8 : " + cc("'Diversity',\\$,IFCPOSITIVERATIOMEASURE\\(0\\.8\\)") + " (1)");
+                            }
                             { var ch = Schemas.Pour("vue").First(d => d.Cle == "Échelle de la vue").Choix; note("échelles de vue : " + string.Join(" ", ch) + " (attendu 1:10 1:25 1:500 présents : " + (new[] { "1:10", "1:25", "1:500" }.All(ch.Contains) ? "oui" : "NON") + ")"); }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
