@@ -288,6 +288,8 @@ namespace DirectBim
                           string c0 = pdfc(0), c1 = pdfc(1), c2 = pdfc(2);
                           bool okc = m0 == 0 && m1 == 1 && m2 == 2 && c0.Contains("1 0 0 rg") && c0.Contains("DeviceRGB") && c1.Contains("0.299 0.299 0.299 rg") && !c1.Contains("DeviceRGB") && c1.Contains("DeviceGray") && c2.Contains("0.299 0.299 0.299 rg") && c2.Contains("DeviceGray");
                           note("couleur à l'impression : modes " + m0 + m1 + m2 + " (012), rouge en gris 0.299 : " + c1.Contains("0.299 0.299 0.299 rg") + ", image DeviceGray : " + c1.Contains("DeviceGray") + " " + (okc ? "OK" : "ECHEC")); }
+                        { var pn = new Item { Genre = "planche", Nom = "Plan RDC" }; string n0 = NomFichierPlanche(pn); pn.Params["Numéro"] = "E-01"; pn.Params["Indice"] = "B"; string n1 = NomFichierPlanche(pn); pn.Params["Nom du fichier PDF"] = "<Numéro>_<Nom>_ind<Indice>/x"; string n2 = NomFichierPlanche(pn); pn.Params["Nom du fichier PDF"] = "<Date>"; string n3 = NomFichierPlanche(pn);
+                          note("nom de fichier PDF : « " + n0 + " » / « " + n1 + " » / « " + n2 + " » / « " + n3 + " » " + (n0 == "Plan RDC" && n1 == "E-01-Plan RDC" && n2 == "E-01_Plan RDC_indB-x" && n3 == "planche" ? "OK" : "ECHEC")); }
                         _tJeu = ExporterJeuPdf(Path.Combine(sortie, "jeu-planches.pdf")); phase = 59; depuis = DateTime.Now;
                     }
                     else if (phase == 59 && (_tJeu.IsCompleted || sec > 120))

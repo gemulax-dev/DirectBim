@@ -367,6 +367,17 @@ namespace DirectBim
             return t.ToArray();
         }
 
+        /// <summary>Nom de fichier PDF d'une planche d'après sa règle « Nom du fichier PDF » : <Numéro>, <Nom>, <Format>, <Indice>, <Statut>, <Date>, <Émetteur> sont remplacés par les valeurs de la planche (l'aide Autodesk « Export a PDF File » donne l'exemple <SheetNumber>-<SheetName>) ; caractères interdits remplacés par « - », « planche » si le résultat est vide. Règle vide ou illisible : « <Numéro>-<Nom> ».</summary>
+        internal static string NomFichierPlanche(Item p)
+        {
+            string regle = (p.Valeur("Nom du fichier PDF", "") ?? "").Trim(); if (regle.Length == 0) regle = "<Numéro>-<Nom>";
+            string num = (p.Valeur("Numéro", "") ?? "").Trim();
+            string r = regle.Replace("<Numéro>", num).Replace("<Nom>", p.Nom).Replace("<Format>", p.Valeur("Format", "")).Replace("<Indice>", p.Valeur("Indice", "")).Replace("<Statut>", p.Valeur("Statut", "")).Replace("<Date>", p.Valeur("Date", "")).Replace("<Émetteur>", p.Valeur("Émetteur", ""));
+            if (regle == "<Numéro>-<Nom>" && num.Length == 0) r = p.Nom;   // pas de numéro : pas de tiret orphelin
+            string nom = string.Concat(r.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim().Trim('-', ' ').Trim();
+            return nom.Length == 0 ? "planche" : nom;
+        }
+
         /// <summary>Exporte toutes les planches du projet en PDF dans un dossier (un fichier par planche, nommé d'après la planche) ; rend le nombre de fichiers écrits.</summary>
         internal async Task<int> ExporterToutesPlanches(string dossier)
         {
@@ -376,8 +387,7 @@ namespace DirectBim
             {
                 try
                 {
-                    string num = p.Valeur("Numéro", "").Trim(), titre = num.Length > 0 ? num + "-" + p.Nom : p.Nom;   // règle de nommage « numéro-nom », comme l'exemple <SheetNumber>-<SheetName> de l'aide Autodesk
-                    string nom = string.Concat(titre.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim();
+                    string nom = NomFichierPlanche(p);
                     if (nom.Length == 0) nom = "planche"; string base_ = nom; int k = 2; while (!vus.Add(nom)) nom = base_ + " (" + (k++) + ")";
                     string chemin = System.IO.Path.Combine(dossier, nom + ".pdf");
                     if (File.Exists(chemin)) File.Delete(chemin);
