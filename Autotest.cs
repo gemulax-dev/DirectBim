@@ -389,6 +389,17 @@ namespace DirectBim
               } }
                             { int ne = CreerElevations(); var ev = _projet.Items.Where(i => i.Genre == "vue" && i.Nom.StartsWith("Élévation ")).ToList();
               note("élévations : " + ne + " créée(s) (attendu 4) ; " + string.Join(" / ", ev.Select(e => e.Nom + " = " + e.Valeur("Plan de coupe (origine ; droite ; haut ; regard ; largeur min,max ; hauteur min,max ; profondeur min,max en m)")).Take(2)) + " ; 2e appel : " + CreerElevations() + " (attendu 0)"); }
+                            try {   // fil électrique : deux clics, accroche aux appareils à moins de 0,30 m
+                                var ap1 = new Objet { Type = "equipement", Nom = "Prise test A", X = 90, Y = 90, Z = ZTravail(), LX = 0.1, LY = 0.1, LZ = 0.1 }; ap1.Params["Catégorie"] = "Appareillage"; ap1.Params["Famille"] = "Prise"; ap1.Params["Circuit"] = "Z-9";
+                                var ap2 = new Objet { Type = "equipement", Nom = "Prise test B", X = 94, Y = 90, Z = ZTravail(), LX = 0.1, LY = 0.1, LZ = 0.1 }; ap2.Params["Catégorie"] = "Appareillage"; ap2.Params["Famille"] = "Prise"; ap2.Params["Circuit"] = "Z-9";
+                                _projet.Objets.Add(ap1); _projet.Objets.Add(ap2); int n0f = _projet.Objets.Count;
+                                Tracer("fil", 90.1, 90.1, 93.9, 89.9, ZTravail()); var fl = _projet.Objets.Last();
+                                bool ok1 = _projet.Objets.Count == n0f + 1 && fl.EstCdc && fl.Params["Catégorie"] == "Fils" && fl.Params["Départ"] == ap1.Id && fl.Params["Arrivée"] == ap2.Id && fl.Params["Circuit"] == "Z-9" && Math.Abs(fl.X - 90) < 1e-9 && Math.Abs(fl.X2 - 94) < 1e-9 && fl.Params["Longueur (m)"] == "4";
+                                int n1f = _projet.Objets.Count; Tracer("fil", 100, 100, 101, 100, ZTravail()); var fl2 = _projet.Objets.Last(); bool ok2 = !fl2.Params.ContainsKey("Départ") && !fl2.Params.ContainsKey("Arrivée") && fl2.Params["Longueur (m)"] == "1";
+                                Defaire(); Defaire(); bool ok3 = _projet.Objets.Count == n0f;
+                                _projet.Objets.Remove(ap1); _projet.Objets.Remove(ap2);
+                                note("fil électrique : accroche aux deux appareils, circuit commun, longueur 4 m " + (ok1 ? "OK" : "ECHEC") + " ; fil libre sans appareil " + (ok2 ? "OK" : "ECHEC") + " ; annulé deux fois " + (ok3 ? "OK" : "ECHEC"));
+                            } catch (Exception ex) { note("ECHEC bloc fil : " + ex.GetType().Name + " " + ex.Message); }
                             { int n0s = _projet.Objets.Count; Tracer("separateur", 80, 80, 84, 80, ZTravail()); var sp = _projet.Objets.Last();
               note("séparateur de pièces : " + (_projet.Objets.Count - n0s) + " objet (attendu 1), catégorie " + sp.Params["Catégorie"] + ", famille " + sp.Params["Famille"] + ", ligne " + sp.EstCdc + " (True)"); Defaire(); note("séparateur annulé : " + (_projet.Objets.Count == n0s ? "OK" : "ECHEC")); }
                             { double l0 = _cdcL, h0 = _cdcH, a0 = _cdcAlt; _cdcL = 0.4; _cdcH = 0.06; _cdcAlt = 3.1; Tracer("cdc", 60, 60, 66, 60, ZTravail()); var cq = _projet.Objets.Last(); _cdcL = l0; _cdcH = h0; _cdcAlt = a0;
