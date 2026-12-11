@@ -508,6 +508,15 @@ namespace DirectBim
                                     bool va = p0.Count == a0.Count && tq0 && eq0 && p1.Count == a0.Count - 1 && !tq1 && !eq1 && (p1.Count == 0 || p1[0].SequenceEqual(a0[1]));
                                     note("titre et en-têtes de nomenclature : " + p0.Count + " ligne(s) par défaut, " + p1.Count + " sans en-têtes ; titre masqué " + !tq1 + " ; données conservées : " + va + " (True)");
                                 }
+                                {   // en-têtes groupés (Revit : Headers > Group)
+                                    var lg0 = new Item { Genre = "liste", Nom = "Groupes test" }; lg0.Params["Source"] = "Tous"; lg0.Params["Colonnes"] = "Nom,Dossier,X,Y";
+                                    lg0.Params["En-têtes groupés"] = "Position=X,Y ; Seul=Nom ; Trou=Nom,X";
+                                    var tg0 = new FenetreListe(_projet, lg0).Tableau(); bool tg1, eg1; var pg = FenetreListe.PourPlanche(lg0, tg0, out tg1, out eg1);
+                                    var gg = FenetreListe.GroupesEntetes(lg0, tg0[0]);
+                                    lg0.Params["Afficher les en-têtes"] = "Non"; bool tg2, eg2; var pg2 = FenetreListe.PourPlanche(lg0, tg0, out tg2, out eg2);
+                                    bool vg = gg != null && gg.Item1.SequenceEqual(new[] { 1, 1, 2, 0 }) && gg.Item2[2] == "Position" && pg.Count == tg0.Count + 1 && pg[1].SequenceEqual(tg0[0]) && pg2.Count == tg0.Count - 1;
+                                    note("en-têtes groupés : étendues " + (gg == null ? "aucune" : string.Join(",", gg.Item1)) + " (1,1,2,0) ; titre " + (gg == null ? "" : gg.Item2[2]) + " ; lignes " + pg.Count + "/" + (tg0.Count + 1) + " ; sans en-têtes " + pg2.Count + " ; ok : " + vg + " (True)");
+                                }
                                 {   // numéro de détail d'une vue sur la planche et renvoi dans le repère de coupe
                                     var cv = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Coupe");
                                     if (cv != null)

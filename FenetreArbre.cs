@@ -593,7 +593,35 @@ namespace DirectBim
         public static List<string[]> PourPlanche(Item liste, List<string[]> tb, out bool titre, out bool entetes)
         {
             titre = liste.Valeur("Afficher le titre", "Oui") != "Non"; entetes = liste.Valeur("Afficher les en-têtes", "Oui") != "Non";
-            return entetes || tb.Count == 0 ? tb : tb.Skip(1).ToList();
+            if (tb.Count == 0) return tb;
+            if (!entetes) return tb.Skip(1).ToList();
+            var g = GroupesEntetes(liste, tb[0]); if (g == null) return tb;
+            var r = new List<string[]> { g.Item2 }; r.AddRange(tb); return r;
+        }
+        /// <summary>
+        /// En-têtes groupés (Revit : Headers > Group, aide « Group Column Headings in a Schedule » : une ligne d'en-têtes est ajoutée au-dessus des colonnes groupées, texte centré).
+        /// Paramètre « En-têtes groupés » = « Titre=Colonne,Colonne ; Titre=Colonne,… » (champ ou titre affiché). Un groupe ne vaut que pour des colonnes contiguës (le premier bloc
+        /// contigu est retenu). Retourne (étendue de chaque colonne : 0 = couverte par la cellule de gauche, 1 = seule, n = début d'un groupe de n colonnes ; ligne de titres) ou null.
+        /// </summary>
+        public static Tuple<int[], string[]> GroupesEntetes(Item liste, string[] entetes)
+        {
+            string def = liste.Valeur("En-têtes groupés", ""); if (def.Trim().Length == 0 || entetes.Length == 0) return null;
+            var champs = new string[entetes.Length]; for (int i = 0; i < champs.Length; i++) champs[i] = entetes[i];
+            var span = new int[entetes.Length]; for (int i = 0; i < span.Length; i++) span[i] = 1;
+            var txt = new string[entetes.Length]; for (int i = 0; i < txt.Length; i++) txt[i] = "";
+            bool any = false;
+            foreach (string d in def.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eg = d.IndexOf('='); if (eg <= 0) continue;
+                string nom = d.Substring(0, eg).Trim(); if (nom.Length == 0) continue;
+                var noms = d.Substring(eg + 1).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+                var idx = new List<int>(); for (int i = 0; i < entetes.Length; i++) if (noms.Any(n => n == entetes[i] || Titre(liste, n) == entetes[i])) idx.Add(i);
+                if (idx.Count < 2) continue;   // un groupe d'une seule colonne n'a pas de sens
+                int i0 = idx[0], k = 1; while (k < idx.Count && idx[k] == i0 + k) k++;
+                if (k < 2 || Enumerable.Range(i0, k).Any(i => span[i] != 1 || txt[i].Length > 0)) continue;
+                span[i0] = k; txt[i0] = nom; for (int i = i0 + 1; i < i0 + k; i++) span[i] = 0; any = true;
+            }
+            return any ? Tuple.Create(span, txt) : null;
         }
         /// <summary>Le tableau tel qu'affiché : première ligne = en-têtes, puis une ligne par groupe ou objet.</summary>
         public List<string[]> Tableau() { var t = new List<string[]> { _colonnes.Select(c => Titre(_liste, c)).ToArray() }; t.AddRange(_lignes.Select(l => l.V.ToArray())); return t; }
@@ -944,12 +972,12 @@ namespace DirectBim
             if (_liste.Valeur("Ligne vide avant les données", "Non") == "Oui" && _lignes.Count > 0)
                 _lignes.Insert(0, new LigneListe { O = _lignes[0].O, Total = true, V = _colonnes.Select(c => "").ToArray() });
             _vue.Columns.Clear();
-            var alignes = AlignementsColonnes();
+            var alignes = AlignementsColonnes(); var grp = GroupesEntetes(_liste, _colonnes.Select(c0 => Titre(_liste, c0)).ToArray());
             for (int i = 0; i < _colonnes.Count; i++)
             {
                 string c = _colonnes[i];
                 bool modifiable = !groupe && source != "Planches" && source != "Circuits" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
-                var col = new DataGridTextColumn { Header = Titre(_liste, c), Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
+                var col = new DataGridTextColumn { Header = (grp != null && grp.Item2[i].Length > 0 ? grp.Item2[i] + "\n" : "") + Titre(_liste, c), Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
                 if (alignes[i] > 0) { var st = new Style(typeof(TextBlock)); st.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, alignes[i] == 2 ? TextAlignment.Right : TextAlignment.Center)); col.ElementStyle = st; }
                 _vue.Columns.Add(col);
             }

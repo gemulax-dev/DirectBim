@@ -751,7 +751,7 @@ namespace DirectBim
                 Item v = _f.ItemParId(r.Id);
                 if (v != null && v.Genre == "liste")
                 {
-                    var tb = _f.TableauListe(v); var lg = Fenetre.LargeursColonnes(tb); var al = _f.AlignementsListe(v, tb[0]); bool aTitre, aEnt; tb = FenetreListe.PourPlanche(v, tb, out aTitre, out aEnt); int dt = aTitre ? 1 : 0;
+                    var tb = _f.TableauListe(v); var lg = Fenetre.LargeursColonnes(tb); var al = _f.AlignementsListe(v, tb[0]); bool aTitre, aEnt; var gr = FenetreListe.GroupesEntetes(v, tb[0]); tb = FenetreListe.PourPlanche(v, tb, out aTitre, out aEnt); int dt = aTitre ? 1 : 0; int ne = !aEnt ? 0 : gr != null ? 2 : 1;
                     var g = new Grid { Width = r.L, Height = r.H, Background = Brushes.White, Tag = r, Cursor = Cursors.SizeAll };
                     foreach (double w in lg) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
                     for (int i = 0; i < tb.Count + dt; i++) g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -759,8 +759,10 @@ namespace DirectBim
                     var ti = new TextBlock { Text = v.Nom, FontSize = 3.2, FontWeight = FontWeights.Bold, Margin = new Thickness(1, 0, 0, 0) }; Grid.SetColumnSpan(ti, lg.Length); if (aTitre) g.Children.Add(ti);
                     for (int i = 0; i < tb.Count; i++) for (int c = 0; c < lg.Length; c++)
                     {
-                        var t = new TextBlock { Text = c < tb[i].Length ? tb[i][c] : "", FontSize = Math.Min(3, Math.Max(1.2, r.H / (tb.Count + dt) * 0.7)), FontWeight = i == 0 && aEnt ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(1, 0, 0, 0), TextAlignment = (i > 0 || !aEnt) && c < al.Length && al[c] > 0 ? (al[c] == 2 ? TextAlignment.Right : TextAlignment.Center) : TextAlignment.Left, TextTrimming = TextTrimming.CharacterEllipsis, Background = i == 0 ? new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)) : Brushes.Transparent };
-                        Grid.SetRow(t, i + dt); Grid.SetColumn(t, c); g.Children.Add(t);
+                        bool lgG = gr != null && i == 0 && ne == 2; if (lgG && gr.Item1[c] == 0) continue;
+                        var t = new TextBlock { Text = c < tb[i].Length ? tb[i][c] : "", FontSize = Math.Min(3, Math.Max(1.2, r.H / (tb.Count + dt) * 0.7)), FontWeight = i < ne ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(1, 0, 0, 0), TextAlignment = lgG ? TextAlignment.Center : i >= ne && c < al.Length && al[c] > 0 ? (al[c] == 2 ? TextAlignment.Right : TextAlignment.Center) : TextAlignment.Left, TextTrimming = TextTrimming.CharacterEllipsis, Background = i < ne ? new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)) : Brushes.Transparent };
+                        if (lgG && gr.Item1[c] > 1) Grid.SetColumnSpan(t, gr.Item1[c]);
+                         Grid.SetRow(t, i + dt); Grid.SetColumn(t, c); g.Children.Add(t);
                     }
                     Canvas.SetLeft(g, r.X - r.L / 2); Canvas.SetTop(g, _fmt[1] - r.Y - r.H / 2);
                     Deplacable(g, r); _feuille.Children.Add(g); continue;
@@ -1049,7 +1051,7 @@ namespace DirectBim
                     Item lv = _f.ItemParId(r.Id);
                     if (lv != null && lv.Genre == "liste")
                     {
-                        var tb = _f.TableauListe(lv); var lg = Fenetre.LargeursColonnes(tb); var al = _f.AlignementsListe(lv, tb[0]); bool aTitre, aEnt; tb = FenetreListe.PourPlanche(lv, tb, out aTitre, out aEnt); double hTitre = aTitre ? 5 : 0;
+                        var tb = _f.TableauListe(lv); var lg = Fenetre.LargeursColonnes(tb); var al = _f.AlignementsListe(lv, tb[0]); bool aTitre, aEnt; var gr = FenetreListe.GroupesEntetes(lv, tb[0]); tb = FenetreListe.PourPlanche(lv, tb, out aTitre, out aEnt); int ne = !aEnt ? 0 : gr != null ? 2 : 1; double hTitre = aTitre ? 5 : 0;
                         double lh = Math.Min(5, (r.H - hTitre) / Math.Max(1, tb.Count)), corps = lh * 0.65, yy = y + r.H - hTitre;   // le PDF compte les y vers le haut
                         if (aTitre) pdf.Texte(x + 1.5, yy + 1, corps * 1.1, lv.Nom);
                         for (int i = 0; i < tb.Count; i++)
@@ -1057,10 +1059,11 @@ namespace DirectBim
                             double cx0 = x, yb = yy - (i + 1) * lh;
                             for (int c = 0; c < lg.Length; c++)
                             {
-                                double cw = lg[c] * r.L; pdf.Rectangle(cx0, yb, cw, lh, 0.2);
+                                bool lgG = gr != null && i == 0 && ne == 2; int sp = lgG ? gr.Item1[c] : 1; if (sp == 0) continue;   // cellule couverte par un groupe
+                                double cw = 0; for (int k = c; k < c + sp && k < lg.Length; k++) cw += lg[k] * r.L; pdf.Rectangle(cx0, yb, cw, lh, 0.2);
                                 string tx = c < tb[i].Length ? tb[i][c] : ""; int max = Math.Max(1, (int)(cw / (corps * 0.5)));
                                 if (tx.Length > max) tx = tx.Substring(0, max);
-                                double lt = tx.Length * corps * 0.5, dx = (i > 0 || !aEnt) && c < al.Length && al[c] == 2 ? Math.Max(0.8, cw - lt - 0.8) : (i > 0 || !aEnt) && c < al.Length && al[c] == 1 ? Math.Max(0.8, (cw - lt) / 2) : 0.8;
+                                double lt = tx.Length * corps * 0.5, dx = lgG ? Math.Max(0.8, (cw - lt) / 2) : i >= ne && c < al.Length && al[c] == 2 ? Math.Max(0.8, cw - lt - 0.8) : i >= ne && c < al.Length && al[c] == 1 ? Math.Max(0.8, (cw - lt) / 2) : 0.8;
                                 pdf.Texte(cx0 + dx, yb + lh * 0.28, corps, tx); cx0 += cw;
                             }
                         }

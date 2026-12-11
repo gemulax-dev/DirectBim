@@ -151,6 +151,7 @@ namespace DirectBim
                         new Def("Contenu", "Colonnes masquées", ""),
                         new Def("Contenu", "Titres des colonnes", ""),
                         new Def("Contenu", "Alignement des colonnes", ""),
+                        new Def("Contenu", "En-têtes groupés", ""),
                         new Def("Contenu", "Format des colonnes", ""),
                         new Def("Contenu", "Filtres", ""),
                         new Def("Contenu", "Filtre (clé=valeur)", ""),
