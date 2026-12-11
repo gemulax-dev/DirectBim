@@ -241,6 +241,18 @@ namespace DirectBim
                     int psc = e("IFCPROPERTYSET('" + Guid22() + "',$," + T(nomPset) + ",$,(" + string.Join(",", pc.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(psc) + ")");
                 }
+                if (cl == "IFCLIGHTFIXTURE" || cl == "IFCOUTLET" || cl == "IFCSWITCHINGDEVICE" || cl == "IFCELECTRICDISTRIBUTIONBOARD")
+                {
+                    // Pset_ElectricalDeviceCommon (IFC4, de ma connaissance du schéma) : RatedVoltage (IfcElectricVoltageMeasure), NumberOfPoles (IfcInteger), posés par la connexion à un circuit
+                    double tensV; int nbPol; var pe = new List<int>();
+                    if (o.Params.ContainsKey("Tension (V)") && double.TryParse(o.Params["Tension (V)"], System.Globalization.NumberStyles.Float, Inv, out tensV) && tensV > 0) pe.Add(e("IFCPROPERTYSINGLEVALUE('RatedVoltage',$,IFCELECTRICVOLTAGEMEASURE(" + R(tensV) + "),$)"));
+                    if (o.Params.ContainsKey("Nombre de pôles") && int.TryParse(o.Params["Nombre de pôles"], out nbPol) && nbPol > 0) pe.Add(e("IFCPROPERTYSINGLEVALUE('NumberOfPoles',$,IFCINTEGER(" + nbPol + "),$)"));
+                    if (pe.Count > 0)
+                    {
+                        int pse = e("IFCPROPERTYSET('" + Guid22() + "',$,'Pset_ElectricalDeviceCommon',$,(" + string.Join(",", pe.Select(ref_)) + "))");
+                        rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(pse) + ")");
+                    }
+                }
                 var props = new List<int>();
                 foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
                     props.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));

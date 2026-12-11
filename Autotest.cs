@@ -715,6 +715,14 @@ namespace DirectBim
                                 var ifcE = Ifc.Exporter(me, "tableau");
                                 note("ifc tableau : IFCELECTRICDISTRIBUTIONBOARD DISTRIBUTIONBOARD " + System.Text.RegularExpressions.Regex.Matches(ifcE, "IFCELECTRICDISTRIBUTIONBOARD\\([^\\n]*\\.DISTRIBUTIONBOARD\\.").Count + " (attendu 1)");
                             }
+                            {
+                                var mv = new Projet { Nom = "ifc-appareil" };
+                                mv.Objets.Add(new Objet { Nom = "Prise 1", Dossier = "RDC/Appareillage", LX = 0.1, LY = 0.1, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Appareillage" }, { "Niveau", "RDC" }, { "Tension (V)", "400" }, { "Nombre de pôles", "3" } } });
+                                mv.Objets.Add(new Objet { Nom = "Prise 2", Dossier = "RDC/Appareillage", LX = 0.1, LY = 0.1, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Appareillage" }, { "Niveau", "RDC" } } });
+                                var ifcV = Ifc.Exporter(mv, "appareil");
+                                Func<string, int> cv = x => System.Text.RegularExpressions.Regex.Matches(ifcV, x).Count;
+                                note("ifc pset appareil : Pset_ElectricalDeviceCommon " + cv("Pset_ElectricalDeviceCommon") + " (attendu 1), RatedVoltage 400 : " + cv("'RatedVoltage',\\$,IFCELECTRICVOLTAGEMEASURE\\(400\\.\\)") + " (1), NumberOfPoles 3 : " + cv("'NumberOfPoles',\\$,IFCINTEGER\\(3\\)") + " (1)");
+                            }
                             { var ch = Schemas.Pour("vue").First(d => d.Cle == "Échelle de la vue").Choix; note("échelles de vue : " + string.Join(" ", ch) + " (attendu 1:10 1:25 1:500 présents : " + (new[] { "1:10", "1:25", "1:500" }.All(ch.Contains) ? "oui" : "NON") + ")"); }
                             var pl = Schemas.NeufLogique("Test", 3, 3.2);
                             note("projet logique : " + pl.Items.Count(i => i.Genre == "niveau") + " niveaux, " + pl.Items.Count(i => i.Genre == "vue") + " vues, " + pl.Items.Count(i => i.Genre == "planche") + " planche, " + pl.Items.Count(i => i.Genre == "liste") + " liste ; Toiture à " + pl.Items.First(i => i.Nom == "Toiture").Valeur("Altitude (m)"));
