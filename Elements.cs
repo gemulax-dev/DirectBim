@@ -125,6 +125,7 @@ namespace DirectBim
                         new Def(Ident, "Titre sur la planche", ""),
                         new Def(Ident, "Afficher le titre", "Oui", new[] { "Oui", "Non", "Si plusieurs vues" }),
                         new Def(Ident, "Ligne sous le titre", "Non", new[] { "Non", "Oui" }),
+                        new Def(Ident, "Rotation sur la planche", "Aucune", new[] { "Aucune", "90° horaire", "90° antihoraire" }),
                         new Def(Ident, "Numéro de détail", ""),
                         new Def(Ident, "Vue parente", "", null, true),
                         new Def(Ident, "Planche", "", null, true),

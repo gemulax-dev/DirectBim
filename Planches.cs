@@ -768,7 +768,7 @@ namespace DirectBim
                 var cadreV = new Grid { Width = r.L, Height = r.H, Background = Brushes.White, Cursor = Cursors.SizeAll, Tag = r };
                 cadreV.Children.Add(new Rectangle { Stroke = Brushes.Black, StrokeThickness = 0.35 });
                 byte[] png;
-                if (_images.TryGetValue(r.Id, out png)) cadreV.Children.Add(new Image { Source = Charger(png), Stretch = Stretch.Uniform, Margin = new Thickness(0.5) });
+                if (_images.TryGetValue(r.Id, out png)) { int rv = RotationVue(v); var im = new Image { Source = Charger(png), Stretch = Stretch.Uniform, Margin = new Thickness(0.5) }; if (rv != 0) im.LayoutTransform = new RotateTransform(rv == 1 ? 90 : -90); cadreV.Children.Add(im); }
                 else cadreV.Children.Add(new TextBlock { Text = v == null ? r.Id : v.Nom, FontSize = 5, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center });
                 bool montrer = TitreVisible(v, _pl.Count);
                 var titre = new TextBlock { Text = v == null || !montrer ? "" : TitreVue(v, _f.NumeroDetail(_p, v)), FontSize = 3.6, Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(1.5, 0.5, 1.5, 0.5) };
@@ -896,15 +896,36 @@ namespace DirectBim
             if (DossierTest != null) { try { BilanDxf = EcrireDxf(System.IO.Path.Combine(DossierTest, "planche-test.dxf")); } catch (Exception ex) { BilanDxf = -1; File.WriteAllText(System.IO.Path.Combine(DossierTest, "dxf-erreur.txt"), ex.ToString()); } ExporterPdf(System.IO.Path.Combine(DossierTest, "planche-test.pdf")); }
         }
 
+        /// <summary>Rotation sur la planche : 0 aucune, 1 = 90° horaire, 2 = 90° antihoraire (aide Autodesk « Rotate a View on a Sheet » : 90° dans un sens ou dans l'autre).</summary>
+        public static int RotationVue(Item v)
+        {
+            string r = (v == null ? "" : v.Valeur("Rotation sur la planche", "Aucune") ?? "").Trim();
+            return r == "90° horaire" ? 1 : r == "90° antihoraire" ? 2 : 0;
+        }
+
+        /// <summary>Point (u, v) de 0 à 1 (v vers le haut) de la vue à plat, ramené dans la vue tournée.</summary>
+        internal static double[] PointTourne(double u, double v, int rot)
+        {
+            return rot == 1 ? new[] { v, 1 - u } : rot == 2 ? new[] { 1 - v, u } : new[] { u, v };
+        }
+
         /// <summary>Couche vectorielle du plan (poché, hachures, traits à plume, cotes, textes) posée sur l'image.</summary>
-        static void DessinerVecteur(PdfMini pdf, string json, double x, double y, double w, double h)
+        static void DessinerVecteur(PdfMini pdf, string json, double x, double y, double w, double h, int rot = 0)
         {
             using (var d = System.Text.Json.JsonDocument.Parse(json))
             {
                 var R = d.RootElement; var rc = R.GetProperty("rect");
                 double x0 = rc[0].GetDouble(), x1 = rc[1].GetDouble(), y0 = rc[2].GetDouble(), y1 = rc[3].GetDouble();
                 double sx = w / (x1 - x0), sy = h / (y1 - y0);
-                Func<System.Text.Json.JsonElement, double[]> pt = e => new[] { x + (e[0].GetDouble() - x0) * sx, y + (e[1].GetDouble() - y0) * sy };
+                Func<double, double, double[]> pxy = (ex, ey) => new[] { x + (ex - x0) * sx, y + (ey - y0) * sy };
+                double ks = sx, angle = 0;   // ks : échelle plan -> mm de planche ; angle : rotation ajoutée aux textes
+                if (rot != 0)
+                {
+                    ks = w / (y1 - y0);
+                    angle = rot == 1 ? -90 : 90;
+                    pxy = (ex, ey) => { double[] q = PointTourne((ex - x0) / (x1 - x0), (ey - y0) / (y1 - y0), rot); return new[] { x + q[0] * w, y + q[1] * h }; };
+                }
+                Func<System.Text.Json.JsonElement, double[]> pt = e => pxy(e[0].GetDouble(), e[1].GetDouble());
                 pdf.ClipDebut(x, y, w, h);
                 foreach (var q in R.GetProperty("polys").EnumerateArray())
                 {
@@ -926,29 +947,36 @@ namespace DirectBim
                 }
                 foreach (var t in R.GetProperty("texts").EnumerateArray())
                 {
-                    double tx = x + (t.GetProperty("x").GetDouble() - x0) * sx, ty = y + (t.GetProperty("y").GetDouble() - y0) * sy;
-                    pdf.TexteCentre(tx, ty, t.GetProperty("h").GetDouble() * sx * 0.9, t.GetProperty("rot").GetDouble(), t.GetProperty("txt").GetString());
+                    double[] tp = pxy(t.GetProperty("x").GetDouble(), t.GetProperty("y").GetDouble());
+                    pdf.TexteCentre(tp[0], tp[1], t.GetProperty("h").GetDouble() * ks * 0.9, t.GetProperty("rot").GetDouble() + angle, t.GetProperty("txt").GetString());
                 }
                 pdf.ClipFin();
                 System.Text.Json.JsonElement lns;
                 if (R.TryGetProperty("liens", out lns))   // têtes de coupe : zone cliquable vers la planche citée (PDF d'un jeu de planches)
                     foreach (var q in lns.EnumerateArray())
                     {
-                        double rr = q.GetProperty("r").GetDouble(), cx = x + (q.GetProperty("x").GetDouble() - x0) * sx, cy = y + (q.GetProperty("y").GetDouble() - y0) * sy;
-                        pdf.Lien(cx - rr * sx, cy - rr * sy, 2 * rr * sx, 2 * rr * sy, q.GetProperty("fol").GetString());
+                        double rr = q.GetProperty("r").GetDouble() * ks; double[] cc = pxy(q.GetProperty("x").GetDouble(), q.GetProperty("y").GetDouble());
+                        pdf.Lien(cc[0] - rr, cc[1] - rr, 2 * rr, 2 * rr, q.GetProperty("fol").GetString());
                     }
             }
         }
 
         /// <summary>Même couche vectorielle que le PDF, écrite en DXF (mm de la planche). Les polygones couleur et les hachures ne sont pas repris : contours seulement.</summary>
-        static void DessinerVecteurDxf(DxfMini dxf, string json, double x, double y, double w, double h)
+        static void DessinerVecteurDxf(DxfMini dxf, string json, double x, double y, double w, double h, int rot = 0)
         {
             using (var d = System.Text.Json.JsonDocument.Parse(json))
             {
                 var R = d.RootElement; var rc = R.GetProperty("rect");
                 double x0 = rc[0].GetDouble(), x1 = rc[1].GetDouble(), y0 = rc[2].GetDouble(), y1 = rc[3].GetDouble();
                 double sx = w / (x1 - x0), sy = h / (y1 - y0);
-                Func<System.Text.Json.JsonElement, double[]> pt = e => new[] { x + (e[0].GetDouble() - x0) * sx, y + (e[1].GetDouble() - y0) * sy };
+                Func<double, double, double[]> pxy = (ex, ey) => new[] { x + (ex - x0) * sx, y + (ey - y0) * sy };
+                double ks = sx, angle = 0;
+                if (rot != 0)
+                {
+                    ks = w / (y1 - y0); angle = rot == 1 ? -90 : 90;
+                    pxy = (ex, ey) => { double[] q = PointTourne((ex - x0) / (x1 - x0), (ey - y0) / (y1 - y0), rot); return new[] { x + q[0] * w, y + q[1] * h }; };
+                }
+                Func<System.Text.Json.JsonElement, double[]> pt = e => pxy(e[0].GetDouble(), e[1].GetDouble());
                 foreach (var q in R.GetProperty("polys").EnumerateArray())
                 {
                     string k = q.GetProperty("k").GetString();
@@ -961,7 +989,7 @@ namespace DirectBim
                     dxf.Ligne("TRAITS", 7, a[0], a[1], b[0], b[1]);
                 }
                 foreach (var t in R.GetProperty("texts").EnumerateArray())
-                    dxf.TexteCentre("TEXTES", 7, x + (t.GetProperty("x").GetDouble() - x0) * sx, y + (t.GetProperty("y").GetDouble() - y0) * sy, t.GetProperty("h").GetDouble() * sx * 0.9, t.GetProperty("rot").GetDouble(), t.GetProperty("txt").GetString());
+                    { double[] tp = pxy(t.GetProperty("x").GetDouble(), t.GetProperty("y").GetDouble()); dxf.TexteCentre("TEXTES", 7, tp[0], tp[1], t.GetProperty("h").GetDouble() * ks * 0.9, t.GetProperty("rot").GetDouble() + angle, t.GetProperty("txt").GetString()); }
             }
         }
 
@@ -976,7 +1004,7 @@ namespace DirectBim
             {
                 string vec; if (!_vecteurs.TryGetValue(r.Id, out vec)) continue;
                 double x = r.X - r.L / 2, y = r.Y - r.H / 2;
-                try { DessinerVecteurDxf(dxf, vec, x, y, r.L, r.H); vues++; } catch { }
+                try { DessinerVecteurDxf(dxf, vec, x, y, r.L, r.H, RotationVue(_f.ItemParId(r.Id))); vues++; } catch { }
             }
             File.WriteAllText(chemin, dxf.Texte(), new System.Text.UTF8Encoding(false));
             return vues;
@@ -1041,14 +1069,15 @@ namespace DirectBim
                     byte[] png;
                     if (_images.TryGetValue(r.Id, out png))
                     {
-                        BitmapSource bi = Charger(png); bool gris = pdf.Couleur != 0;
+                        BitmapSource bi = Charger(png); bool gris = pdf.Couleur != 0; int rotV = RotationVue(_f.ItemParId(r.Id));
+                        if (rotV != 0) { bi = new TransformedBitmap(bi, new RotateTransform(rotV == 1 ? 90 : -90)); bi.Freeze(); }
                         if (gris) { var fg = new FormatConvertedBitmap(bi, PixelFormats.Gray8, null, 0); fg.Freeze(); bi = fg; }
                         var enc = new JpegBitmapEncoder { QualityLevel = 92 }; enc.Frames.Add(BitmapFrame.Create(bi));
                         byte[] jpg; using (var ms = new MemoryStream()) { enc.Save(ms); jpg = ms.ToArray(); }
                         double k = Math.Min((r.L - 1) / bi.PixelWidth, (r.H - 1) / bi.PixelHeight), w = bi.PixelWidth * k, h = bi.PixelHeight * k;
                         pdf.Image(jpg, bi.PixelWidth, bi.PixelHeight, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h, gris);
                         string vec;
-                        if (_vecteurs.TryGetValue(r.Id, out vec)) { try { DessinerVecteur(pdf, vec, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h); } catch { } }
+                        if (_vecteurs.TryGetValue(r.Id, out vec)) { try { DessinerVecteur(pdf, vec, x + (r.L - w) / 2, y + (r.H - h) / 2, w, h, rotV); } catch { } }
                     }
                     if (!SansCartouche) pdf.Rectangle(x, y, r.L, r.H, 0.35);
                     Item v = _f.ItemParId(r.Id);
