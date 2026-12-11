@@ -268,7 +268,7 @@ namespace DirectBim
                 return (object)new { id = a.Id, k = "etiq", x1 = P(a.Valeur("X1")), y1 = P(a.Valeur("Y1")), x2 = cx, y2 = cy, txt = ValeurEtiquette(cible, a.Valeur("Paramètre affiché")) };
             }).Where(x => x != null).ToList();
             double den = 100;
-            if (v != null) { var m = System.Text.RegularExpressions.Regex.Match(v.Valeur("Échelle de la vue"), @"1\s*:\s*(\d+)"); if (m.Success) den = P(m.Groups[1].Value); }
+            { double dv = Schemas.DenomEchelle(v); if (dv > 0) den = dv; }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes() }));
         }
 
@@ -749,7 +749,7 @@ namespace DirectBim
         static string TitreVue(Item v, string detail = "")
         {
             string t = v.Valeur("Titre sur la planche").Length > 0 ? v.Valeur("Titre sur la planche") : v.Nom;
-            string e = v.Valeur("Échelle de la vue");
+            string e = Schemas.TexteEchelle(v);
             t = e.Length > 0 && v.Valeur("Type de vue") != "3D" ? t + "   (" + e + ")" : t;
             return detail.Length > 0 ? detail + "   " + t : t;
         }

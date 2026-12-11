@@ -43,7 +43,25 @@ namespace DirectBim
         static readonly string[] OuiNon = { "Oui", "Non" };
         public const string Ident = "Données d'identification";
 
-        public static readonly string[] Echelles = { "1:10", "1:20", "1:25", "1:50", "1:100", "1:200", "1:500" };
+        public static readonly string[] Echelles = { "1:10", "1:20", "1:25", "1:50", "1:100", "1:200", "1:500", "Personnalisée" };
+
+        /// <summary>Dénominateur de l'échelle d'une vue (1:N) ; « Personnalisée » lit « Rapport de l'échelle personnalisée ». 0 si illisible. Aide Autodesk « View Scale » : Personnalisé + Rapport.</summary>
+        public static double DenomEchelle(Item v)
+        {
+            if (v == null) return 0;
+            string e = v.Valeur("Échelle de la vue");
+            if (e == "Personnalisée") e = "1:" + v.Valeur("Rapport de l'échelle personnalisée");
+            var m = System.Text.RegularExpressions.Regex.Match(e, @"^\s*1\s*:\s*(\d+(?:[.,]\d+)?)\s*$");
+            double d;
+            return m.Success && double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) && d > 0 ? d : 0;
+        }
+
+        /// <summary>Texte d'échelle affiché sur la planche (« 1:75 »), vide si illisible.</summary>
+        public static string TexteEchelle(Item v)
+        {
+            double d = DenomEchelle(v);
+            return d > 0 ? "1:" + d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "";
+        }
 
         public static List<Def> Pour(string genre)
         {
@@ -63,6 +81,7 @@ namespace DirectBim
                         new Def("Graphiques", "Dossier d'arborescence", ""),
                         new Def("Graphiques", "Style d'affichage", "Ombré avec arêtes", new[] { "Filaire", "Lignes cachées", "Ombré", "Ombré avec arêtes" }),
                         new Def("Graphiques", "Échelle de la vue", "1:100", Schemas.Echelles),
+                        new Def("Graphiques", "Rapport de l'échelle personnalisée", ""),
                         new Def("Graphiques", "Discipline", "Électricité", new[] { "Électricité", "Coordination", "Architecture", "Structure" }),
                         new Def("Plan", "Niveau", "", new string[0]),
                         new Def("Plan", "Hauteur de coupe (m)", "3.5"),
