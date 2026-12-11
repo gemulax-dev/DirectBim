@@ -187,6 +187,12 @@ namespace DirectBim
                 string ancienA = t.Params.ContainsKey("Courant total connecté (A)") ? t.Params["Courant total connecté (A)"] : "";
                 change = change || ancienVa != sva || ancienA != sa;
                 if (change) { t.Params["Charge apparente totale (VA)"] = sva; t.Params["Courant total connecté (A)"] = sa; }
+                {   // charge de demande : somme des charges estimées des circuits (aide Autodesk « About Panel Properties » : « Total Demand Apparent Power » / « Total Apparent Demand » = charge totale du tableau corrigée du facteur de demande)
+                    double dem = cs.Sum(c => Num(c.Valeur("Charge estimée (VA)", c.Valeur("Charge apparente (VA)"))));
+                    string sdem = Math.Round(dem, 1).ToString("0.#", Inv2), sfd = (va > 0 ? Math.Round(dem / va * 100, 2) : 100).ToString("0.##", Inv2);
+                    if (!t.Params.ContainsKey("Charge de demande totale (VA)") || t.Params["Charge de demande totale (VA)"] != sdem || !t.Params.ContainsKey("Facteur de demande total (%)") || t.Params["Facteur de demande total (%)"] != sfd)
+                    { t.Params["Charge de demande totale (VA)"] = sdem; t.Params["Facteur de demande total (%)"] = sfd; change = true; }
+                }
                 if (cs.Count > 0) foreach (var kv in ChargesParPhase(cs, u, triphase))
                 {
                     string sv = Math.Round(kv.Value.Item1, 1).ToString("0.#", Inv2), sc = Math.Round(kv.Value.Item2, 2).ToString("0.##", Inv2);

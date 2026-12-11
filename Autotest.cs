@@ -610,6 +610,13 @@ namespace DirectBim
                                         string gotA = tabT.Params.ContainsKey("Courant total connecté (A)") ? tabT.Params["Courant total connecté (A)"] : "absent";
                                         note("totaux tableau TGBT : " + (tabT.Params.ContainsKey("Charge apparente totale (VA)") ? tabT.Params["Charge apparente totale (VA)"] : "absent") + " VA, courant total connecté " + gotA + " A (attendu " + attA + " A) : " + (gotA == attA ? "OK" : "ECHEC"));
                                     }
+                                    {   // charge de demande du tableau = somme des charges estimées ; facteur total = demande / connectée
+                                        double demT = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == "TGBT" && !EstReserve(i)).Sum(i => Num(i.Valeur("Charge estimée (VA)")));
+                                        double conT = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == "TGBT" && !EstReserve(i)).Sum(i => Num(i.Valeur("Charge apparente (VA)")));
+                                        string gD = tabT.Params.ContainsKey("Charge de demande totale (VA)") ? tabT.Params["Charge de demande totale (VA)"] : "absent", gF = tabT.Params.ContainsKey("Facteur de demande total (%)") ? tabT.Params["Facteur de demande total (%)"] : "absent";
+                                        string aF = (conT > 0 ? Math.Round(demT / conT * 100, 2) : 100).ToString("0.##", Inv2);
+                                        note("demande du tableau TGBT : " + gD + " VA (attendu " + Math.Round(demT, 1).ToString("0.#", Inv2) + "), facteur total " + gF + " % (attendu " + aF + ") : " + (gD == Math.Round(demT, 1).ToString("0.#", Inv2) && gF == aF ? "OK" : "ECHEC"));
+                                    }
                                     {   // phases du tableau : somme des 3 phases = charge totale ; exemple de l'aide Autodesk (« Current Calculations ») : couches 2160 / +900 / +396 VA
                                         double sPh = new[] { "L1", "L2", "L3" }.Sum(k => Num(tabT.Params.ContainsKey("Charge " + k + " (VA)") ? tabT.Params["Charge " + k + " (VA)"] : "0"));
                                         double totT = Num(tabT.Params.ContainsKey("Charge apparente totale (VA)") ? tabT.Params["Charge apparente totale (VA)"] : "0");
