@@ -423,6 +423,8 @@ namespace DirectBim
         {
             if (it == null) return;
             string id = it.Id;
+            // Revit : supprimer la vue parente supprime ses bulles de détail (aide « About Callout Views »)
+            foreach (Item fils in _projet.Items.Where(x => x.Genre == "vue" && x.Valeur("Vue parente") == id).ToList()) SupprimerItem(fils);
             _projet.Items.Remove(it);
             _selItem = null;
             _sale = true;

@@ -134,6 +134,9 @@ namespace DirectBim
                         case "tracerCoupe":
                             TracerCoupe(r.GetProperty("ax").GetDouble(), r.GetProperty("ay").GetDouble(), r.GetProperty("bx").GetDouble(), r.GetProperty("by").GetDouble(), r.GetProperty("z").GetDouble());
                             break;
+                        case "tracerDetail":
+                            TracerDetail(r.GetProperty("x1").GetDouble(), r.GetProperty("y1").GetDouble(), r.GetProperty("x2").GetDouble(), r.GetProperty("y2").GetDouble());
+                            break;
                         case "coupe":
                             if (_ongletActif != null)
                             {

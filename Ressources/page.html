@@ -17,8 +17,8 @@
   #lblCut { display: none; }
   body.plan #lblCut { display: inline; }
   #rngCut { width: 110px; vertical-align: middle; }
-  #bCoupe { display: none; }
-  body.plan #bCoupe { display: inline-block; }
+  #bCoupe, #bDetail { display: none; }
+  body.plan #bCoupe, body.plan #bDetail { display: inline-block; }
   body.cap #vcb, body.cap #info, body.cap #curs, body.cap #pins { display: none !important; }
   .cur { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
@@ -58,6 +58,7 @@
   <label>Style visuel <select id="selStyle"><option value="filaire">Filaire</option><option value="cachee">Lignes cachées</option><option value="ombre">Ombré</option><option value="arretes">Ombré avec arêtes</option></select></label>
   <span class="sep"></span>
   <button id="bCoupe" title="Tracer une coupe : deux clics dans le plan">✂ Coupe</button>
+  <button id="bDetail" title="Bulle de détail : deux clics (coins du rectangle) dans le plan">▭ Détail</button>
   <button id="bDecor">Décor : transparent</button>
   <button id="bGrid">Grille</button>
   <button id="bSnap">Pas : auto</button>
@@ -1179,6 +1180,20 @@ function traceBouge(e) {
 }
 function traceFin(tout) { clearGroup(gSnap); lastSnap = null; coin = null; al = null; dec = null; if (outil === 'deplacer') { restaurerScene(); mv = null; } if (outilA && !tout) { outilA = null; traceVider(); info('Tracé terminé.'); return; } outil = ''; outilA = null; traceVider(); ghostClear(); setOutilChip({}); dom.style.cursor = ''; post({ t: 'outilFin' }); }
 window.addEventListener('pointermove', traceBouge);
+let toolDetail = false, detailA = null;
+const bDetail = document.getElementById('bDetail');
+function detailFin() { toolDetail = false; detailA = null; bDetail.classList.remove('on'); }
+bDetail.onclick = () => { const on = !toolDetail; if (toolCoupe) { toolCoupe = false; coupeA = null; bCoupe.classList.remove('on'); } toolDetail = on; detailA = null; bDetail.classList.toggle('on', on); info(on ? 'Détail : clique le premier coin du rectangle.' : 'Outil détail annulé.'); };
+function detailClic(e) {
+  setRay(e.clientX, e.clientY);
+  const v = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(new THREE.Plane(V3(0, 0, 1), -planM.z), v)) return;
+  const p = { x: snapV(v.x), y: snapV(v.y) };
+  if (!detailA) { detailA = p; info('Détail : clique le coin opposé du rectangle.'); return; }
+  if (Math.abs(p.x - detailA.x) < 0.2 || Math.abs(p.y - detailA.y) < 0.2) { info('Le rectangle est trop petit.'); return; }
+  post({ t: 'tracerDetail', x1: detailA.x, y1: detailA.y, x2: p.x, y2: p.y });
+  detailFin();
+}
 let toolCoupe = false, coupeA = null;
 const bCoupe = document.getElementById('bCoupe');
 bCoupe.onclick = () => { toolCoupe = !toolCoupe; coupeA = null; bCoupe.classList.toggle('on', toolCoupe); info(toolCoupe ? 'Coupe : clique le premier point de la ligne de coupe.' : 'Outil coupe annulé.'); };
@@ -1194,6 +1209,7 @@ function coupeClic(e) {
 }
 dom.addEventListener('pointerup', e => {
   if (downInfo && downInfo.b === 0 && Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) < 4) {
+    if (toolDetail && mode === 'plan' && !planM.sec) { detailClic(e); downInfo = null; return; }
     if (toolCoupe && mode === 'plan' && !planM.sec) { coupeClic(e); downInfo = null; return; }
     if (traceActif()) { traceClic(e); downInfo = null; return; }
     const h = pick(e.clientX, e.clientY);
@@ -1416,7 +1432,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape' && drag) { drag = null; pend = null; ctl.enabled = true; restaurerScene(); info('Déplacement annulé.'); return; }
   if (e.key === 'Escape' && outil) { traceFin(!outilA); return; }
-  if (e.key === 'Escape') { if (toolCoupe) { toolCoupe = false; coupeA = null; bCoupe.classList.remove('on'); info('Outil coupe annulé.'); return; } post({ t: 'clic', id: '', ctrl: false }); return; }
+  if (e.key === 'Escape') { if (toolDetail) { detailFin(); info('Outil détail annulé.'); return; } if (toolCoupe) { toolCoupe = false; coupeA = null; bCoupe.classList.remove('on'); info('Outil coupe annulé.'); return; } post({ t: 'clic', id: '', ctrl: false }); return; }
   if (['z', 'w', 's', 'q', 'd', 'a', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); }
 });
 window.addEventListener('keyup', e => { shift = e.shiftKey; keys.delete(e.key.toLowerCase()); });
@@ -1793,6 +1809,24 @@ function prims2d() {
       if (s.fol) P.liens.push({ x: c[0], y: c[1], r: rad, fol: String(s.fol) });   // zone cliquable dans le PDF d'un jeu de planches (renvoi vers la planche)
     } else P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(s.num) });
   }
+  // bulles de détail (Revit : « Callout » ; l'aide Autodesk ne décrit que « une ligne en tirets autour de la zone » et la tête qui ouvre la vue) :
+  // rectangle en tirets, tête (cercle + numéro, ou numéro de détail / de planche) au coin haut-gauche. Dessin exact = supposition.
+  for (const b of annots.bul || []) {
+    const x0 = Math.min(b.x1, b.x2), x1 = Math.max(b.x1, b.x2), y0 = Math.min(b.y1, b.y2), y1 = Math.max(b.y1, b.y2), dash = 0.006 * den, gap = 0.003 * den, rad = 0.004 * den, pen = 0.25;
+    for (const [a, c] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]) {
+      const L = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / L, uy = (c[1] - a[1]) / L;
+      for (let t = 0; t < L; t += dash + gap) { const e = Math.min(t + dash, L); P.lines.push({ a: [a[0] + ux * t, a[1] + uy * t], b: [a[0] + ux * e, a[1] + uy * e], pen }); }
+    }
+    const c = [x0 + rad, y1 + rad];
+    for (let i = 0; i < 24; i++) { const a0 = i / 24 * 2 * Math.PI, a1 = (i + 1) / 24 * 2 * Math.PI; P.lines.push({ a: [c[0] + Math.cos(a0) * rad, c[1] + Math.sin(a0) * rad], b: [c[0] + Math.cos(a1) * rad, c[1] + Math.sin(a1) * rad], pen }); }
+    const hh = 0.0025 * den;
+    if (b.det) {
+      P.lines.push({ a: [c[0] - rad, c[1]], b: [c[0] + rad, c[1]], pen: 0.18 });
+      P.texts.push({ x: c[0], y: c[1] + rad * 0.5, h: hh * 0.9, rot: 0, txt: String(b.det) });
+      P.texts.push({ x: c[0], y: c[1] - rad * 0.5, h: hh * 0.7, rot: 0, txt: String(b.fol || '') });
+      if (b.fol) P.liens.push({ x: c[0], y: c[1], r: rad, fol: String(b.fol) });
+    } else P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(b.num) });
+  }
   // annotations : cotes et textes
   const h = 0.0025 * den;
   for (const a of annots.l) {
@@ -2083,7 +2117,7 @@ function enterPlan(m) {
   makeCtlP();
   cam = ortho; ctl = ctlP; ctl3.enabled = false; ctlP.enabled = true;
   document.getElementById('lblCut').style.display = m.sec ? 'none' : '';
-  bCoupe.style.display = m.sec ? 'none' : ''; toolCoupe = false; coupeA = null; bCoupe.classList.remove('on');
+  bDetail.style.display = m.sec ? 'none' : ''; detailFin(); bCoupe.style.display = m.sec ? 'none' : ''; toolCoupe = false; coupeA = null; bCoupe.classList.remove('on');
   if (m.sec) {
     applyClip();
     setStyle(m.style || 'cachee');

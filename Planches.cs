@@ -119,6 +119,50 @@ namespace DirectBim
         }
 
         /// <summary>
+        /// Bulle de détail (Revit : « Callout », rectangle tracé dans une vue parente ; aide Autodesk « Create a Rectangular Callout View » et « About Callout Views »).
+        /// Crée une vue du même type que la vue parente, rognée sur le rectangle (« Zone cadrée »), à une échelle plus fine ; supprimer la vue parente supprime la bulle.
+        /// Le nom « Détail n » et la copie des autres paramètres de la vue parente sont des suppositions (l'aide ne les décrit pas).
+        /// </summary>
+        internal Item TracerDetail(double x1, double y1, double x2, double y2, Item parent = null, bool ouvrir = true)
+        {
+            parent = parent ?? _ongletActif;
+            if (parent == null || parent.Genre != "vue" || parent.Valeur("Type de vue") != "Plan" && parent.Valeur("Type de vue") != "Plan de plafond") return null;
+            double xa = Math.Min(x1, x2), xb = Math.Max(x1, x2), ya = Math.Min(y1, y2), yb = Math.Max(y1, y2);
+            if (xb - xa < 0.2 || yb - ya < 0.2) return null;
+            Func<double, string> f = v => Math.Round(v, 3).ToString("0.###", Inv);
+            int n = 1; while (_projet.Items.Any(x => x.Genre == "vue" && x.Nom == "Détail " + n)) n++;
+            var it = new Item { Genre = "vue", Nom = "Détail " + n };
+            foreach (var kv in parent.Params) if (kv.Key != "Planche" && kv.Key != "Numéro de la planche" && kv.Key != "Numéro de détail" && kv.Key != "Titre sur la planche" && kv.Key != "Gabarit de vue") it.Params[kv.Key] = kv.Value;
+            it.Params["Échelle de la vue"] = Schemas.EchelleDetail(parent);
+            it.Params.Remove("Rapport de l'échelle personnalisée");
+            it.Params["Rogner la vue"] = "Oui";
+            it.Params["Zone cadrée (m)"] = f(xa) + "," + f(ya) + "," + f(xb) + "," + f(yb);
+            it.Params["Vue parente"] = parent.Id;
+            it.Params["Modifié par"] = _moi.Pseudo;
+            _projet.Items.Add(it); _sale = true;
+            DiffuserItem(it); RemplirArbre(); EnvoyerAnnots();
+            if (ouvrir) OuvrirItem(it);
+            _etat.Text = it.Nom + " créée (échelle " + it.Valeur("Échelle de la vue") + ") : modifie « Zone cadrée » dans les propriétés pour changer son étendue.";
+            return it;
+        }
+
+        /// <summary>Bulles de détail à dessiner dans une vue : rectangle (zone cadrée du détail) + numéro de détail / planche comme les repères de coupe.</summary>
+        List<object> BullesDetail(Item parent)
+        {
+            var r = new List<object>();
+            if (parent == null) return r;
+            foreach (var v in _projet.Items.Where(x => x.Genre == "vue" && x.Valeur("Vue parente") == parent.Id))
+            {
+                string[] p = v.Valeur("Zone cadrée (m)", "").Split(',');
+                if (p.Length != 4) continue;
+                Item pl = PlancheDe(v); string det = pl == null ? "" : NumeroDetail(pl, v), fol = pl == null ? "" : (pl.Valeur("Numéro").Length > 0 ? pl.Valeur("Numéro") : pl.Nom);
+                var num = System.Text.RegularExpressions.Regex.Match(v.Nom, @"\d+\s*$");
+                r.Add(new { id = v.Id, nom = v.Nom, det, fol, num = num.Success ? num.Value.Trim() : v.Nom.Substring(0, Math.Min(1, v.Nom.Length)), x1 = P(p[0]), y1 = P(p[1]), x2 = P(p[2]), y2 = P(p[3]) });
+            }
+            return r;
+        }
+
+        /// <summary>
         /// Retourne une coupe (Revit : la commande de retournement posée sur le repère de coupe inverse le sens de regard). Droite et regard sont inversés, la plage de
         /// largeur est symétrisée : A et B s'échangent, le repère montre l'autre côté. Retourner deux fois redonne la coupe d'origine. Renvoie faux si ce n'est pas une coupe.
         /// </summary>
@@ -269,7 +313,7 @@ namespace DirectBim
             }).Where(x => x != null).ToList();
             double den = 100;
             { double dv = Schemas.DenomEchelle(v); if (dv > 0) den = dv; }
-            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes() }));
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes(), bul = BullesDetail(v) }));
         }
 
         static string ValeurEtiquette(Objet o, string param)

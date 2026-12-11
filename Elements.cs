@@ -70,6 +70,17 @@ namespace DirectBim
             return m.Success && double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) && d > 0 ? d : 0;
         }
 
+        /// <summary>
+        /// Échelle d'une bulle de détail : l'aide Autodesk (« About Callout Views ») dit seulement que la vue montre une partie agrandie de la vue parente, sans valeur ;
+        /// supposition : la plus grande échelle prédéfinie strictement plus fine que celle du parent (1:100 → 1:50), sinon celle du parent.
+        /// </summary>
+        public static string EchelleDetail(Item parent)
+        {
+            double d = DenomEchelle(parent), best = 0; string res = null;
+            foreach (string e in Echelles) { var m = System.Text.RegularExpressions.Regex.Match(e, @"^1:(\d+)$"); if (!m.Success) continue; double v = double.Parse(m.Groups[1].Value); if (v < d && v > best) { best = v; res = e; } }
+            return res ?? (parent == null ? "1:50" : parent.Valeur("Échelle de la vue", "1:50"));
+        }
+
         /// <summary>Texte d'échelle affiché sur la planche (« 1:75 »), vide si illisible.</summary>
         public static string TexteEchelle(Item v)
         {
@@ -115,6 +126,7 @@ namespace DirectBim
                         new Def(Ident, "Afficher le titre", "Oui", new[] { "Oui", "Non", "Si plusieurs vues" }),
                         new Def(Ident, "Ligne sous le titre", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Numéro de détail", ""),
+                        new Def(Ident, "Vue parente", "", null, true),
                         new Def(Ident, "Planche", "", null, true),
                         new Def(Ident, "Numéro de la planche", "", null, true),
                         new Def(Ident, "Modifié par", "", null, true),

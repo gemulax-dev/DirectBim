@@ -739,6 +739,20 @@ namespace DirectBim
                             { var ch = Schemas.Pour("vue").First(d => d.Cle == "Échelle de la vue").Choix; note("échelles de vue : " + string.Join(" ", ch) + " (attendu 1:10 1:25 1:500 présents : " + (new[] { "1:10", "1:25", "1:500" }.All(ch.Contains) ? "oui" : "NON") + ")"); }
                             { var ve = new Item { Genre = "vue", Nom = "E" }; ve.Params["Échelle de la vue"] = "1:50"; double d1 = Schemas.DenomEchelle(ve); ve.Params["Échelle de la vue"] = "Personnalisée"; ve.Params["Rapport de l'échelle personnalisée"] = "75"; double d2 = Schemas.DenomEchelle(ve); string t2 = Schemas.TexteEchelle(ve); ve.Params["Rapport de l'échelle personnalisée"] = "abc"; double d3 = Schemas.DenomEchelle(ve);
                               note("échelle personnalisée : 1:50 -> " + d1 + " (50), Personnalisée 75 -> " + d2 + " (75) texte " + t2 + " (1:75), rapport illisible -> " + d3 + " (0) : " + (d1 == 50 && d2 == 75 && t2 == "1:75" && d3 == 0 ? "oui" : "NON")); }
+                            {
+                                var pp = new Item { Genre = "vue", Nom = "Plan parent" }; pp.Params["Type de vue"] = "Plan"; pp.Params["Niveau"] = "N0"; pp.Params["Échelle de la vue"] = "1:100"; pp.Params["Planche"] = "x";
+                                _projet.Items.Add(pp);
+                                Item bd = TracerDetail(12, 8, 2, 3, pp, false), bad = TracerDetail(1, 1, 1.05, 5, pp, false), bd3 = new Item { Genre = "vue", Nom = "3D", Params = new System.Collections.Generic.Dictionary<string, string> { { "Type de vue", "3D" } } };
+                                Item non3d = TracerDetail(0, 0, 5, 5, bd3, false);
+                                var pe10 = new Item { Genre = "vue", Nom = "E10" }; pe10.Params["Échelle de la vue"] = "1:10";
+                                string el = Schemas.EchelleDetail(pp), el10 = Schemas.EchelleDetail(pe10);
+                                var bl = BullesDetail(pp); string bj = System.Text.Json.JsonSerializer.Serialize(bl);
+                                bool ok = bd != null && bd.Valeur("Zone cadrée (m)") == "2,3,12,8" && bd.Valeur("Échelle de la vue") == "1:50" && bd.Valeur("Niveau") == "N0" && bd.Valeur("Vue parente") == pp.Id && bd.Valeur("Planche") == ""
+                                    && bad == null && non3d == null && el == "1:50" && el10 == "1:10" && bl.Count == 1 && bj.Contains("\"num\":\"1\"");
+                                SupprimerItem(pp);
+                                bool fils = _projet.Items.Any(x => x.Id == bd.Id);
+                                note("bulle de détail : zone " + (bd == null ? "-" : bd.Valeur("Zone cadrée (m)")) + " (2,3,12,8), échelle " + el + " (1:50), 1:10 -> " + el10 + " (1:10), trop petit " + (bad == null) + " (True), vue 3D refusée " + (non3d == null) + " (True), repères " + bl.Count + " (1), enfant supprimé avec le parent " + !fils + " (True) : " + (ok && !fils ? "OK" : "ECHEC"));
+                            }
                             { var its = new System.Collections.Generic.List<Item>(); Item p1 = new Item { Genre = "planche", Nom = "A" }, p2 = new Item { Genre = "planche", Nom = "B" }, p3 = new Item { Genre = "planche", Nom = "C" };
                               p1.Params["Numéro"] = "001"; p2.Params["Numéro"] = "003"; its.Add(p1); its.Add(p2); its.Add(p3);
                               string lib = Schemas.NumeroPlancheLibre(its); bool u1 = Schemas.NumeroPlancheUtilise(its, p3, "003"), u2 = Schemas.NumeroPlancheUtilise(its, p2, "003"), u3 = Schemas.NumeroPlancheUtilise(its, p3, "004"), u4 = Schemas.NumeroPlancheUtilise(its, p3, "");

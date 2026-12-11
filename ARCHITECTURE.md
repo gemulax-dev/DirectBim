@@ -202,3 +202,5 @@ Couleur à l'impression : paramètre de planche « Couleur à l'impression » (C
 - Échelle de vue : `Schemas.DenomEchelle(Item)` / `TexteEchelle(Item)` (Elements.cs) lisent « Échelle de la vue » ou, si « Personnalisée », « Rapport de l'échelle personnalisée ».
 
 Numéros de planche (Elements.cs) : `Schemas.NumeroPlancheUtilise(items, soi, numero)` (doublon, casse ignorée, vide permis) et `NumeroPlancheLibre(items)` (plus petit « 001, 002… » libre) ; le refus du doublon est dans `LignesItem` (FenetreArbre.cs).
+
+Bulles de détail : `TracerDetail` / `BullesDetail` (Planches.cs) ; message JS `tracerDetail` (outil `bDetail` dans page.html) ; la vue enfant porte `Vue parente` (id) et `Zone cadrée (m)` ; le message `annots` envoie `bul` (rectangles en tirets + tête dans `prims2d`) ; `SupprimerItem` supprime les enfants ; `Schemas.EchelleDetail` choisit l'échelle.
