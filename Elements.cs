@@ -43,6 +43,20 @@ namespace DirectBim
         static readonly string[] OuiNon = { "Oui", "Non" };
         public const string Ident = "Données d'identification";
 
+        /// <summary>Vrai si un autre élément « planche » porte déjà ce numéro. Revit refuse deux planches de même numéro (message « Sheet number is already in use », titres de l'aide et forums Autodesk ; contenu des pages non relu). Un numéro vide est toujours permis.</summary>
+        public static bool NumeroPlancheUtilise(IEnumerable<Item> items, Item soi, string numero)
+        {
+            if (string.IsNullOrWhiteSpace(numero)) return false;
+            return items.Any(x => x.Genre == "planche" && x != soi && string.Equals(x.Valeur("Numéro").Trim(), numero.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Plus petit numéro à trois chiffres (001, 002…) libre parmi les planches, à partir de 001.</summary>
+        public static string NumeroPlancheLibre(IEnumerable<Item> items)
+        {
+            var liste = items.ToList();
+            for (int n = 1; ; n++) { string c = n.ToString("000"); if (!NumeroPlancheUtilise(liste, null, c)) return c; }
+        }
+
         public static readonly string[] Echelles = { "1:10", "1:20", "1:25", "1:50", "1:100", "1:200", "1:500", "Personnalisée" };
 
         /// <summary>Dénominateur de l'échelle d'une vue (1:N) ; « Personnalisée » lit « Rapport de l'échelle personnalisée ». 0 si illisible. Aide Autodesk « View Scale » : Personnalisé + Rapport.</summary>

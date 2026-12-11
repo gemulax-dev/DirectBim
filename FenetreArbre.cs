@@ -268,7 +268,12 @@ namespace DirectBim
             {
                 Def def = d;
                 string valeur = def.Lecture ? Calcule(it, def) : it.Valeur(def.Cle, def.Defaut);
-                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Cle == "Niveau" ? Niveaux() : def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v => it.Params[def.Cle] = v) });
+                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Cle == "Niveau" ? Niveaux() : def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v =>
+                {
+                    if (it.Genre == "planche" && def.Cle == "Numéro" && Schemas.NumeroPlancheUtilise(_projet.Items, it, v))
+                    { MessageBox.Show("Le numéro de planche « " + v + " » est déjà utilisé : choisis-en un autre.", "Planche"); return; }
+                    it.Params[def.Cle] = v;
+                }) });
             }
             return l;
         }
@@ -323,7 +328,7 @@ namespace DirectBim
                 var alts = _projet.Items.Where(x => x.Genre == "niveau").Select(x => P(x.Valeur("Altitude (m)", "0"))).ToList();
                 it.Params["Altitude (m)"] = N(alts.Count > 0 ? alts.Max() + 3 : 0);
             }
-            else if (genre == "planche") it.Params["Numéro"] = (_projet.Items.Count(x => x.Genre == "planche") + 1).ToString("000");
+            else if (genre == "planche") it.Params["Numéro"] = Schemas.NumeroPlancheLibre(_projet.Items);
             else if (genre == "lien")
             {
                 var d = new OpenFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim", Title = "Fichier à lier" };
