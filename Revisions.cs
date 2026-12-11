@@ -87,7 +87,7 @@ namespace DirectBim
         internal static List<Objet> PlanchesEnObjets(Projet pr)
         {
             var res = new List<Objet>();
-            foreach (Item p in pr.Items.Where(i => i.Genre == "planche"))
+            foreach (Item p in pr.Items.Where(i => i.Genre == "planche" && i.Valeur("Dans la liste des planches", "Oui") != "Non"))   // « Appears In Sheet List » décoché = planche omise (aide Autodesk « Omit Sheets from a Sheet List »)
             {
                 var o = new Objet { Id = p.Id, Nom = p.Nom };
                 foreach (var kv in p.Params) o.Params[kv.Key] = kv.Value;

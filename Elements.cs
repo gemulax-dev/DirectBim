@@ -128,6 +128,7 @@ namespace DirectBim
                         new Def(Ident, "Orientation", "Paysage", new[] { "Paysage", "Portrait" }),
                         new Def(Ident, "Couleur à l'impression", "Couleur", new[] { "Couleur", "Niveaux de gris", "Lignes noires" }),
                         new Def(Ident, "Nom du fichier PDF", "<Numéro>-<Nom>"),
+                        new Def(Ident, "Dans la liste des planches", "Oui", new[] { "Oui", "Non" }),
                         new Def(Ident, "Vues placées", "", null, false, true),
                         new Def(Ident, "Modifié par", "", null, true),
                         new Def("Cartouche", "Émetteur", ""),

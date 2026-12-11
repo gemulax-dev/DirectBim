@@ -429,6 +429,8 @@ namespace DirectBim
                                 var lpl = new Item { Genre = "liste", Nom = "Liste des planches test" }; lpl.Params["Source"] = "Planches"; lpl.Params["Colonnes"] = "Numéro,Nom,Format,Vues,Dernière révision"; lpl.Params["Trier par"] = "Numéro";
                                 var tpl = new FenetreListe(_projet, lpl).Tableau(); var lgp = tpl.FirstOrDefault(r => r.Contains("999"));
                                 note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
+                                pq.Params["Dans la liste des planches"] = "Non"; var tpo = new FenetreListe(_projet, lpl).Tableau(); pq.Params["Dans la liste des planches"] = "Oui"; var tpo2 = new FenetreListe(_projet, lpl).Tableau();
+                                note("liste des planches : planche omise (Dans la liste des planches = Non) " + (tpo.Count == tpl.Count - 1 && !tpo.Any(r => r.Contains("999"))) + " (True) ; rétablie " + (tpo2.Count == tpl.Count) + " (True)");
                                 {   // signatures du cartouche (Revit : Dessiné par, Vérifié par, Conçu par, Approuvé par)
                                     var fs = new FenetrePlanche(this, pq); double h0 = fs.HauteurCartouche();
                                     pq.Params["Dessiné par"] = "AB"; pq.Params["Vérifié par"] = "CD"; double h2 = fs.HauteurCartouche();
