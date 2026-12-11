@@ -192,6 +192,9 @@ namespace DirectBim
                     string sdem = Math.Round(dem, 1).ToString("0.#", Inv2), sfd = (va > 0 ? Math.Round(dem / va * 100, 2) : 100).ToString("0.##", Inv2);
                     if (!t.Params.ContainsKey("Charge de demande totale (VA)") || t.Params["Charge de demande totale (VA)"] != sdem || !t.Params.ContainsKey("Facteur de demande total (%)") || t.Params["Facteur de demande total (%)"] != sfd)
                     { t.Params["Charge de demande totale (VA)"] = sdem; t.Params["Facteur de demande total (%)"] = sfd; change = true; }
+                    // courant de demande total : SUPPOSITION (l'aide Autodesk ne donne pas de formule) = charge de demande / (tension x racine de 3 en triphasé), comme le courant total connecté
+                    string sdA = Math.Round(dem / (triphase ? u * Math.Sqrt(3) : u), 2).ToString("0.##", Inv2);
+                    if (!t.Params.ContainsKey("Courant de demande total (A)") || t.Params["Courant de demande total (A)"] != sdA) { t.Params["Courant de demande total (A)"] = sdA; change = true; }
                 }
                 if (cs.Count > 0) foreach (var kv in ChargesParPhase(cs, u, triphase))
                 {

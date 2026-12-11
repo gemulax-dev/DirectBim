@@ -636,6 +636,11 @@ namespace DirectBim
                                         string gD = tabT.Params.ContainsKey("Charge de demande totale (VA)") ? tabT.Params["Charge de demande totale (VA)"] : "absent", gF = tabT.Params.ContainsKey("Facteur de demande total (%)") ? tabT.Params["Facteur de demande total (%)"] : "absent";
                                         string aF = (conT > 0 ? Math.Round(demT / conT * 100, 2) : 100).ToString("0.##", Inv2);
                                         note("demande du tableau TGBT : " + gD + " VA (attendu " + Math.Round(demT, 1).ToString("0.#", Inv2) + "), facteur total " + gF + " % (attendu " + aF + ") : " + (gD == Math.Round(demT, 1).ToString("0.#", Inv2) && gF == aF ? "OK" : "ECHEC"));
+                                        {   // courant de demande total = courant connecté x (demande / connectée) (supposition : même formule que le courant connecté)
+                                            string gDA = tabT.Params.ContainsKey("Courant de demande total (A)") ? tabT.Params["Courant de demande total (A)"] : "absent", gCA = tabT.Params.ContainsKey("Courant total connecté (A)") ? tabT.Params["Courant total connecté (A)"] : "0";
+                                            double attDA = conT > 0 ? Num(gCA) * demT / conT : 0;
+                                            note("courant de demande du tableau TGBT : " + gDA + " A (attendu " + Math.Round(attDA, 2).ToString("0.##", Inv2) + " A) : " + (gDA != "absent" && Math.Abs(Num(gDA) - attDA) < 0.03 ? "OK" : "ECHEC"));
+                                        }
                                     }
                                     {   // phases du tableau : somme des 3 phases = charge totale ; exemple de l'aide Autodesk (« Current Calculations ») : couches 2160 / +900 / +396 VA
                                         double sPh = new[] { "L1", "L2", "L3" }.Sum(k => Num(tabT.Params.ContainsKey("Charge " + k + " (VA)") ? tabT.Params["Charge " + k + " (VA)"] : "0"));
