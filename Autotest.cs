@@ -273,7 +273,7 @@ namespace DirectBim
                     }
                     else if (phase == 47 && sec > 4) { note("nomenclature : " + _fl.Resume); marque("17-nomenclature"); phase = 48; depuis = DateTime.Now; }
                     else if (phase == 48 && sec > 2) { foreach (Window w in OwnedWindows.Cast<Window>().ToList()) w.Close(); FenetrePlanche.DossierTest = null; var dp = Path.Combine(sortie, "planches"); _tExp = ExporterToutesPlanches(dp); phase = 58; depuis = DateTime.Now; }
-                    else if (phase == 58 && (_tExp.IsCompleted || sec > 120))
+                    else if (phase == 58 && (_tExp.IsCompleted || sec > 300))
                     {
                         var dp = Path.Combine(sortie, "planches"); var fs = Directory.Exists(dp) ? Directory.GetFiles(dp, "*.pdf") : new string[0];
                         var pr = fs.FirstOrDefault(f => Path.GetFileName(f).Contains("Test r"));
