@@ -105,6 +105,10 @@ with sync_playwright() as p:
         pg.keyboard.press('a'); pg.keyboard.press('l'); ba = pg.evaluate("window.__emprise('a')")['b']; bb2 = pg.evaluate("window.__emprise('b')")['b']; clic(ba[2] - 0.1, (ba[1] + ba[3]) / 2); clic(bb2[0] + 0.05, (bb2[1] + bb2[3]) / 2)
         de = [m for m in derniers('aligner')]; print('aligner :', de, 'OK' if de and abs(de[-1]['dx'] - (ba[2] - bb2[0])) < 0.01 and abs(de[-1]['ang']) < 1e-6 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        send({"t": "sel", "ids": ["w"]}); pg.wait_for_timeout(200)
+        pg.keyboard.press('r'); pg.keyboard.press('e'); clic(1, 2)   # Échelle (RE) : un clic = origine, le facteur est demandé côté C#
+        ec = derniers('echelle'); print('échelle :', ec, 'OK' if ec and abs(ec[0]['x'] - 1) < 0.2 and abs(ec[0]['y'] - 2) < 0.2 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         pg.keyboard.press('o'); pg.keyboard.press('f'); clic(0, 4); clic(0, 5.5)
         dc = derniers('decaler'); print('décalage :', dc, 'OK' if dc and dc[0]['id'] == 'w' and abs(dc[0]['d'] - 1.5) < 0.3 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")

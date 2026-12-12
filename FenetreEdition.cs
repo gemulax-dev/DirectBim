@@ -404,6 +404,23 @@ namespace DirectBim
             _etat.Text = "Réseau : " + nouveaux.Count + " copie(s).";
         }
 
+        /// <summary>Échelle (RE), numérique : les extrémités des murs et lignes sélectionnés sont éloignées de l'origine du facteur donné (plan seulement, Z inchangé). Source : aide Autodesk « Scale Numerically » (facteur, puis origine ; l'aide cite murs et lignes, sans liste complète ; l'outil est indisponible si la sélection contient un élément non pris en charge). SUPPOSITIONS : seuls les murs et lignes de détail sont pris en charge, un seul objet non pris en charge refuse toute la sélection, l'épaisseur d'un mur ne change pas (dictée par son type), pas de mode graphique.</summary>
+        void EchelleSelection(double ox, double oy, double f)
+        {
+            var objs = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (objs.Count == 0) { _etat.Text = "Échelle : sélectionne des murs ou des lignes."; return; }
+            if (!(f > 0) || f > 1000) { _etat.Text = "Échelle : le facteur doit être supérieur à 0 (et au plus 1000)."; return; }
+            Func<Objet, bool> pris = o => o.EstCdc && o.Params.ContainsKey("Catégorie") && (o.Params["Catégorie"] == "Murs" || o.Params["Catégorie"] == "Lignes");
+            if (objs.Any(o => !pris(o))) { _etat.Text = "Échelle indisponible : la sélection contient un élément qui ne peut pas être mis à l'échelle (seuls les murs et les lignes le peuvent)."; return; }
+            if (objs.Any(Epingle)) { _etat.Text = "Un des objets est épinglé."; return; }
+            Modifier("Échelle", objs, o =>
+            {
+                o.X = Math.Round(ox + (o.X - ox) * f, 4); o.Y = Math.Round(oy + (o.Y - oy) * f, 4);
+                o.X2 = Math.Round(ox + (o.X2 - ox) * f, 4); o.Y2 = Math.Round(oy + (o.Y2 - oy) * f, 4);
+            }, true);
+            _etat.Text = "Échelle : × " + f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " sur " + objs.Count + " objet(s).";
+        }
+
         /// <summary>Miroir (MM) : copie symétrique de la sélection par rapport à l'axe A → B, comme Revit avec « Copier » coché.</summary>
         void MiroirSelection(double ax, double ay, double bx, double by)
         {

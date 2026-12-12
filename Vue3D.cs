@@ -122,6 +122,12 @@ namespace DirectBim
                             int nb; if (int.TryParse((rep ?? "").Trim(), out nb)) ReseauSelection(r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), nb);
                             break;
                         }
+                        case "echelle":
+                        {
+                            string fe = Demander("Facteur d'échelle");
+                            double fv; if (double.TryParse((fe ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fv)) EchelleSelection(r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), fv);
+                            break;
+                        }
                         case "fractionner":
                             FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;
