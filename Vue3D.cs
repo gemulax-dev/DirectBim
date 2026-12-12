@@ -122,6 +122,9 @@ namespace DirectBim
                             int nb; if (int.TryParse((rep ?? "").Trim(), out nb)) ReseauSelection(r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), nb);
                             break;
                         }
+                        case "reproduire":
+                            ReproduireType(r.GetProperty("src").GetString(), r.GetProperty("id").GetString());
+                            break;
                         case "echelle":
                         {
                             string fe = Demander("Facteur d'échelle");

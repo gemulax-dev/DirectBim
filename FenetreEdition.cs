@@ -421,6 +421,30 @@ namespace DirectBim
             _etat.Text = "Échelle : × " + f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " sur " + objs.Count + " objet(s).";
         }
 
+        /// <summary>Reproduire le type (MA) : l'élément cible prend le type de l'élément source, à condition d'être de la même catégorie. Source : aide Autodesk « Match Type Properties » (même catégorie obligatoire ; seuls les paramètres de type sont copiés ; pour les murs, hauteur non contrainte et décalages aussi). SUPPOSITIONS : le type = « Famille », « Type », « Couleur », et pour les murs l'épaisseur ; la ligne de justification (instance) n'est pas copiée ; les décalages de base / sommet et contraintes de niveau n'existent pas encore dans DirectBIM ; le pied du mur reste en place quand la hauteur change.</summary>
+        void ReproduireType(string srcId, string cibleId)
+        {
+            Objet src = Trouver(srcId), cib = Trouver(cibleId);
+            if (src == null || cib == null) { _etat.Text = "Reproduire le type : clique d'abord un élément source."; return; }
+            if (src.Id == cib.Id) return;
+            string cs = src.Params.ContainsKey("Catégorie") ? src.Params["Catégorie"] : "", cc = cib.Params.ContainsKey("Catégorie") ? cib.Params["Catégorie"] : "";
+            if (cs.Length == 0 || cs != cc) { _etat.Text = "Reproduire le type : l'élément cible doit être de la même catégorie que la source (" + (cs.Length == 0 ? "sans catégorie" : cs) + ")."; return; }
+            if (Epingle(cib)) { _etat.Text = "Un des objets est épinglé."; return; }
+            Modifier("Reproduire le type", new[] { cib }, o =>
+            {
+                foreach (string k in new[] { "Famille", "Type" }) { string v; if (src.Params.TryGetValue(k, out v)) o.Params[k] = v; }
+                o.Couleur = src.Couleur;
+                if (cs == "Murs" && o.EstCdc && src.EstCdc)
+                {
+                    double pied = o.Z - o.Hauteur / 2;
+                    o.Largeur = src.Largeur; o.Hauteur = src.Hauteur; o.Z = pied + o.Hauteur / 2; o.Z2 = o.Z;
+                    foreach (string k in new[] { "Épaisseur (m)", "Hauteur (m)" }) { string v; if (src.Params.TryGetValue(k, out v)) o.Params[k] = v; }
+                }
+                else if (!o.EstCdc && FamilleDe(o) != null) AppliquerFamille(o);
+            }, true);
+            _etat.Text = "Reproduire le type : « " + (cib.Params.ContainsKey("Type") ? cib.Params["Type"] : cib.Nom) + " » appliqué.";
+        }
+
         /// <summary>Miroir (MM) : copie symétrique de la sélection par rapport à l'axe A → B, comme Revit avec « Copier » coché.</summary>
         void MiroirSelection(double ax, double ay, double bx, double by)
         {

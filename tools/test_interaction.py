@@ -109,6 +109,10 @@ with sync_playwright() as p:
         pg.keyboard.press('r'); pg.keyboard.press('e'); clic(1, 2)   # Échelle (RE) : un clic = origine, le facteur est demandé côté C#
         ec = derniers('echelle'); print('échelle :', ec, 'OK' if ec and abs(ec[0]['x'] - 1) < 0.2 and abs(ec[0]['y'] - 2) < 0.2 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        pg.keyboard.press('m'); pg.keyboard.press('a'); ca = pg.evaluate("window.__emprise('a')")['b']; cb = pg.evaluate("window.__emprise('b')")['b']   # Reproduire le type (MA) : source puis cible
+        clic((ca[0] + ca[2]) / 2, (ca[1] + ca[3]) / 2); n0 = len(derniers('reproduire')); clic((cb[0] + cb[2]) / 2, (cb[1] + cb[3]) / 2)
+        rp = derniers('reproduire'); print('reproduire le type :', rp, 'OK' if n0 == 0 and rp and rp[0]['src'] == 'a' and rp[0]['id'] == 'b' else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         pg.keyboard.press('o'); pg.keyboard.press('f'); clic(0, 4); clic(0, 5.5)
         dc = derniers('decaler'); print('décalage :', dc, 'OK' if dc and dc[0]['id'] == 'w' and abs(dc[0]['d'] - 1.5) < 0.3 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
