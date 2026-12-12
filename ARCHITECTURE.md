@@ -205,6 +205,7 @@ Couleur à l'impression : paramètre de planche « Couleur à l'impression » (C
 - Ifc.cs : les appareils électriques (luminaires, prises, interrupteurs, tableaux) reçoivent `Pset_ElectricalDeviceCommon` (RatedVoltage, NumberOfPoles) quand « Tension (V) » / « Nombre de pôles » existent.
 - Ifc.cs : les circuits (IfcDistributionCircuit) reçoivent `Pset_DistributionSystemTypeElectrical` (MaximumAllowedVoltageDrop = 3 % de la tension, NumberOfLiveConductors = pôles, Diversity = facteur de demande / 100), en plus du jeu `DirectBIM`.
 - Ifc.cs : couleur des objets. Le paramètre `Objet.Couleur` (« #RRGGBB ») devient un `IfcSurfaceStyle` (avec `IfcSurfaceStyleRendering`, un style par couleur distincte, nommé par la couleur) attaché au volume extrudé par `IfcStyledItem`. Couleur illisible : aucun style. Pas de transparence ni de style par matériau ; les maillages importés ne sont pas exportés.
+- Ifc.cs : quadrillages. Les objets `cdc` de catégorie « Quadrillages » ne sont plus des volumes : un seul `IfcGrid` (10 attributs IFC4) avec `IfcGridAxis(repère, IfcPolyline 2D, .T.)`, UAxes = lignes plus proches de l'axe Y, VAxes = les autres (choix de DirectBIM), représentation `FootPrint` / `GeometricCurveSet` dans un sous-contexte `PLAN_VIEW`, contenu dans l'IfcBuilding. Z ignoré.
 
 - Échelle de vue : `Schemas.DenomEchelle(Item)` / `TexteEchelle(Item)` (Elements.cs) lisent « Échelle de la vue » ou, si « Personnalisée », « Rapport de l'échelle personnalisée ».
 
