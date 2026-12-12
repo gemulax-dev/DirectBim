@@ -213,3 +213,5 @@ Numéros de planche (Elements.cs) : `Schemas.NumeroPlancheUtilise(items, soi, nu
 Bulles de détail : `TracerDetail` / `BullesDetail` (Planches.cs) ; message JS `tracerDetail` (outil `bDetail` dans page.html) ; la vue enfant porte `Vue parente` (id) et `Zone cadrée (m)` ; le message `annots` envoie `bul` (rectangles en tirets + tête dans `prims2d`) ; `SupprimerItem` supprime les enfants ; `Schemas.EchelleDetail` choisit l'échelle.
 
 - En-têtes groupés des nomenclatures : `FenetreListe.GroupesEntetes` (FenetreArbre.cs, paramètre « En-têtes groupés ») ; `PourPlanche` insère la ligne de groupes ; Planches.cs (aperçu et PDF) fusionne les cellules selon les étendues.
+
+**Réseau radial** (`FenetreEdition.cs` `ReseauRadialSelection`, outil page `reseauR`, bouton « Réseau radial » du ruban) : un clic = centre de rotation, puis C# demande le nombre de membres et l'angle entre le premier et le dernier (360° = répartition tous les 360/n). Copies indépendantes, annulables, diffusées. Autotest : « réseau radial » ; `tools/test_interaction.py` : « réseau radial ».
