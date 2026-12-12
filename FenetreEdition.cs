@@ -218,24 +218,34 @@ namespace DirectBim
             Modifier("Déplacer", libres, o => Translater(o, dx, dy, dz), true);
         }
 
-        /// <summary>SL (Fractionner l'élément) : coupe un mur ou un chemin en deux au point cliqué (projeté sur l'axe). D'après l'aide Autodesk « Split Element ».</summary>
-        void FractionnerObjet(string id, double px, double py)
+        /// <summary>SL (Fractionner l'élément) : coupe un mur ou un chemin en deux au point cliqué (projeté sur l'axe). D'après l'aide Autodesk « Split Element ».
+        /// Avec <paramref name="jeu"/> (m) &gt; 0 : « Fractionner avec espace » (aide « Split Elements with a Defined Gap », jeu limité à 1/16 po = 1,6 mm … 1 pi = 304,8 mm) ; l'espace est centré sur le clic (supposition : l'aide ne le précise pas).</summary>
+        double _jeuFractionMm = 10;   // dernier espace saisi (mm) ; l'aide Autodesk ne donne pas de valeur par défaut : 10 mm est un choix de DirectBIM
+        public static double JeuMin = 0.0016, JeuMax = 0.3048;
+        void FractionnerObjet(string id, double px, double py, double jeu = 0)
         {
             Objet a = Trouver(id);
             if (a == null || !a.EstCdc) { _etat.Text = "Fractionner : clique un mur ou un chemin de câbles."; return; }
             if (Epingle(a)) { _etat.Text = "Objet épinglé."; return; }
             double dx = a.X2 - a.X, dy = a.Y2 - a.Y, l2 = dx * dx + dy * dy; if (l2 < 1e-9) return;
             double t = ((px - a.X) * dx + (py - a.Y) * dy) / l2;
-            if (t < 0.01 || t > 0.99) { _etat.Text = "Fractionner : clique à l'intérieur de l'élément."; return; }
+            if (jeu > 0 && (jeu < JeuMin - 1e-9 || jeu > JeuMax + 1e-9)) { _etat.Text = "Fractionner avec espace : l'espace doit valoir de 1,6 à 304,8 mm."; return; }
+            double L = Math.Sqrt(l2), demi = jeu / 2 / L;
+            if (t - demi < 0.01 || t + demi > 0.99) { _etat.Text = "Fractionner : clique à l'intérieur de l'élément" + (jeu > 0 ? " (assez loin des extrémités pour l'espace)." : "."); return; }
             AssurerAncre(a);
             Objet avant = Cloner(a), b = Cloner(a); b.Id = NouvelId();
             if (string.IsNullOrEmpty(b.Source)) b.Source = a.Id;
             double ix = Math.Round(a.X + t * dx, 4), iy = Math.Round(a.Y + t * dy, 4), iz = Math.Round(a.Z + t * (a.Z2 - a.Z), 4);
-            b.X = ix; b.Y = iy; b.Z = iz;
-            a.X2 = ix; a.Y2 = iy; a.Z2 = iz;
+            if (jeu > 0)
+            {
+                double t1 = t - demi, t2 = t + demi;
+                b.X = Math.Round(a.X + t2 * dx, 4); b.Y = Math.Round(a.Y + t2 * dy, 4); b.Z = Math.Round(a.Z + t2 * (a.Z2 - a.Z), 4);
+                a.X2 = Math.Round(a.X + t1 * dx, 4); a.Y2 = Math.Round(a.Y + t1 * dy, 4); a.Z2 = Math.Round(a.Z + t1 * (a.Z2 - a.Z), 4);
+            }
+            else { b.X = ix; b.Y = iy; b.Z = iz; a.X2 = ix; a.Y2 = iy; a.Z2 = iz; }
             _projet.Objets.Add(b); Diffuser(a); Diffuser(b);
             _selIds.Clear(); _selIds.Add(b.Id);
-            Historiser("Fractionner", new List<Pas> { new Pas { Id = a.Id, Avant = avant, Apres = Cloner(a) }, new Pas { Id = b.Id, Avant = null, Apres = Cloner(b) } });
+            Historiser(jeu > 0 ? "Fractionner avec espace" : "Fractionner", new List<Pas> { new Pas { Id = a.Id, Avant = avant, Apres = Cloner(a) }, new Pas { Id = b.Id, Avant = null, Apres = Cloner(b) } });
             FinModification(true, true);
         }
 

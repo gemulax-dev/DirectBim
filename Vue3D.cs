@@ -134,6 +134,16 @@ namespace DirectBim
                         case "fractionner":
                             FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;
+                        case "fractionnerG":
+                        {
+                            if (r.TryGetProperty("demande", out var dem) && dem.GetBoolean())
+                            {
+                                string se = Demander("Espace (mm), de 1,6 à 304,8", _jeuFractionMm.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+                                double sv; if (double.TryParse((se ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out sv)) _jeuFractionMm = sv;
+                            }
+                            FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), _jeuFractionMm / 1000);
+                            break;
+                        }
                         case "epingler":
                             BasculerEpingle();
                             break;

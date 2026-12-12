@@ -106,6 +106,9 @@ with sync_playwright() as p:
         de = [m for m in derniers('aligner')]; print('aligner :', de, 'OK' if de and abs(de[-1]['dx'] - (ba[2] - bb2[0])) < 0.01 and abs(de[-1]['ang']) < 1e-6 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         send({"t": "sel", "ids": ["w"]}); pg.wait_for_timeout(200)
+        send({"t": "outil", "k": "fractionnerG", "z": -7.5}); pg.wait_for_timeout(300); clic(1, 4)   # Fractionner avec espace : le premier clic demande l'espace côté C#
+        fg = derniers('fractionnerG'); print('fractionner avec espace :', fg, 'OK' if fg and fg[0].get('demande') is True else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         pg.keyboard.press('r'); pg.keyboard.press('e'); clic(1, 2)   # Échelle (RE) : un clic = origine, le facteur est demandé côté C#
         ec = derniers('echelle'); print('échelle :', ec, 'OK' if ec and abs(ec[0]['x'] - 1) < 0.2 and abs(ec[0]['y'] - 2) < 0.2 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")

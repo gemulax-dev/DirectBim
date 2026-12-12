@@ -924,7 +924,7 @@ function snapDessiner() {
   info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
   wake(300);
 }
-function traceActif() { if (outil === 'piece' || outil === 'reseau' || outil === 'echelle' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'piece' || outil === 'reseau' || outil === 'echelle' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'fractionnerG' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -958,7 +958,7 @@ function traceClic(e) {
     if (Math.hypot(p.x - outilA.x, p.y - outilA.y) < 0.01) return;
     post({ t: 'reseau', dx: p.x - outilA.x, dy: p.y - outilA.y }); traceFin(true); return;
   }
-  if (outil === 'fractionner') { const h = pickLigne(e), o = h && objetScene(h.id); if (!o || !o.c) { info('Fractionner : clique un mur ou un chemin de câbles.'); return; } post({ t: 'fractionner', id: o.id, x: p.x, y: p.y }); info('Fractionné. Clique un autre point ou Échap.'); return; }
+  if (outil === 'fractionner' || outil === 'fractionnerG') { const h = pickLigne(e), o = h && objetScene(h.id); if (!o || !o.c) { info('Fractionner : clique un mur ou un chemin de câbles.'); return; } post(outil === 'fractionnerG' ? { t: 'fractionnerG', id: o.id, x: p.x, y: p.y, demande: !fracDeja } : { t: 'fractionner', id: o.id, x: p.x, y: p.y }); fracDeja = true; info('Fractionné. Clique un autre point ou Échap.'); return; }
   if (outil === 'deplacer') {
     if (!mv.A) { mv.A = p; masquerSel(); info('Déplacer : clique le point d\'arrivée (Maj : contraint à un axe, Échap : annuler).'); return; }
     const d = moveDelta(e, p);
@@ -1103,13 +1103,14 @@ function decalerClic(e, p) {
   const d = decDist(p); if (Math.abs(d) < 0.01) return;
   post({ t: 'decaler', id: dec.id, d }); dec = null; traceVider(); info('Décalage créé. Clique un autre objet ou Échap.');
 }
+let fracDeja = false;   // le premier clic de « Fractionner avec espace » demande l'espace, les suivants le gardent
 function lancerOutil(k, dessin) {
   if (k === 'ligne' || k === 'separateur' || k === 'rect' || k === 'cercle' || k === 'fil' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece') { const nm = { ligne: 'Ligne', separateur: 'Séparateur de pièces', rect: 'Rectangle', cercle: 'Cercle', fil: 'Fil', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : k === 'piece' ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
-  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', reseau: 'Réseau', echelle: 'Échelle', reproduire: 'Reproduire le type' };
+  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', fractionnerG: 'Fractionner avec espace', reseau: 'Réseau', echelle: 'Échelle', reproduire: 'Reproduire le type' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
   if ((k === 'miroir' || k === 'reseau' || k === 'echelle') && !selIds.length) { info('Sélectionne d\'abord des objets, puis ' + noms[k] + '.'); return; }
-  repSrc = null; outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
+  fracDeja = false; repSrc = null; outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
   info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', coin1: 'Couper/Prolonger un élément : clique d\'abord la limite (mur de référence), puis l\'élément à ajuster (partie à garder).', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.', reseau: 'Réseau : clique l\'origine.', echelle: 'Échelle : clique l\'origine (le point qui ne bouge pas).', reproduire: 'Reproduire le type : clique l\'élément dont tu veux copier le type.' }[k]);
 }
 let ghostParts = null;
@@ -2435,7 +2436,7 @@ window.chrome.webview.addEventListener('message', async ev => {
       case 'pins': setPins(m.l || []); break;
       case 'annots': annots = m; drawAnn(); break;
       case 'outil': {
-        famRot = 0; ghostParts = m.parts || null; ghostClear(); outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; setOutilChip(m);
+        fracDeja = false; famRot = 0; ghostParts = m.parts || null; ghostClear(); outil = m.k || ''; outilA = null; outilZ = m.z || 0; traceVider(); dom.style.cursor = outil ? 'crosshair' : ''; setOutilChip(m);
         if (outil === 'miroir' || outil === 'aligner' || outil === 'decaler') {
           const k = outil; outil = ''; setOutilChip({}); dom.style.cursor = ''; lancerOutil(k);
         } else if (outil === 'deplacer') {

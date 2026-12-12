@@ -188,15 +188,15 @@ namespace DirectBim
             catch (Exception ex) { MessageBox.Show(ex.Message, "Enregistrer"); }
         }
 
-        string Demander(string titre)
+        string Demander(string titre, string defaut = "")
         {
             var f = new Window { Title = titre, Width = 340, Height = 130, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
-            var t = new TextBox { Margin = new Thickness(12, 12, 12, 6) };
+            var t = new TextBox { Margin = new Thickness(12, 12, 12, 6), Text = defaut };
             var ok = new Button { Content = "OK", Width = 80, Margin = new Thickness(12, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsDefault = true };
             ok.Click += (s, e) => f.DialogResult = true;
             var p = new StackPanel(); p.Children.Add(t); p.Children.Add(ok);
             f.Content = p;
-            t.Focus();
+            t.Focus(); t.SelectAll();
             return f.ShowDialog() == true ? t.Text.Trim() : "";
         }
 
