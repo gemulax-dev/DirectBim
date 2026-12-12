@@ -30,6 +30,13 @@ namespace DirectBim
             return portrait ? new[] { d[1], d[0] } : d;
         }
 
+        /// <summary>Pas du quadrillage de guidage d'une planche en mm, 0 = aucun (aide Autodesk « Align Views on a Sheet » : Guide Spacing). Suppositions : valeur numérique en mm, bornée de 5 à 500 mm, grille ancrée dans le coin bas-gauche de la feuille.</summary>
+        internal static double PasGuidage(Item p)
+        {
+            double v = P(p.Valeur("Quadrillage de guidage (mm)", "0") ?? "0");
+            return v <= 0 || double.IsNaN(v) ? 0 : Math.Max(5, Math.Min(500, v));
+        }
+
         static double[] FormatPapier(Item p)
         {
             string f = p.Valeur("Format (mm)", "");
@@ -747,6 +754,7 @@ namespace DirectBim
             _feuille.Background = Brushes.White;
             var cadre = new Rectangle { Width = _fmt[0] - 10, Height = _fmt[1] - 10, Stroke = Brushes.Black, StrokeThickness = 0.5 };
             Canvas.SetLeft(cadre, 5); Canvas.SetTop(cadre, 5); _feuille.Children.Add(cadre);
+            TracerQuadrillage();
             foreach (Placement r in _pl)
             {
                 Item v = _f.ItemParId(r.Id);
@@ -854,6 +862,24 @@ namespace DirectBim
             }
         }
 
+        /// <summary>Centre d'une vue (sur un axe) après aimantation : le bord de son cadre le plus proche d'une ligne du quadrillage s'y pose (aide Autodesk : « snap the viewport's crop regions … to the grid lines »). Sans quadrillage, le centre ne bouge pas.</summary>
+        internal static double AimanterBords(double centre, double taille, double pas)
+        {
+            if (pas <= 0) return centre;
+            double g = centre - taille / 2, d = centre + taille / 2;
+            double sg = Math.Round(g / pas) * pas, sd = Math.Round(d / pas) * pas;
+            return Math.Abs(sg - g) <= Math.Abs(sd - d) ? sg + taille / 2 : sd - taille / 2;
+        }
+
+        void TracerQuadrillage()
+        {
+            double pas = Fenetre.PasGuidage(_p); if (pas <= 0) return;
+            var gg = new GeometryGroup();
+            for (double x = pas; x < _fmt[0]; x += pas) gg.Children.Add(new LineGeometry(new Point(x, 0), new Point(x, _fmt[1])));
+            for (double y = pas; y < _fmt[1]; y += pas) gg.Children.Add(new LineGeometry(new Point(0, _fmt[1] - y), new Point(_fmt[0], _fmt[1] - y)));
+            _feuille.Children.Add(new System.Windows.Shapes.Path { Data = gg, Stroke = new SolidColorBrush(Color.FromRgb(0xDD, 0xE1, 0xE6)), StrokeThickness = 0.15, IsHitTestVisible = false });
+        }
+
         void Deplacable(Grid g, Placement r)
         {
             Point? depart = null; double l0 = 0, t0 = 0;
@@ -870,6 +896,8 @@ namespace DirectBim
                 if (depart == null) return;
                 depart = null; g.ReleaseMouseCapture();
                 r.X = Canvas.GetLeft(g) + r.L / 2; r.Y = _fmt[1] - Canvas.GetTop(g) - r.H / 2;
+                double pas = Fenetre.PasGuidage(_p);
+                if (pas > 0) { r.X = AimanterBords(r.X, r.L, pas); r.Y = AimanterBords(r.Y, r.H, pas); Canvas.SetLeft(g, r.X - r.L / 2); Canvas.SetTop(g, _fmt[1] - r.Y - r.H / 2); }
                 _f.EnregistrerPlacements(_p, _pl);
             };
             g.MouseWheel += (s, e) =>
