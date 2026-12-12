@@ -1,0 +1,157 @@
+11:17:35  chargement du fichier : 19 ms
+11:17:35  niveaux + ancres : 0 ms
+11:17:35  EnvoyerGeo (partie synchrone) : 0 ms
+11:17:35  EnvoyerScene : 44 ms
+11:17:36  RemplirArbre : 182 ms
+11:17:36  MajChamps : 0 ms
+11:17:36  Cadrer : 0 ms
+11:17:36  projet ouvert : 150 objets, 6 niveaux, 51 vues
+11:17:39  coupe native : 1 créée(s)
+11:17:39  repères de coupe : 2 OK
+11:17:39  coupe retournée : True, A/B échangés True, valeur changée True, deux fois = origine True OK
+11:17:39  décalage de coupe lointaine : défaut -15, 2,5 → -2.5, texte invalide → -15 OK
+11:17:39  niveaux dans la coupe : 6 sur 6 niveau(x), « Non » → 0 OK
+11:17:47  ETAPE 12-coupe-native | Coupe 1 créée : modifie « Plan de coupe » dans les propriétés pour changer sa profondeur ou sa hauteur.
+11:17:50  modélisation native : 6 objets créés
+11:17:58  ETAPE 13-modelisation | Mur : clique dans la vue. Échap termine.
+11:18:01  plan ouvert : Plan contrôle
+11:18:12  ETAPE 14-plan-2d | Plan : Plan contrôle
+11:18:14  annotations : 3 créées
+11:18:21  ETAPE 15-annotations | Aucun mur à proximité : Fenêtre simple posée sans hôte.
+11:18:25  sim : {"clic":2,"fantomeDeplacement":1,"dDrag":[3.5,1],"pas":0.5,"axe":"xy","deplacer":[3.5,1],"fenetreGD":18,"clicVide":"[]","errs":[]}
+11:18:28  objets : 164 ; derniers : Porte simple equipement (-37.04,9.87)->(0,0) z-7.5 / Fenêtre simple equipement (-35.84,9.87)->(0,0) z-7.5 / Poteau 30 x 30 equipement (-34.64,9.87)->(0,0) z-7.5
+11:18:28  ETAPE 18-selection-deplacement | 18 objets sélectionnés · glisse une flèche pour les déplacer · Ctrl+C / Ctrl+V pour copier · Suppr pour supprimer.
+11:18:31  sim : fantome : 2 éléments, rotation 0
+11:18:34  ETAPE 19-pose-fantome | Pose : Poteau 30 x 30 · Espace tourne · Échap termine.
+11:18:37  temps (ms) : sélection 5 ; déplacer (léger) 3 ; arbre 43 ; scène entière 3 ; correctif 0 ; JSON 1 (79 ko)
+11:18:37  cercle : 48 lignes au total
+11:18:37  similaires : 48
+11:18:37  coin : mur A fin (46;40) attendu (46;40), mur B début (46;36) fin (46;40) attendu (46;36)->(46;40)
+11:18:37  fractionner : +1 objet, mur A fin x=43 (attendu 43)
+11:18:37  fractionner avec espace : +1 objet, mur A fin x=71.975 (attendu 71,975), mur B début x=72.025 (attendu 72,025)
+11:18:37  fractionner avec espace refusé hors 1,6-304,8 mm : +0 objet (attendu 0)
+11:18:37  réseau : +3 copies (attendu 3)
+11:18:37  échelle : mur (60;60)->(62;60) ×2 depuis (60;60) = (64;60) attendu (64;60)
+11:18:37  échelle : objet non pris en charge refusé : True
+11:18:37  reproduire le type : épaisseur 0.3 (attendu 0,3), hauteur 3.5 (attendu 3,5), type « Générique - 300 mm », couleur #AA5500, pied inchangé = True, extrémités inchangées = True
+11:18:37  reproduire le type : autre catégorie refusée = True
+11:18:37  mur : hauteur non connectée 4 -> pied inchangé = True, haut = -3.52 (attendu -3.52), paramètre = 4 (attendu 4)
+11:18:37  mur : décalage de base +0,5 -> pied = 0.5 (attendu 0,5), hauteur conservée = True, relu = 0.5 (attendu 0.5)
+11:18:37  épinglé : déplacement bloqué = True
+11:18:37  quadrillages : 1,2 (attendu 1,2)
+11:18:37  étiquettes : 1 posée + 153 (étiqueter tout) ; total 154 ; l'objet déjà étiqueté n'est pas doublé : True
+11:18:37  coller aux niveaux : +5 (attendu 5), dz du premier = 1.34 (attendu 1.34)
+11:18:37  copie de vue : réglages copiés = True
+11:18:37  pièce : Pièce n°1, 24 m², périmètre 20 m (attendu 24 et 20), catégorie Pièces
+11:18:37  volume de pièce : 1 / 24 / 2.7 / 64.8 (attendu 24 x 2,7 = 64,8) ; hauteur 3 m -> 72 (attendu 72)
+11:18:37  zone cadrée : 0,0,10,5 (attendu 0,0,10,5) ; rogner Non -> aucune (attendu aucune) ; zone inversée -> aucune (attendu aucune)
+11:18:37  nomenclature des pièces : 3 lignes, dernière = Total /  / 24 / 1 ; pièce de l'objet posé dans la pièce : Pièce=Nom / Pièce 1=essai / =Interrupteur simple
+11:18:37  porte sur mur : hôte False, y=70 (attendu 70), rotation 0 (0), profondeur 0.2 (= épaisseur du mur 0.2)
+11:18:37  fenêtre sur mur vertical : hôte True, x=80 (attendu 80), rotation 90 (90), emprise 0.03 x 1.2
+11:18:38  élévations : 4 créée(s) (attendu 4) ; Élévation Nord = 112.702,77,-7.52 ; -1,0,0 ; 0,0,1 ; 0,1,0 ; 0,307.539 ; -1.5,21.14 ; -110,0 / Élévation Sud = -194.837,-33,-7.52 ; 1,0,0 ; 0,0,1 ; 0,-1,0 ; 0,307.539 ; -1.5,21.14 ; -110,0 ; 2e appel : 0 (attendu 0)
+11:18:38  fil électrique : accroche aux deux appareils, circuit commun, longueur 4 m OK ; fil libre sans appareil OK ; annulé deux fois OK
+11:18:38  séparateur de pièces : 1 objet (attendu 1), catégorie Séparateurs de pièces, famille Séparateur de pièces, ligne True (True)
+11:18:38  séparateur annulé : OK
+11:18:38  CDC avec section : 0.4 x 0.06 (0.4 x 0.06), z=3.1 (3.1), famille Chemin de câbles à échelle, longueur 6 (6)
+11:18:38  murs en face extérieure (0.3 m, gauche du tracé) : mur 1 axe y=99.85 (attendu 99.85), fin x=106.15 (attendu 106.15) ; mur 2 début 106.15,99.85 (attendu 106.15,99.85) ; type Générique - 300 mm (attendu Générique - 300 mm), hauteur 2.6 (2.6)
+11:18:38  mur sur l'axe : y=100 (attendu 100)
+11:18:38  colonnes calculées : colonnes Numéro,Σ Surface (m²),Quantité,Double,Part,Arrondi,Inconnu,Nul ; Double = 2 x surface sur 4 ligne(s) : True (True) ; somme des parts 100 (attendu 100), part du total « 100 » (100) ; Arrondi de la dernière ligne « 7 » (round(10/3)+4) ; champ absent «  » et division par zéro «  » (vides)
+11:18:38  révisions : nuage sans révision refusé True (True) ; révisions créées 2 (2) ; nuages True (True, rattachés à 1 puis 2) ; émises 1 (1) ; tableau de la planche 2 ligne(s) (2) : 1 Modification de l'implantation / 2 Ajout des prises ; toutes 2 (2) ; aucune 0 (0)
+11:18:38  liste des planches : 9 ligne(s) ; la planche d'essai = 999 | Test révisions | A3 | 1 | 2 (attendu 999 | Test révisions | A3 | 1 | 2)
+11:18:38  liste des planches : planche omise (Dans la liste des planches = Non) True (True) ; rétablie True (True)
+11:18:38  signatures du cartouche : hauteur 30 / 40.4 / 45.6 mm (30 / 40,4 / 45,6) ; liste des planches 999 | AB | CD (attendu 999 | AB | CD)
+11:18:38  tableau de répartition : liste 5 ligne(s) ; en travers OK [1,C1,2,C2 / 3,C3,, / 5,C5,,] (attendu 1,C1,2,C2 / 3,C3,, / 5,C5,,) ; en bas OK [1,C1,3,C3 / 2,C2,5,C5] (attendu 1,C1,3,C3 / 2,C2,5,C5)
+11:18:38  tri de nomenclature : décroissant = inverse du croissant True (True) ; deux niveaux 9 ligne(s) (9)
+11:18:38  détail de nomenclature : résumé 20 ligne(s) avec total True (True) ; détaillé 221 ligne(s) (>= résumé True) avec total True (True) ; sans totaux généraux False (False)
+11:18:38  colonne masquée : 2 -> 1 colonne(s) (attendu 2 -> 1) ; mêmes lignes dans le même ordre True (True)
+11:18:38  format de champ : 3.1 m | 2.00 | 25 % | 1.5 | abc | 1.2 kW ; 5.0 kW (attendu 3.1 m | 2.00 | 25 % | 1.5 | abc | 1.2 kW ; 5.0 kW)
+11:18:38  alignement des colonnes : 1,2,0 (attendu 1,2,0)
+11:18:38  titres des colonnes : Nom,Emplacement (attendu Nom,Emplacement) ; alignement 0,2 (attendu 0,2)
+11:18:38  filtres de nomenclature : tout 219, égal 66, différent 153 (égal + différent = 219, attendu 219) ; deux filtres 66 (<= 66) ; opérateurs GreaterThanOrEqual,NotContains
+11:18:38  groupes de nomenclature : 220 ligne(s) sans options, 274 avec ; groupes 18 ; lignes vides 18 (attendu 18) ; pieds 18 (attendu 18) ; ajout attendu 54 : 54
+11:18:38  ligne vide avant les données : 220 ligne(s) sans, 221 avec ; ligne 1 vide, en-tête et données inchangés : True (True)
+11:18:38  titre et en-têtes de nomenclature : 220 ligne(s) par défaut, 219 sans en-têtes ; titre masqué True ; données conservées : True (True)
+11:18:38  en-têtes groupés : étendues 1,1,2,0 (1,1,2,0) ; titre Position ; lignes 221/221 ; sans en-têtes 219 ; ok : True (True)
+11:18:38  numéro de détail : par défaut « 2 » (attendu 2, deuxième vue de la planche), choisi « 7 » (7) ; planche de la vue trouvée True (True) ; repère de coupe avec détail et planche 999 : True (True)
+11:18:38  cote d'altitude : haut « -4,92 » (attendu -4,92), bas « -7,52 » (-7,52), haut et bas relatifs au niveau « -8,92 / -11,52 » (attendu -8,92 / -11,52)
+11:18:38  plan de couleurs : département « Tertiaire » (Tertiaire), après annuler absent (absent), après rétablir « Tertiaire » (Tertiaire) ; paramètre de vue présent True (True), valeur par défaut Aucun (Aucun)
+11:18:38  plan de plafond : sens « Vers le haut » (Vers le haut), coupe 1.2 m (1.2), profondeur 2.5 m (2.5), paramètre de vue présent True (True), plan ordinaire « Vers le bas » (Vers le bas)
+11:18:38  CDC en parcours : 5 tronçon(s) (attendu 5 dont 1 montée) ; montée -4.52 -> -3.52 (attendu 3 -> 4)
+11:18:38  raccords du parcours : Coude horizontal=1, Coude vertical=2, Transition=1 (attendu Coude horizontal=1, Coude vertical=2, Transition=1)
+11:18:38  té : départ au milieu d'un tronçon, altitude héritée -4.52 (attendu 3), tronçons 7 (attendu 7) ; raccords : Coude horizontal=1, Coude vertical=2, Té=1, Transition=1 (attendu + Té=1)
+11:18:38  parcours sélectionné : 7 tronçon(s) (attendu 7) ; Parcours : 7 tronçon(s), 23.00 m.
+11:18:38  désignation d'un raccord : Transition 300 x 60 vers 200 (attendu Transition 300 x 60 vers 200)
+11:18:38  annuler le dernier tracé : Coude horizontal=1, Coude vertical=2, Transition=1 | rétabli : Coude horizontal=1, Coude vertical=2, Té=1, Transition=1 (attendu sans Té puis avec Té)
+11:18:38  conduits : 3 tronçon(s) (attendu 3 dont 1 montée) ; montée 3 -> 3.8 (attendu 3 -> 3,8) ; désignation « Conduit Ø25 » (attendu Conduit Ø25)
+11:18:38  IFC conduits : CONDUITSEGMENT 20 (attendu >= 3), IFCCIRCLEPROFILEDEF 19 (attendu >= 3)
+11:18:38  annuler le dernier clic : 1 conduit(s) (attendu 1)
+11:18:38  détail miroir : copie 0 ms, historique 0 ms, fin 9 ms
+11:18:38  temps création (ms) : mur 5 ; ligne 6 ; décalage 9 ; miroir 11 ; annuler 4 ; objets 256 ; ligne décalée à y=22.5
+11:18:38  aligner : ligne tournée de 90° autour de son origine puis décalée : fin 24,22 -> 20,27 ; Rot 90
+11:18:38  circuits : TGBT-1 = 200 VA, 0.87 A, type Force ; TGBT-2 ; circuits dans le projet : 2
+11:18:38  hors circuit : OK, circuit TGBT-1 = 100 VA (attendu 100)
+11:18:38  sélection circuit : 1 (attendu 1)
+11:18:39  tableau : 2 groupe(s), 2 objet(s) | TGBT-1 / L1 / Force / 230 / 1 / 6 / OK / 100 / 100 / 1 ; TGBT-2 / L2 / Force / 230 / 1 / 6 / OK / 100 / 100 / 1 ; Total /  /  /  /  /  /  / 200 / 200 / 2
+11:18:39  totaux tableau TGBT : 200 VA, courant total connecté 0.87 A (attendu 0.87 A) : OK
+11:18:39  demande du tableau TGBT : 200 VA (attendu 200), facteur total 100 % (attendu 100) : OK
+11:18:39  courant de demande du tableau TGBT : 0.87 A (attendu 0.87 A) : OK
+11:18:39  phases du tableau TGBT : L1 100 VA, L2 100 VA, L3 0 VA ; somme 200 = total 200 : OK
+11:18:39  courants par phase (exemple Autodesk, attendu L1 29.96 / L2 26.66 / L3 18.00 A) : L1 29.96 ; L2 26.66 ; L3 18 : OK
+11:18:39  câblage : longueur 7 m (attendu 7), section retenue 1.5 mm², chute 0.05 V = 0.05 (0.02 %), contrôle OK : OK
+11:18:39  câblage long : longueur 4003 m, section 6 mm², chute 2.84 % (attendu <= 3 avec la section choisie : OK)
+11:18:39  tableau de répartition : 4 ligne(s) pour 2 circuit(s) ; chaque circuit listé True (True)
+11:18:39  facteur de demande constant (classification « Force ») : charge 100 VA, facteur 50 % (50), charge estimée 50 VA (attendu la moitié)
+11:18:39  facteur de demande par charge : total 200 VA, facteur 80 % (attendu 80)
+11:18:39  appareil du circuit : charge 100 VA, estimée 80 VA
+11:18:39  sans classification : facteur 100 % (attendu 100), charge estimée 100 VA = charge 100
+11:18:39  réserve TGBT-3 : survit au recalcul True (True), numéro libre True (True), charge 460 VA (460), courant 2 A (2), contrôle Réserve ; totaux du tableau : sans réserves 200 (attendu 200), avec réserves 660 (attendu 660) : OK
+11:18:39  nomenclature sur planche : 1 placement(s), tableau 4 lignes x 10 colonnes
+11:18:39  planche avec nomenclature : PDF 4732 octets
+11:18:39  ifc : 630656 octets, 8609 lignes, 27 murs, 45 chemins de câbles, 7 niveaux
+11:18:39  ifc types de conduits/chemins : 6 type(s) (attendu >= 1), CONDUITSEGMENT 1 (attendu >= 1 si la maquette a des conduits)
+11:18:39  ifc pièces/ouvertures : 1 pièces (IfcSpace), 2 portes, 2 fenêtres, 2 ouvertures, 2 liaisons mur-ouverture, 2 remplissages, références cassées : 2
+11:18:39  ifc quantités : 3 jeux, 10 longueurs, 4 surfaces, 4 volumes (attendu : un jeu par mur et dalle exportés), références cassées 2
+11:18:39  ifc appareillage : 3 prises (POWEROUTLET 3), 1 interrupteurs (TOGGLESWITCH 1), références cassées 2
+11:18:39  import DXF : 4 ligne(s) créée(s) (attendu 4 : 1 ligne + 3 côtés), Import DXF : 4 trait(s) posé(s) (unité du fichier), 1 entité(s) ignorée(s) (textes, hachures, blocs, courbes).
+11:18:39  export texte : OK
+11:18:39  ifc chemins de câbles : 45 tronçons (9 en échelle), 17 raccords (coudes 3, tés 1, transitions 1), références cassées 2
+11:18:39  ifc circuits : 2 circuit(s) IFC pour 2 circuit(s) du projet, 2 affectations, 2 liaisons au bâtiment, références cassées 2
+11:18:39  ifc classes : IFCSLAB FLOOR 1, IFCCOVERING CEILING 1, IFCROOF FLAT_ROOF 1, IFCCOLUMN COLUMN 1 (attendu 1 de chaque)
+11:18:39  ifc types : IFCWALLTYPE 2 (attendu 2), IFCSLABTYPE 1 (1), IFCDOORTYPE 1 (1), IFCWINDOWTYPE 1 (1), IFCRELDEFINESBYTYPE 5 (5)
+11:18:39  ifc matériaux : IFCMATERIAL 2 (attendu 2), IFCRELASSOCIATESMATERIAL 2 (2)
+11:18:39  ifc pset : Pset_WallCommon 1 (1), Pset_SlabCommon 1 (1), IsExternal vrai 1 (1), IsExternal faux 1 (1), LoadBearing vrai 1 (1), FireRating REI60 1 (1), Reference 1 (1)
+11:18:39  ifc quantités pièce : IFCELEMENTQUANTITY Qto_SpaceBaseQuantities 1 (attendu 1), GrossFloorArea 24 : 1 (1), GrossPerimeter 20 : 1 (1), GrossVolume 72 : 1 (1), Height 3 : 1 (1)
+11:18:39  ifc pset pièce : Pset_SpaceCommon 1 (1), Reference 1 : 1 (1), Category (département) : 1 (1), GrossPlannedArea 24 : 1 (1), IsExternal faux : 1 (1)
+11:18:39  ifc tableau : IFCELECTRICDISTRIBUTIONBOARD DISTRIBUTIONBOARD 1 (attendu 1)
+11:18:39  ifc pset appareil : Pset_ElectricalDeviceCommon 1 (attendu 1), RatedVoltage 400 : 1 (1), NumberOfPoles 3 : 1 (1)
+11:18:39  ifc couleurs : IFCSURFACESTYLE 2 (attendu 2, une par couleur distincte), IFCSTYLEDITEM 3 (3, murs à couleur valide), IFCCOLOURRGB rouge 1 (1), vert 1 (1)
+11:18:39  ifc pset circuit : Pset_DistributionSystemTypeElectrical 1 (attendu 1), MaximumAllowedVoltageDrop 12 : 1 (1), NumberOfLiveConductors 3 : 1 (1), Diversity 0,8 : 1 (1)
+11:18:39  échelles de vue : 1:10 1:20 1:25 1:50 1:100 1:200 1:500 Personnalisée (attendu 1:10 1:25 1:500 présents : oui)
+11:18:39  échelle personnalisée : 1:50 -> 50 (50), Personnalisée 75 -> 75 (75) texte 1:75 (1:75), rapport illisible -> 0 (0) : oui
+11:18:39  rotation sur la planche : 012 (012), haut-gauche horaire -> haut-droit 1,1, antihoraire -> bas-gauche 0,0 : oui
+11:18:39  bulle de détail : zone 2,3,12,8 (2,3,12,8), échelle 1:50 (1:50), 1:10 -> 1:10 (1:10), trop petit True (True), vue 3D refusée True (True), repères 1 (1), enfant supprimé avec le parent True (True) : OK
+11:18:39  numéros de planche : libre 002 (002), 003 pris par une autre True (True), par soi False (False), 004 False (False), vide False (False) : OK
+11:18:39  projet logique : 4 niveaux, 5 vues, 1 planche, 1 liste ; Toiture à 9.6
+11:18:40  FENETRE BLOQUEE pendant 3.1 s
+11:18:41  planche vecteur ouverte
+11:18:58  ETAPE 16-planche-vecteur | Plan : Plan contrôle
+11:18:58  coupe vectorielle sur planche : 2 vue(s) vectorielle(s) sur 2 (2 attendues avec une coupe native)
+11:18:58  PDF vecteur : 75672 octets
+11:19:02  espace + flèche : 0.03x1.2 -> 1.2x0.03, déplacé de 0.05 m, rotation 180
+11:19:02  nomenclature ouverte
+11:19:07  nomenclature : 1 groupe(s), 1 objet(s) | Armoire 3 colonnes / Équipements électriques / 2.4 / 2 / 0.6 / 1
+11:19:07  ETAPE 17-nomenclature | Plan : Plan contrôle
+11:19:33  PDF du tableau de révisions : titre True (True), description 1 True (True), description 2 True (True)
+11:19:33  export de toutes les planches : 9 fichier(s) (planches du projet : 9), tailles 4732/1015/1050/25452/55971/60326/29242/75672/1011
+11:19:33  planche portrait A4 : 210 x 297 mm (attendu 210 x 297) OK
+11:19:33  titre de vue : Oui/si plusieurs(1)/si plusieurs(2)/Non = True,False,True,False (attendu True,False,True,False) OK
+11:19:33  boîte de coupe : True auto True auto (True auto True auto) OK
+11:19:33  couleur à l'impression : modes 012 (012), rouge en gris 0.299 : True, image DeviceGray : True OK
+11:19:33  nom de fichier PDF : « Plan RDC » / « E-01-Plan RDC » / « E-01_Plan RDC_indB-x » / « planche » OK
+11:19:57  jeu de planches en un seul PDF : 10 page(s) demandée(s), 10 page(s) écrite(s), 10 dans l'arbre des pages, 257278 octets, en-tête True, fin True (planches du projet : 10)
+11:19:57  liens du PDF du jeu de planches : 14 zone(s) cliquable(s) (têtes de coupe sur une planche citée)
+11:19:57  lien PDF vers une page nommée : 1 zone(s) écrite(s) (attendu 1), /Annots True (True) OK
+11:19:57  signets du jeu de planches : 10 signet(s) pour 10 page(s) (égaux), plan du document True
+11:20:00  export d'une vue seule : True (True), 1 page(s) (1), cartouche absent True (True), 17348 octets, fin True (True)
+11:20:00  vue seule en A4 portrait : page 595.276 x 841.89 pt (595 x 842) OK
+11:20:00  FIN OK
