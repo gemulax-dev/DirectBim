@@ -595,6 +595,19 @@ namespace DirectBim
                                 note("plan de couleurs : département « " + dp1 + " » (Tertiaire), après annuler " + dp2 + " (absent), après rétablir « " + dp3 + " » (Tertiaire) ; paramètre de vue présent " + (defs.Count == 1) + " (True), valeur par défaut " + (vp == null ? "?" : vp.Valeur("Schéma de couleurs", "Aucun")) + " (Aucun)");
                                 Defaire(); Defaire(); if (_projet.Objets.Count != n0p) note("plan de couleurs : ECHEC retour à " + n0p + " objets, " + _projet.Objets.Count);
                             } catch (Exception ex) { note("ECHEC bloc département renseigné, annulable : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
+                            try {   // finitions des pièces : paramètres d'identité, annulables, listés dans une nomenclature
+                                CreerPiece(new System.Collections.Generic.List<double[]> { new[] { 130.0, 100.0 }, new[] { 134.0, 100.0 }, new[] { 134.0, 104.0 }, new[] { 130.0, 104.0 } }, 16, ZTravail());
+                                var pfn = _projet.Objets.Last(); int nObFn = _projet.Objets.Count;
+                                DefinirParametrePiece(new System.Collections.Generic.List<Objet> { pfn }, "Finition du sol", "Carrelage");
+                                DefinirParametrePiece(new System.Collections.Generic.List<Objet> { pfn }, "Occupation", "Bureau");
+                                string fn1 = pfn.Params.ContainsKey("Finition du sol") ? pfn.Params["Finition du sol"] : "(absent)"; Defaire(); string fn2 = _projet.Objets.First(o => o.Id == pfn.Id).Params.ContainsKey("Occupation") ? "présent" : "absent"; Refaire();
+                                var lfn = new Item { Genre = "liste", Nom = "Finitions test" }; lfn.Params["Source"] = "Tous"; lfn.Params["Filtres"] = "Catégorie|Equal|Pièces"; lfn.Params["Colonnes"] = "Numéro,Occupation,Finition du sol";
+                                var tfn = new FenetreListe(_projet, lfn).Tableau(); int cfn = Array.IndexOf(tfn[0], "Finition du sol");
+                                bool okFn = fn1 == "Carrelage" && fn2 == "absent" && cfn >= 0 && tfn.Skip(1).Any(r => r.Length > cfn && r[cfn] == "Carrelage") && ParamsIdentitePiece.Length == 7;
+                                DefinirParametrePiece(new System.Collections.Generic.List<Objet> { pfn }, "Finition du sol", ""); bool videFn = !pfn.Params.ContainsKey("Finition du sol");
+                                note("finitions des pièces : sol « " + fn1 + " » (Carrelage), après annuler occupation " + fn2 + " (absent), colonne listée " + (cfn >= 0) + ", effacement " + videFn + " -> " + (okFn && videFn ? "OK" : "ECHEC"));
+                                Defaire(); Defaire(); Defaire(); if (_projet.Objets.Count != nObFn - 1) note("finitions : ECHEC retour à " + (nObFn - 1) + " objets, " + _projet.Objets.Count);
+                            } catch (Exception ex) { note("ECHEC bloc finitions des pièces : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
                             try {   // plan de plafond : plan de vue vers le haut, paramètre « Sens de vue » (le plan ordinaire reste vers le bas)
                                 var pl1 = NouveauPlanPlafond("Niveau test"); var def1 = Schemas.Pour("vue").Where(d => d.Cle == "Sens de vue").ToList();
                                 var pl0 = _projet.Items.FirstOrDefault(i => i.Genre == "vue" && i.Valeur("Type de vue") == "Plan");

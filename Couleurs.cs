@@ -28,11 +28,26 @@ namespace DirectBim
             DefinirDepartement(ps, d);
         }
 
-        void DefinirDepartement(List<Objet> ps, string d)
+        void DefinirDepartement(List<Objet> ps, string d) { DefinirParametrePiece(ps, "Département", d); }
+
+        /// <summary>Paramètres d'identité d'une pièce (Occupation, Occupant, finitions, commentaires). Source Autodesk : aide « Room Properties » (Comments, Occupancy, Department, Base Finish, Ceiling Finish, Wall Finish, Floor Finish, Occupant). La traduction des libellés est de DirectBIM.</summary>
+        public static readonly string[] ParamsIdentitePiece = { "Occupation", "Occupant", "Plinthe", "Finition du plafond", "Finition des murs", "Finition du sol", "Commentaires" };
+
+        void FinitionsPieces()
         {
-            d = (d ?? "").Trim();
-            Modifier("Département", ps, o => { if (d.Length == 0) o.Params.Remove("Département"); else o.Params["Département"] = d; }, true);
-            _etat.Text = ps.Count + " pièce(s) : département « " + d + " ».";
+            var ps = _selIds.Select(Trouver).Where(o => o != null && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces").ToList();
+            if (ps.Count == 0) { _etat.Text = "Finitions : sélectionne d'abord des pièces."; return; }
+            string cle = Choisir("Paramètre des pièces sélectionnées", ParamsIdentitePiece); if (string.IsNullOrEmpty(cle)) return;
+            string v = Demander(cle + " (vide pour l'effacer)"); if (v == null) return;
+            DefinirParametrePiece(ps, cle, v);
+        }
+
+        /// <summary>Renseigne (ou efface si vide) un paramètre sur des pièces : un seul pas d'annulation, diffusé en direct.</summary>
+        void DefinirParametrePiece(List<Objet> ps, string cle, string v)
+        {
+            v = (v ?? "").Trim();
+            Modifier(cle, ps, o => { if (v.Length == 0) o.Params.Remove(cle); else o.Params[cle] = v; }, true);
+            _etat.Text = ps.Count + " pièce(s) : " + cle.ToLowerInvariant() + " « " + v + " ».";
         }
     }
 }
