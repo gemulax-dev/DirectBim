@@ -924,7 +924,7 @@ function snapDessiner() {
   info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
   wake(300);
 }
-function traceActif() { if (outil === 'piece' || outil === 'reseau' || outil === 'echelle' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'fractionnerG' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'piece' || outil === 'reseau' || outil === 'reseauR' || outil === 'echelle' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'fractionnerG' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -952,6 +952,7 @@ function traceClic(e) {
   if (outil === 'piece') { pieceDepuis(p); return; }
   if (outil === 'altitude') { const h = pick(e.clientX, e.clientY); if (!h) { info('Altitude : clique un objet.'); return; } post({ t: 'altitude', id: h.id, x: p.x, y: p.y }); info('Altitude posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'etiquette') { const h = pick(e.clientX, e.clientY); if (!h) { info('Étiquette : clique un objet.'); return; } post({ t: 'etiquette', id: h.id, x: p.x, y: p.y }); info('Étiquette posée. Clique un autre objet ou Échap.'); return; }
+  if (outil === 'reseauR') { post({ t: 'reseauR', x: p.x, y: p.y }); traceFin(true); return; }   // Réseau radial : un clic = centre de rotation, nombre et angle demandés côté C#
   if (outil === 'echelle') { post({ t: 'echelle', x: p.x, y: p.y }); traceFin(true); return; }   // RE : un clic = origine, le facteur est demandé côté C#
   if (outil === 'reseau') {   // AR : 1er clic = origine, 2e clic = position du 2e membre (le pas), comme l'option « 2e » de Revit
     if (!outilA) { outilA = p; info('Réseau : clique la position du 2e membre.'); return; }
@@ -1107,11 +1108,11 @@ let fracDeja = false;   // le premier clic de « Fractionner avec espace » dema
 function lancerOutil(k, dessin) {
   if (k === 'ligne' || k === 'separateur' || k === 'rect' || k === 'cercle' || k === 'fil' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece') { const nm = { ligne: 'Ligne', separateur: 'Séparateur de pièces', rect: 'Rectangle', cercle: 'Cercle', fil: 'Fil', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : k === 'piece' ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
-  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', fractionnerG: 'Fractionner avec espace', reseau: 'Réseau', echelle: 'Échelle', reproduire: 'Reproduire le type' };
+  const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', fractionnerG: 'Fractionner avec espace', reseau: 'Réseau', reseauR: 'Réseau radial', echelle: 'Échelle', reproduire: 'Reproduire le type' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
-  if ((k === 'miroir' || k === 'reseau' || k === 'echelle') && !selIds.length) { info('Sélectionne d\'abord des objets, puis ' + noms[k] + '.'); return; }
+  if ((k === 'miroir' || k === 'reseau' || k === 'reseauR' || k === 'echelle') && !selIds.length) { info('Sélectionne d\'abord des objets, puis ' + noms[k] + '.'); return; }
   fracDeja = false; repSrc = null; outil = k; outilA = null; al = null; dec = null; outilZ = planM.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: noms[k] });
-  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', coin1: 'Couper/Prolonger un élément : clique d\'abord la limite (mur de référence), puis l\'élément à ajuster (partie à garder).', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.', reseau: 'Réseau : clique l\'origine.', echelle: 'Échelle : clique l\'origine (le point qui ne bouge pas).', reproduire: 'Reproduire le type : clique l\'élément dont tu veux copier le type.' }[k]);
+  info({ miroir: miroirDessin ? 'Miroir : clique le premier point de l\'axe.' : 'Miroir : clique un mur ou une ligne comme axe (DM pour tracer l\'axe).', aligner: 'Aligner : clique la référence (le bord le plus proche du clic).', decaler: 'Décalage : clique un mur ou un chemin de câbles.', coin: 'Couper/Prolonger : clique la partie à garder du premier mur.', coin1: 'Couper/Prolonger un élément : clique d\'abord la limite (mur de référence), puis l\'élément à ajuster (partie à garder).', fractionner: 'Fractionner : clique le point de coupure sur un mur ou un chemin.', reseau: 'Réseau : clique l\'origine.', reseauR: 'Réseau radial : clique le centre de rotation.', echelle: 'Échelle : clique l\'origine (le point qui ne bouge pas).', reproduire: 'Reproduire le type : clique l\'élément dont tu veux copier le type.' }[k]);
 }
 let ghostParts = null;
 function ghostClear() { clearGroup(gGhost); }

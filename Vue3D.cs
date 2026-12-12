@@ -122,6 +122,14 @@ namespace DirectBim
                             int nb; if (int.TryParse((rep ?? "").Trim(), out nb)) ReseauSelection(r.GetProperty("dx").GetDouble(), r.GetProperty("dy").GetDouble(), nb);
                             break;
                         }
+                        case "reseauR":
+                        {
+                            string rn = Demander("Nombre de membres (original compris)");
+                            int nbr; if (!int.TryParse((rn ?? "").Trim(), out nbr)) break;
+                            string ra = Demander("Angle total (degrés, positif = antihoraire)");
+                            double ang; if (double.TryParse((ra ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ang)) ReseauRadialSelection(r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), nbr, ang);
+                            break;
+                        }
                         case "reproduire":
                             ReproduireType(r.GetProperty("src").GetString(), r.GetProperty("id").GetString());
                             break;

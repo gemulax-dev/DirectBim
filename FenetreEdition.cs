@@ -414,6 +414,44 @@ namespace DirectBim
             _etat.Text = "Réseau : " + nouveaux.Count + " copie(s).";
         }
 
+        /// <summary>Réseau radial : n membres au total (l'original compris) tournés autour du centre (cx, cy) ; « angle » est l'angle entre le premier et le dernier membre (option « Déplacer vers : Dernier » de l'aide Autodesk « Create a Radial Array »), positif = antihoraire. SUPPOSITIONS : à 360° les membres sont répartis tous les 360/n (le dernier ne se superpose pas au premier) ; centre cliqué dans le plan (pas de poignée ni d'accroche glissée) ; pas de « Groupe et associer » (copies indépendantes) ; pas d'option « Déplacer vers : 2e » ; une famille posée tourne par quarts de tour (arrondi au quart de tour le plus proche), les murs, lignes et chemins de câbles tournent exactement.</summary>
+        void ReseauRadialSelection(double cx, double cy, int n, double angle)
+        {
+            var sources = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (sources.Count == 0 || n < 2 || n > 500 || Math.Abs(angle) < 1e-6 || Math.Abs(angle) > 360) { _etat.Text = "Réseau radial : sélectionne des objets, 2 à 500 membres, et un angle non nul (360° au plus)."; return; }
+            double pasA = Math.Abs(Math.Abs(angle) - 360) < 1e-9 ? angle / n : angle / (n - 1);
+            var pas = new List<Pas>(); var nouveaux = new List<string>();
+            foreach (Objet src in sources) AssurerAncre(src);
+            for (int k = 1; k < n; k++)
+            {
+                double th = pasA * k, co = Math.Cos(th * Math.PI / 180), si = Math.Sin(th * Math.PI / 180);
+                Func<double, double, double[]> rot = (x, y) => new[] { Math.Round(cx + (x - cx) * co - (y - cy) * si, 4), Math.Round(cy + (x - cx) * si + (y - cy) * co, 4) };
+                foreach (Objet src in sources)
+                {
+                    Objet c = Cloner(src); c.Id = NouvelId();
+                    if (string.IsNullOrEmpty(c.Source)) c.Source = src.Id;
+                    SansCircuit(c);
+                    var p = rot(c.X, c.Y); c.X = p[0]; c.Y = p[1];
+                    if (c.EstCdc) { var q = rot(c.X2, c.Y2); c.X2 = q[0]; c.Y2 = q[1]; }
+                    else if (FamilleDe(c) != null)
+                    {
+                        string rs; double cur = 0; if (c.Params.TryGetValue("Rotation", out rs)) cur = P(rs);
+                        double nr = ((cur + th) % 360 + 360) % 360;
+                        c.Params["Rotation"] = (((int)Math.Round(nr / 90.0) % 4) * 90).ToString();
+                        AppliquerFamille(c);
+                    }
+                    else c.Rot = ((c.Rot + th) % 360 + 360) % 360;
+                    _projet.Objets.Add(c);
+                    pas.Add(new Pas { Id = c.Id, Avant = null, Apres = Cloner(c) });
+                    Diffuser(c); nouveaux.Add(c.Id);
+                }
+            }
+            _selIds.Clear(); _selIds.AddRange(nouveaux);
+            Historiser("Réseau radial", pas);
+            FinModification(true, true);
+            _etat.Text = "Réseau radial : " + nouveaux.Count + " copie(s).";
+        }
+
         /// <summary>Échelle (RE), numérique : les extrémités des murs et lignes sélectionnés sont éloignées de l'origine du facteur donné (plan seulement, Z inchangé). Source : aide Autodesk « Scale Numerically » (facteur, puis origine ; l'aide cite murs et lignes, sans liste complète ; l'outil est indisponible si la sélection contient un élément non pris en charge). SUPPOSITIONS : seuls les murs et lignes de détail sont pris en charge, un seul objet non pris en charge refuse toute la sélection, l'épaisseur d'un mur ne change pas (dictée par son type), pas de mode graphique.</summary>
         void EchelleSelection(double ox, double oy, double f)
         {

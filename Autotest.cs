@@ -361,6 +361,11 @@ namespace DirectBim
                             var mG2 = _projet.Objets.Last(); note("fractionner avec espace : +" + (_projet.Objets.Count - nG) + " objet, mur A fin x=" + mG.X2 + " (attendu 71,975), mur B début x=" + mG2.X + " (attendu 72,025)");
                             int nG3 = _projet.Objets.Count; FractionnerObjet(mG.Id, 70.5, 70, 0.4); note("fractionner avec espace refusé hors 1,6-304,8 mm : +" + (_projet.Objets.Count - nG3) + " objet (attendu 0)");
                             _selIds.Clear(); _selIds.Add(mB.Id); int nR = _projet.Objets.Count; ReseauSelection(2, 0, 4); note("réseau : +" + (_projet.Objets.Count - nR) + " copies (attendu 3)");
+                            { Tracer("mur", 90, 50, 92, 50, ZTravail()); var mR = _projet.Objets.Last(); _selIds.Clear(); _selIds.Add(mR.Id); int nRR = _projet.Objets.Count; ReseauRadialSelection(90, 50, 5, 90);
+                              var rr = _projet.Objets.Skip(nRR).ToList(); var dern = rr.Count > 0 ? rr.Last() : null;
+                              note("réseau radial : +" + rr.Count + " copies (attendu 4), dernier mur (" + (dern == null ? "?" : dern.X + ";" + dern.Y + ")->(" + dern.X2 + ";" + dern.Y2) + ") attendu (90;50)->(90;52)");
+                              _selIds.Clear(); _selIds.Add(mR.Id); int nR3 = _projet.Objets.Count; ReseauRadialSelection(90, 50, 4, 360); var r3 = _projet.Objets.Skip(nR3).ToList();
+                              note("réseau radial 360° : +" + r3.Count + " copies (attendu 3), 2e copie (" + (r3.Count > 1 ? r3[1].X + ";" + r3[1].Y + ")->(" + r3[1].X2 + ";" + r3[1].Y2 : "?") + ") attendu (90;50)->(88;50)"); }
                             Tracer("mur", 60, 60, 62, 60, ZTravail()); var mE = _projet.Objets.Last(); _selIds.Clear(); _selIds.Add(mE.Id); EchelleSelection(60, 60, 2);
                             note("échelle : mur (60;60)->(62;60) ×2 depuis (60;60) = (" + mE.X2 + ";" + mE.Y2 + ") attendu (64;60)");
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
