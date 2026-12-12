@@ -464,6 +464,19 @@ namespace DirectBim
                                     note("signatures du cartouche : hauteur " + h0 + " / " + h2 + " / " + h3 + " mm (30 / 40,4 / 45,6) ; liste des planches " + (lgs == null ? "ABSENTE" : string.Join(" | ", lgs)) + " (attendu 999 | AB | CD)");
                                     pq.Params["Dessiné par"] = ""; pq.Params["Vérifié par"] = ""; pq.Params["Approuvé par"] = ""; fs.Close();
                                 }
+                                {   // tableau de répartition en deux colonnes (Revit : Panel Schedule « Two Columns, Circuits Across / Down »)
+                                    var cs = new System.Collections.Generic.List<Item>();
+                                    foreach (int n in new[] { 1, 2, 3, 5 }) { var ci = new Item { Genre = "circuit", Nom = "Essai " + n }; ci.Params["Tableau"] = "ZZ"; ci.Params["Numéro de circuit"] = n.ToString(); ci.Params["Nom de la charge"] = "C" + n; cs.Add(ci); _projet.Items.Add(ci); }
+                                    var lc2 = new Item { Genre = "liste", Nom = "Répartition test" }; lc2.Params["Source"] = "Circuits"; lc2.Params["Filtre (clé=valeur)"] = "Tableau=ZZ"; lc2.Params["Colonnes"] = "Numéro de circuit,Nom de la charge"; lc2.Params["Trier par"] = "Numéro de circuit";
+                                    var t0 = new FenetreListe(_projet, lc2).Tableau();
+                                    lc2.Params["Mise en page des circuits"] = "Deux colonnes, circuits en travers"; var u1 = new FenetreListe(_projet, lc2).Tableau();
+                                    lc2.Params["Mise en page des circuits"] = "Deux colonnes, circuits en bas"; var u2 = new FenetreListe(_projet, lc2).Tableau();
+                                    foreach (var ci in cs) _projet.Items.Remove(ci);
+                                    Func<System.Collections.Generic.List<string[]>, string> txt = tt => string.Join(" / ", tt.Skip(1).Select(r => string.Join(",", r)));
+                                    string a1 = txt(u1), a2 = txt(u2);
+                                    bool ok1 = t0.Count == 5 && t0[0].Length == 2 && u1.Count == 4 && u1[0].Length == 4 && a1 == "1,C1,2,C2 / 3,C3,, / 5,C5,,", ok2 = u2.Count == 3 && a2 == "1,C1,3,C3 / 2,C2,5,C5";
+                                    note("tableau de répartition : liste " + t0.Count + " ligne(s) ; en travers " + (ok1 ? "OK" : "ECHEC") + " [" + a1 + "] (attendu 1,C1,2,C2 / 3,C3,, / 5,C5,,) ; en bas " + (ok2 ? "OK" : "ECHEC") + " [" + a2 + "] (attendu 1,C1,3,C3 / 2,C2,5,C5)");
+                                }
                                 {   // tri à plusieurs niveaux, croissant / décroissant (Revit : Trier par / Ensuite par)
                                     var lt = new Item { Genre = "liste", Nom = "Tri test" }; lt.Params["Source"] = "Planches"; lt.Params["Colonnes"] = "Numéro,Nom";
                                     lt.Params["Trier par"] = "Numéro|Croissant"; var ta = new FenetreListe(_projet, lt).Tableau();

@@ -883,6 +883,55 @@ namespace DirectBim
             }
         }
 
+        /// <summary>
+        /// Mise en page « tableau de répartition » (Revit : Panel Schedule, configurations « Two Columns, Circuits Across » / « Two Columns, Circuits Down »,
+        /// aide « Panel Schedule Templates »). En travers : numéros impairs à gauche, pairs à droite, la ligne k porte les circuits 2k-1 et 2k.
+        /// En bas : la première moitié des circuits (triés par numéro) à gauche, le reste à droite.
+        /// SUPPOSITIONS (l'aide ne détaille pas) : parité d'après « Numéro de circuit » ; un circuit à 2 ou 3 pôles n'occupe qu'une case ;
+        /// les colonnes de droite répètent celles de gauche ; un seul tableau à la fois (les numéros de plusieurs tableaux se rangent à la première case libre).
+        /// </summary>
+        public static Tuple<List<string>, List<LigneListe>> DeuxColonnes(List<string> cols, List<LigneListe> lignes, string mode)
+        {
+            bool travers = mode == "Deux colonnes, circuits en travers", bas = mode == "Deux colonnes, circuits en bas";
+            int ic = cols.IndexOf("Numéro de circuit");
+            if (!(travers || bas) || lignes.Count == 0) return Tuple.Create(cols, lignes);
+            Func<LigneListe, double> num = l => { double x; return ic >= 0 && Formule.Nombre(l.V[ic], out x) ? x : double.MaxValue; };
+            var tri = lignes.Select((l, i) => new { l, i }).OrderBy(z => num(z.l)).ThenBy(z => z.i).Select(z => z.l).ToList();
+            var gauche = new List<LigneListe>(); var droite = new List<LigneListe>();
+            Action<List<LigneListe>, int, LigneListe> poser = (liste, k, l) =>
+            {
+                while (liste.Count <= k) liste.Add(null);
+                while (liste[k] != null) { k++; while (liste.Count <= k) liste.Add(null); }
+                liste[k] = l;
+            };
+            if (bas)
+            {
+                int moitie = (tri.Count + 1) / 2;
+                gauche.AddRange(tri.Take(moitie)); droite.AddRange(tri.Skip(moitie));
+            }
+            else
+            {
+                int suivant = 0;
+                foreach (var l in tri)
+                {
+                    double n = num(l);
+                    if (n == double.MaxValue) { poser(suivant++ % 2 == 0 ? gauche : droite, 0, l); continue; }
+                    int k = (int)(n - 1) / 2; if (k < 0) k = 0;
+                    poser(((long)n) % 2 == 1 ? gauche : droite, k, l);
+                }
+            }
+            int lg = Math.Max(gauche.Count, droite.Count), nc = cols.Count;
+            var res = new List<LigneListe>();
+            for (int r = 0; r < lg; r++)
+            {
+                var g = r < gauche.Count ? gauche[r] : null; var d = r < droite.Count ? droite[r] : null;
+                var v = new string[nc * 2];
+                for (int c = 0; c < nc; c++) { v[c] = g != null ? g.V[c] : ""; v[nc + c] = d != null ? d.V[c] : ""; }
+                res.Add(new LigneListe { O = (g ?? d ?? lignes[0]).O, V = v });
+            }
+            return Tuple.Create(cols.Concat(cols).ToList(), res);
+        }
+
         void Remplir()
         {
             _pieces = null;
@@ -961,6 +1010,7 @@ namespace DirectBim
             else _lignes = objets.Select(o => new LigneListe { O = o, V = _colonnes.Select(c => Val(o, c)).ToArray() }).ToList();
             AjouterColonnesCalculees();
             AppliquerFormats(_liste, _colonnes.ToArray(), _lignes.Select(l => l.V));
+            if (source == "Circuits" && !groupe) { var cd = DeuxColonnes(_colonnes, _lignes, _liste.Valeur("Mise en page des circuits", "Liste")); _colonnes = cd.Item1; _lignes = cd.Item2; }
             // champ masqué (Revit : « Hidden field ») : sert au tri, au filtre et aux calculs, mais n'est pas affiché
             var masquees = _liste.Valeur("Colonnes masquées", "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
             if (masquees.Count > 0)

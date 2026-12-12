@@ -146,6 +146,7 @@ namespace DirectBim
                     {
                         new Def("Contenu", "Source", "Équipements", new[] { "Équipements", "CDC", "Tous", "Planches", "Circuits" }),
                         new Def("Contenu", "Dossier d'arborescence", ""),
+                        new Def("Contenu", "Mise en page des circuits", "Liste", new[] { "Liste", "Deux colonnes, circuits en travers", "Deux colonnes, circuits en bas" }),
                         new Def("Contenu", "Colonnes", "Nom,Dossier,X,Y,Z"),
                         new Def("Contenu", "Colonnes calculées", ""),
                         new Def("Contenu", "Colonnes masquées", ""),
