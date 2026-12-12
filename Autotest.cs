@@ -606,7 +606,7 @@ namespace DirectBim
                                 bool okFn = fn1 == "Carrelage" && fn2 == "absent" && cfn >= 0 && tfn.Skip(1).Any(r => r.Length > cfn && r[cfn] == "Carrelage") && ParamsIdentitePiece.Length == 7;
                                 DefinirParametrePiece(new System.Collections.Generic.List<Objet> { pfn }, "Finition du sol", ""); bool videFn = !pfn.Params.ContainsKey("Finition du sol");
                                 note("finitions des pièces : sol « " + fn1 + " » (Carrelage), après annuler occupation " + fn2 + " (absent), colonne listée " + (cfn >= 0) + ", effacement " + videFn + " -> " + (okFn && videFn ? "OK" : "ECHEC"));
-                                Defaire(); Defaire(); Defaire(); if (_projet.Objets.Count != nObFn - 1) note("finitions : ECHEC retour à " + (nObFn - 1) + " objets, " + _projet.Objets.Count);
+                                Defaire(); Defaire(); Defaire(); Defaire(); if (_projet.Objets.Count != nObFn - 1) note("finitions : ECHEC retour à " + (nObFn - 1) + " objets, " + _projet.Objets.Count);
                             } catch (Exception ex) { note("ECHEC bloc finitions des pièces : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
                             try {   // plan de plafond : plan de vue vers le haut, paramètre « Sens de vue » (le plan ordinaire reste vers le bas)
                                 var pl1 = NouveauPlanPlafond("Niveau test"); var def1 = Schemas.Pour("vue").Where(d => d.Cle == "Sens de vue").ToList();
