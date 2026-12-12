@@ -109,6 +109,7 @@ Souris : molette = zoom sur le curseur, molette enfoncée = déplacer, Maj + mol
 - Tab : parmi les objets superposés sous le curseur, passe au suivant (Maj+Tab : précédent) ; le clic prend l'objet surligné (`pickAll`, `tabPick`).
 
 ## Création sans attente, lignes, projet logique
+- RE Échelle (numérique) : sélection de murs et lignes + un clic (origine) dans un plan, le facteur est demandé (`Demander`) ; `EchelleSelection` (FenetreEdition.cs) éloigne les extrémités de l'origine, annulable, diffusé. Un objet non pris en charge refuse toute la sélection (supposition, l'aide Autodesk ne donne pas la liste). Pas de mode graphique.
 - Créer, coller, miroir, décalage, supprimer, annuler/refaire passent par `FinModification(true, true)` : la page reçoit un `patch` (objets ajoutés/remplacés + `retirer`), l'arbre se met à jour 0,9 s après le dernier geste (`ArbreDiffere`). Plus de scène entière ni d'arbre reconstruit à chaque commande.
 - Outils : LI Ligne, RC Rectangle (lignes de détail = CDC de catégorie « Lignes », tracées en plume 0,25 mm dans les plans), MM Miroir (clic sur un mur/une ligne comme axe), DM Miroir en traçant l'axe, AL Aligner (aperçu du bord visé ; une référence par alignement, Ctrl = alignements multiples), OF Décalage.
 - Nouveau projet : fenêtre (nom, étages, hauteur d'étage) → `Schemas.NeufLogique` : RDC, R+1…, Toiture à la bonne altitude, un plan par niveau, vue 3D, nomenclature des équipements, planche A3 avec le plan du RDC.
