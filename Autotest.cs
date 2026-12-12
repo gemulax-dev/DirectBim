@@ -790,6 +790,14 @@ namespace DirectBim
                                 Func<string, int> cq = x => System.Text.RegularExpressions.Regex.Matches(ifcQ, x).Count;
                                 note("ifc quantités pièce : IFCELEMENTQUANTITY Qto_SpaceBaseQuantities " + cq("Qto_SpaceBaseQuantities") + " (attendu 1), GrossFloorArea 24 : " + cq("'GrossFloorArea',\\$,\\$,24\\.") + " (1), GrossPerimeter 20 : " + cq("'GrossPerimeter',\\$,\\$,20\\.") + " (1), GrossVolume 72 : " + cq("'GrossVolume',\\$,\\$,72\\.") + " (1), Height 3 : " + cq("'Height',\\$,\\$,3\\.") + " (1)");
                                 note("ifc pset pièce : Pset_SpaceCommon " + cq("Pset_SpaceCommon") + " (1), Reference 1 : " + cq("'Reference',\\$,IFCIDENTIFIER\\('1'\\)") + " (1), Category (département) : " + cq("'Category',\\$,IFCLABEL\\('S") + " (1), GrossPlannedArea 24 : " + cq("'GrossPlannedArea',\\$,IFCAREAMEASURE\\(24\\.") + " (1), IsExternal faux : " + cq("'IsExternal',\\$,IFCBOOLEAN\\(\\.F\\.\\)") + " (1)");
+                                {
+                                    var mf = new Projet { Nom = "ifc-finitions" };
+                                    mf.Objets.Add(new Objet { Nom = "Bureau", Dossier = "RDC/Pièces", Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Pièces" }, { "Niveau", "RDC" }, { "Numéro", "2" }, { "Contour", "0,0;3,0;3,3;0,3" }, { "Finition du sol", "Carrelage" }, { "Finition des murs", "Peinture" }, { "Plinthe", "Bois" }, { "Occupation", "Bureau" } } });
+                                    mf.Objets.Add(new Objet { Nom = "Nu", Dossier = "RDC/Pièces", Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Pièces" }, { "Niveau", "RDC" }, { "Numéro", "3" }, { "Contour", "0,0;3,0;3,3;0,3" } } });
+                                    var ifcF = Ifc.Exporter(mf, "finitions");
+                                    Func<string, int> cf = x => System.Text.RegularExpressions.Regex.Matches(ifcF, x).Count;
+                                    note("ifc finitions pièce : Pset_SpaceCoveringRequirements " + cf("Pset_SpaceCoveringRequirements") + " (attendu 1, la pièce nue n'en reçoit pas), FloorCovering Carrelage " + cf("'FloorCovering',\\$,IFCLABEL\\('Carrelage'\\)") + " (1), WallCovering " + cf("'WallCovering'") + " (1), CeilingCovering " + cf("'CeilingCovering'") + " (0), SkirtingBoard " + cf("'SkirtingBoard'") + " (1), Pset_SpaceOccupancyRequirements " + cf("Pset_SpaceOccupancyRequirements") + " (1), OccupancyType Bureau " + cf("'OccupancyType',\\$,IFCLABEL\\('Bureau'\\)") + " (1)");
+                                }
                             }
                             {
                                 var me = new Projet { Nom = "ifc-tableau" };

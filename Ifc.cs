@@ -153,6 +153,18 @@ namespace DirectBim
                         pcS.Add(e("IFCPROPERTYSINGLEVALUE('NetPlannedArea',$,IFCAREAMEASURE(" + R(aire) + "),$)"));
                         int psS = e("IFCPROPERTYSET('" + Guid22() + "',$," + T("Pset_SpaceCommon") + ",$,(" + string.Join(",", pcS.Select(ref_)) + "))");
                         rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(psS) + ")");
+                        // finitions : Pset_SpaceCoveringRequirements (IFC4, de ma connaissance du schéma buildingSMART, page non relue) : FloorCovering / WallCovering / CeilingCovering / SkirtingBoard (IfcLabel) ;
+                        // occupation : Pset_SpaceOccupancyRequirements.OccupancyType (IfcLabel). Paramètres de pièce : « Finition du sol / des murs / du plafond », « Plinthe », « Occupation » ; absents = propriété non écrite
+                        Action<string, string[][]> psPiece = (nomPs, paires) =>
+                        {
+                            var pl = new List<int>();
+                            foreach (var pr in paires) { string v; if (o.Params.TryGetValue(pr[0], out v) && !string.IsNullOrEmpty(v)) pl.Add(e("IFCPROPERTYSINGLEVALUE('" + pr[1] + "',$,IFCLABEL(" + T(v) + "),$)")); }
+                            if (pl.Count == 0) return;
+                            int psX = e("IFCPROPERTYSET('" + Guid22() + "',$," + T(nomPs) + ",$,(" + string.Join(",", pl.Select(ref_)) + "))");
+                            rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(sp) + ")," + ref_(psX) + ")");
+                        };
+                        psPiece("Pset_SpaceCoveringRequirements", new[] { new[] { "Finition du sol", "FloorCovering" }, new[] { "Finition des murs", "WallCovering" }, new[] { "Finition du plafond", "CeilingCovering" }, new[] { "Plinthe", "SkirtingBoard" } });
+                        psPiece("Pset_SpaceOccupancyRequirements", new[] { new[] { "Occupation", "OccupancyType" } });
                     }
                     var propsS = new List<int>();
                     foreach (var kv in o.Params.Where(k => k.Key != "Niveau" && k.Key != "Contour" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
