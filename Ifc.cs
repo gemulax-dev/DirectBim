@@ -30,6 +30,15 @@ namespace DirectBim
             vide(); return sb.Append('\'').ToString();
         }
 
+        /// <summary>Couleur « #RRGGBB » → composantes 0..1 ; faux si le texte n'est pas une couleur hexadécimale à six chiffres.</summary>
+        internal static bool CouleurRgb(string c, out double r, out double g, out double b)
+        {
+            r = g = b = 0; if (c == null) return false; c = c.Trim();
+            if (c.Length != 7 || c[0] != '#') return false;
+            int v; if (!int.TryParse(c.Substring(1), System.Globalization.NumberStyles.HexNumber, Inv, out v)) return false;
+            r = ((v >> 16) & 255) / 255.0; g = ((v >> 8) & 255) / 255.0; b = (v & 255) / 255.0; return true;
+        }
+
         static string Guid22()
         {
             const string a = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
@@ -99,6 +108,7 @@ namespace DirectBim
             var espaces = new Dictionary<string, List<int>>();
             var materiaux = new Dictionary<string, List<int>>();   // nom du matériau -> occurrences
             var typesIfc = new Dictionary<string, List<int>>();   // « classe|nom du type » -> occurrences
+            var stylesCouleur = new Dictionary<string, int>();   // « #RRGGBB » -> IfcSurfaceStyle
             foreach (Objet o in p.Objets)
             {
                 string niv = o.Params.ContainsKey("Niveau") ? o.Params["Niveau"] : "";
@@ -172,6 +182,20 @@ namespace DirectBim
                 int pax = e("IFCAXIS2PLACEMENT2D(" + ref_(pr0) + "," + ref_(pdir) + ")");
                 int prof = catO == "Conduits" ? e("IFCCIRCLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx / 2) + ")") : e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
                 int sol = e("IFCEXTRUDEDAREASOLID(" + ref_(prof) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(lz) + ")");
+                {   // couleur de l'objet : IfcStyledItem sur le volume → IfcSurfaceStyle (un style par couleur distincte) avec IfcSurfaceStyleRendering (IFC4)
+                    double cr, cg, cb;
+                    if (CouleurRgb(o.Couleur, out cr, out cg, out cb))
+                    {
+                        string kc = o.Couleur.Trim().ToUpperInvariant(); int st;
+                        if (!stylesCouleur.TryGetValue(kc, out st))
+                        {
+                            int rgb = e("IFCCOLOURRGB($," + R(cr) + "," + R(cg) + "," + R(cb) + ")");
+                            int rd = e("IFCSURFACESTYLERENDERING(" + ref_(rgb) + ",$,$,$,$,$,$,$,.NOTDEFINED.)");
+                            st = e("IFCSURFACESTYLE(" + T(kc) + ",.BOTH.,(" + ref_(rd) + "))"); stylesCouleur[kc] = st;
+                        }
+                        e("IFCSTYLEDITEM(" + ref_(sol) + ",(" + ref_(st) + "),$)");
+                    }
+                }
                 int rep = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + ref_(sol) + "))");
                 int pds = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(rep) + "))");
                 int ptp = e("IFCCARTESIANPOINT((" + R(ox) + "," + R(oy) + "," + R(oz) + "))"), dref = axe3d ? e("IFCDIRECTION((" + R(dRef[0]) + "," + R(dRef[1]) + "," + R(dRef[2]) + "))") : e("IFCDIRECTION((" + R(Math.Cos(ang)) + "," + R(Math.Sin(ang)) + ",0.))");

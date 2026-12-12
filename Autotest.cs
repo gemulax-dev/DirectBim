@@ -763,6 +763,14 @@ namespace DirectBim
                                 note("ifc pset appareil : Pset_ElectricalDeviceCommon " + cv("Pset_ElectricalDeviceCommon") + " (attendu 1), RatedVoltage 400 : " + cv("'RatedVoltage',\\$,IFCELECTRICVOLTAGEMEASURE\\(400\\.\\)") + " (1), NumberOfPoles 3 : " + cv("'NumberOfPoles',\\$,IFCINTEGER\\(3\\)") + " (1)");
                             }
                             {
+                                var mk = new Projet { Nom = "ifc-couleur" };
+                                Func<string, string, Objet> oc = (n, col) => new Objet { Nom = n, Couleur = col, Dossier = "RDC/Murs", LX = 1, LY = 0.2, LZ = 2.5, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Murs" }, { "Niveau", "RDC" } } };
+                                mk.Objets.Add(oc("M1", "#FF0000")); mk.Objets.Add(oc("M2", "#ff0000")); mk.Objets.Add(oc("M3", "#00FF00")); mk.Objets.Add(oc("M4", "pas une couleur"));
+                                var ifcK2 = Ifc.Exporter(mk, "couleur");
+                                Func<string, int> ck2 = x => System.Text.RegularExpressions.Regex.Matches(ifcK2, x).Count;
+                                note("ifc couleurs : IFCSURFACESTYLE " + ck2("IFCSURFACESTYLE\\(") + " (attendu 2, une par couleur distincte), IFCSTYLEDITEM " + ck2("IFCSTYLEDITEM\\(") + " (3, murs à couleur valide), IFCCOLOURRGB rouge " + ck2("IFCCOLOURRGB\\(\\$,1\\.,0\\.,0\\.\\)") + " (1), vert " + ck2("IFCCOLOURRGB\\(\\$,0\\.,1\\.,0\\.\\)") + " (1)");
+                            }
+                            {
                                 var mc2 = new Projet { Nom = "ifc-circuit" };
                                 mc2.Objets.Add(new Objet { Nom = "Prise 1", Dossier = "RDC/Appareillage", LX = 0.1, LY = 0.1, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Appareillage" }, { "Niveau", "RDC" }, { "Circuit", "C1" } } });
                                 var cir = new Item { Genre = "circuit", Nom = "C1" }; cir.Params["Tableau"] = "T1"; cir.Params["Tension (V)"] = "400"; cir.Params["Nombre de pôles"] = "3"; cir.Params["Facteur de demande (%)"] = "80";
