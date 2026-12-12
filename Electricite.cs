@@ -196,6 +196,15 @@ namespace DirectBim
                     string sdA = Math.Round(dem / (triphase ? u * Math.Sqrt(3) : u), 2).ToString("0.##", Inv2);
                     if (!t.Params.ContainsKey("Courant de demande total (A)") || t.Params["Courant de demande total (A)"] != sdA) { t.Params["Courant de demande total (A)"] = sdA; change = true; }
                 }
+                {   // arrivée et nombre de disjoncteurs : noms Autodesk « Mains » (calibre de l'arrivée du tableau) et « Max #1 Pole Breakers » (nombre de disjoncteurs unipolaires) cités par l'aide « Panel Properties » ;
+                    // l'aide ne dit PAS comment Revit compare ces valeurs : le contrôle ci-dessous (courant total connecté > arrivée ; pôles de TOUS les circuits, réserves comprises, > maximum) est une SUPPOSITION de DirectBIM
+                    foreach (string cle in new[] { "Arrivée (A)", "Disjoncteurs unipolaires max" }) if (!t.Params.ContainsKey(cle)) { t.Params[cle] = ""; change = true; }
+                    var tous = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == t.Nom).ToList();
+                    string spo = tous.Sum(c => c.Valeur("Nombre de pôles", "1") == "3" ? 3 : c.Valeur("Nombre de pôles", "1") == "2" ? 2 : 1).ToString();
+                    double arr = Num(t.Params["Arrivée (A)"]), mx = Num(t.Params["Disjoncteurs unipolaires max"]);
+                    string ctl = arr > 0 && courant > arr ? "Arrivée insuffisante" : mx > 0 && Num(spo) > mx ? "Trop de disjoncteurs" : arr > 0 || mx > 0 ? "OK" : "";
+                    if (!t.Params.ContainsKey("Pôles utilisés") || t.Params["Pôles utilisés"] != spo || !t.Params.ContainsKey("Contrôle") || t.Params["Contrôle"] != ctl) { t.Params["Pôles utilisés"] = spo; t.Params["Contrôle"] = ctl; change = true; }
+                }
                 if (cs.Count > 0) foreach (var kv in ChargesParPhase(cs, u, triphase))
                 {
                     string sv = Math.Round(kv.Value.Item1, 1).ToString("0.#", Inv2), sc = Math.Round(kv.Value.Item2, 2).ToString("0.##", Inv2);

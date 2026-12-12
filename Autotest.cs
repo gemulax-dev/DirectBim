@@ -686,6 +686,15 @@ namespace DirectBim
                                             note("courant de demande du tableau TGBT : " + gDA + " A (attendu " + Math.Round(attDA, 2).ToString("0.##", Inv2) + " A) : " + (gDA != "absent" && Math.Abs(Num(gDA) - attDA) < 0.03 ? "OK" : "ECHEC"));
                                         }
                                     }
+                                    {   // arrivée et disjoncteurs max du tableau (noms Autodesk « Mains » / « Max #1 Pole Breakers » ; règle de contrôle = supposition)
+                                        string c0 = tabT.Params.ContainsKey("Contrôle") ? tabT.Params["Contrôle"] : "absent";
+                                        tabT.Params["Arrivée (A)"] = "0.5"; RecalculerCircuits(); string c1 = tabT.Params["Contrôle"];
+                                        tabT.Params["Arrivée (A)"] = "100000"; tabT.Params["Disjoncteurs unipolaires max"] = "0"; RecalculerCircuits(); string c2 = tabT.Params["Contrôle"];
+                                        tabT.Params["Disjoncteurs unipolaires max"] = "1"; RecalculerCircuits(); string c3 = tabT.Params["Contrôle"], po = tabT.Params["Pôles utilisés"];
+                                        tabT.Params["Arrivée (A)"] = ""; tabT.Params["Disjoncteurs unipolaires max"] = ""; RecalculerCircuits();
+                                        bool okC = c0 == "" && c1 == "Arrivée insuffisante" && c2 == "OK" && (Num(po) > 1 ? c3 == "Trop de disjoncteurs" : c3 == "OK") && tabT.Params["Contrôle"] == "";
+                                        note("contrôle du tableau TGBT : sans limite '" + c0 + "', arrivée 0,5 A '" + c1 + "', arrivée large '" + c2 + "', max 1 pôle avec " + po + " pôles utilisés '" + c3 + "', retour sans limite '" + tabT.Params["Contrôle"] + "' : " + (okC ? "OK" : "ECHEC"));
+                                    }
                                     {   // phases du tableau : somme des 3 phases = charge totale ; exemple de l'aide Autodesk (« Current Calculations ») : couches 2160 / +900 / +396 VA
                                         double sPh = new[] { "L1", "L2", "L3" }.Sum(k => Num(tabT.Params.ContainsKey("Charge " + k + " (VA)") ? tabT.Params["Charge " + k + " (VA)"] : "0"));
                                         double totT = Num(tabT.Params.ContainsKey("Charge apparente totale (VA)") ? tabT.Params["Charge apparente totale (VA)"] : "0");
