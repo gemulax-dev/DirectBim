@@ -108,6 +108,7 @@ namespace DirectBim
             var espaces = new Dictionary<string, List<int>>();
             var materiaux = new Dictionary<string, List<int>>();   // nom du matériau -> occurrences
             var typesIfc = new Dictionary<string, List<int>>();   // « classe|nom du type » -> occurrences
+            var quadrillages = new List<Objet>();   // lignes de quadrillage → IfcGrid
             var stylesCouleur = new Dictionary<string, int>();   // « #RRGGBB » -> IfcSurfaceStyle
             foreach (Objet o in p.Objets)
             {
@@ -161,6 +162,11 @@ namespace DirectBim
                 }
                 double ox, oy, oz, lx, ly, lz, ang; bool axe3d = false; double[] dAxe = null, dRef = null;
                 string catO; o.Params.TryGetValue("Catégorie", out catO);
+                if (o.EstCdc && catO == "Quadrillages")
+                {   // quadrillage : exporté plus bas en IfcGrid (axes nommés), pas en volume
+                    if (Math.Abs(o.X2 - o.X) + Math.Abs(o.Y2 - o.Y) > 1e-6) quadrillages.Add(o);
+                    continue;
+                }
                 if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits"))
                 {
                     // chemin de câbles : profil largeur x hauteur extrudé le long de l'axe réel (horizontal, incliné ou vertical)
@@ -285,6 +291,29 @@ namespace DirectBim
                     int ps = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", props.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(ps) + ")");
                 }
+            }
+            if (quadrillages.Count > 0)
+            {
+                // quadrillages → un IfcGrid (IFC4 : 10 attributs, UAxes / VAxes = listes d'IfcGridAxis(AxisTag, AxisCurve, SameSense)) ; courbe = IfcPolyline 2D dans le plan du bâtiment,
+                // aussi donnée en représentation « FootPrint » (IfcGeometricCurveSet, vue en plan) pour que les visionneuses la dessinent.
+                // Choix (aucune règle imposée par IFC) : lignes plus proches de l'axe Y → axes U (repères 1, 2, 3 le long de X), les autres → axes V (A, B, C).
+                // Hauteur Z des lignes ignorée (le quadrillage est en plan).
+                int subPlan = e("IFCGEOMETRICREPRESENTATIONSUBCONTEXT('FootPrint','Model',*,*,*,*," + ref_(ctx) + ",$,.PLAN_VIEW.,$)");
+                var axU = new List<int>(); var axV = new List<int>(); var courbes = new List<int>();
+                foreach (Objet q in quadrillages.OrderBy(x => x.Nom, StringComparer.Ordinal))
+                {
+                    int pa = e("IFCCARTESIANPOINT((" + R(q.X) + "," + R(q.Y) + "))"), pb = e("IFCCARTESIANPOINT((" + R(q.X2) + "," + R(q.Y2) + "))");
+                    int pl2 = e("IFCPOLYLINE((" + ref_(pa) + "," + ref_(pb) + "))"); courbes.Add(pl2);
+                    int ax = e("IFCGRIDAXIS(" + T(q.Nom) + "," + ref_(pl2) + ",.T.)");
+                    if (Math.Abs(q.Y2 - q.Y) >= Math.Abs(q.X2 - q.X)) axU.Add(ax); else axV.Add(ax);
+                }
+                int cs = e("IFCGEOMETRICCURVESET((" + string.Join(",", courbes.Select(ref_)) + "))");
+                int repG = e("IFCSHAPEREPRESENTATION(" + ref_(subPlan) + ",'FootPrint','GeometricCurveSet',(" + ref_(cs) + "))");
+                int pdsG = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(repG) + "))");
+                int plG = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(ax0) + ")");
+                Func<List<int>, string> liste = l => l.Count == 0 ? "$" : "(" + string.Join(",", l.Select(ref_)) + ")";
+                int grille = e("IFCGRID('" + Guid22() + "',$," + T("Quadrillage") + ",$,$," + ref_(plG) + "," + ref_(pdsG) + "," + liste(axU) + "," + liste(axV) + ",$)");
+                rel.Add("IFCRELCONTAINEDINSPATIALSTRUCTURE('" + Guid22() + "',$,$,$,(" + ref_(grille) + ")," + ref_(bat) + ")");
             }
             foreach (var ov in ouvertures)
             {
