@@ -214,7 +214,12 @@ namespace DirectBim
                 l.Add(new Ligne { Section = "Position", Titre = "Arrivée Y (m)", Valeur = N(o.Y2), Appliquer = v => o.Y2 = P(v) });
                 l.Add(new Ligne { Section = "Position", Titre = "Arrivée Z (m)", Valeur = N(o.Z2), Appliquer = v => o.Z2 = P(v) });
                 l.Add(new Ligne { Section = "Dimensions", Titre = "Largeur (m)", Valeur = N(o.Largeur), Appliquer = v => o.Largeur = P(v) });
-                l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur (m)", Valeur = N(o.Hauteur), Appliquer = v => o.Hauteur = P(v) });
+                if (EstMur(o))
+                {
+                    l.Add(new Ligne { Section = "Position", Titre = "Décalage de base (m)", Valeur = N(DecalageBaseMur(o)), Appliquer = v => FixerDecalageBaseMur(o, P(v)) });
+                    l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur non connectée (m)", Valeur = N(o.Hauteur), Appliquer = v => FixerHauteurMur(o, P(v)) });
+                }
+                else l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur (m)", Valeur = N(o.Hauteur), Appliquer = v => o.Hauteur = P(v) });
             }
             else
             {

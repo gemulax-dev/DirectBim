@@ -79,5 +79,31 @@ namespace DirectBim
             Historiser("Mur", pas);
             FinModification(true, true);
         }
+
+        /// <summary>Un mur = objet « cdc » de catégorie « Murs ».</summary>
+        static bool EstMur(Objet o) { string c; return o != null && o.EstCdc && o.Params.TryGetValue("Catégorie", out c) && c == "Murs"; }
+
+        /// <summary>Décalage de base (m) : hauteur du pied du mur au-dessus de son niveau. Source Autodesk « Wall Instance Properties » (Base Offset : hauteur du mur depuis sa contrainte de base).</summary>
+        double DecalageBaseMur(Objet o)
+        {
+            string nv; o.Params.TryGetValue("Niveau", out nv);
+            return Math.Round((o.Z - o.Hauteur / 2) - AltitudeNiveauDecalee(nv ?? ""), 4);
+        }
+
+        /// <summary>Hauteur non connectée (m) : le pied reste en place, le haut monte ou descend (Autodesk : Unconnected Height, mesurée vers le haut depuis la base).</summary>
+        void FixerHauteurMur(Objet o, double h)
+        {
+            if (h < 0.01 || h > 100) return;
+            double pied = o.Z - o.Hauteur / 2; o.Hauteur = h; o.Z = o.Z2 = pied + h / 2;
+            o.Params["Hauteur (m)"] = h.ToString("0.###", Inv);
+        }
+
+        /// <summary>Décalage de base : le mur garde sa hauteur et glisse verticalement pour que son pied soit à « niveau + décalage ».</summary>
+        void FixerDecalageBaseMur(Objet o, double d)
+        {
+            string nv; o.Params.TryGetValue("Niveau", out nv);
+            double pied = AltitudeNiveauDecalee(nv ?? "") + d; o.Z = o.Z2 = pied + o.Hauteur / 2;
+            o.Params["Décalage de base (m)"] = d.ToString("0.###", Inv);
+        }
     }
 }
