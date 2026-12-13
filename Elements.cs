@@ -240,6 +240,7 @@ namespace DirectBim
                         new Def("Circuit", "Numéro de circuit", "", null, true),
                         new Def("Circuit", "Nom de la charge", ""),
                         new Def("Circuit", "Réserve", "Non", new[] { "Non", "Oui" }),
+                        new Def("Circuit", "Verrouillé", "Non", new[] { "Non", "Oui" }),
                         new Def("Charges", "Charge de la réserve (VA)", ""),
                         new Def("Circuit", "Type de système", "Force", new[] { "Force", "Éclairage", "Autre" }),
                         new Def("Électricité", "Tension (V)", "230"),

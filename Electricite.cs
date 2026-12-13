@@ -104,6 +104,53 @@ namespace DirectBim
             return c;
         }
 
+        /// <summary>Bouton « Rééquilibrer » : choisit le tableau puis répartit ses circuits sur L1 / L2 / L3.</summary>
+        void ReequilibrerTableau()
+        {
+            var tableaux = _projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Valeur("Tableau")).Where(x => x.Length > 0).Distinct().OrderBy(x => x).ToList();
+            if (tableaux.Count == 0) { _etat.Text = "Rééquilibrer : aucun circuit."; return; }
+            string t = tableaux.Count == 1 ? tableaux[0] : Choisir("Tableau à rééquilibrer", tableaux.ToArray());
+            if (string.IsNullOrEmpty(t)) return;
+            Reequilibrer(t);
+        }
+
+        /// <summary>Rééquilibre les charges d'un tableau (aide Autodesk « Rebalancing a Panel Schedule » : « Rebalance Loads » répartit les charges de chaque phase « as equal as
+        /// possible » ; les circuits verrouillés gardent leur place, les autres sont rééquilibrés autour). La page ne dit PAS ce que Revit a le droit de déplacer ni comment il traite
+        /// pôles et réserves : SUPPOSITIONS de DirectBIM : seuls les circuits à 1 pôle, non verrouillés (paramètre « Verrouillé ») et qui ne sont pas des réserves changent de phase ;
+        /// les autres comptent comme charge fixe (un circuit à 3 pôles par tiers) ; algorithme glouton (plus forte charge d'abord, vers la phase la moins chargée, égalités L1 &lt; L2 &lt; L3) ;
+        /// rien n'est changé si l'écart (plus chargée - moins chargée) ne diminue pas. Le numéro de circuit ne bouge pas (Revit déplace les circuits d'emplacement : non repris).
+        /// Retourne (écart avant, écart après) en VA.</summary>
+        Tuple<double, double> Reequilibrer(string tableau)
+        {
+            var cs = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == tableau).ToList();
+            var fixe = new Dictionary<string, double> { { "L1", 0 }, { "L2", 0 }, { "L3", 0 } };
+            var mobiles = new List<Item>();
+            foreach (Item c in cs)
+            {
+                double va = Num(c.Valeur("Charge apparente (VA)")); string ph = c.Valeur("Phase");
+                bool mobile = !EstReserve(c) && c.Valeur("Verrouillé", "Non") != "Oui" && c.Valeur("Nombre de pôles", "1") == "1" && fixe.ContainsKey(ph);
+                if (mobile) mobiles.Add(c);
+                else if (EstReserve(c) && c.Valeur("Charge de la réserve (VA)").Length == 0) continue;
+                else if (fixe.ContainsKey(ph)) fixe[ph] += va;
+                else foreach (string k in fixe.Keys.ToList()) fixe[k] += va / 3;
+            }
+            Func<Dictionary<string, double>, double> ecart = d => d.Values.Max() - d.Values.Min();
+            var avant = new Dictionary<string, double>(fixe); foreach (Item c in mobiles) avant[c.Valeur("Phase")] += Num(c.Valeur("Charge apparente (VA)"));
+            var apres = new Dictionary<string, double>(fixe); var cible = new Dictionary<Item, string>();
+            foreach (Item c in mobiles.OrderByDescending(c => Num(c.Valeur("Charge apparente (VA)"))).ThenBy(c => Num(c.Valeur("Numéro de circuit"))))
+            {
+                string ph = apres.OrderBy(kv => kv.Value).ThenBy(kv => kv.Key).First().Key;
+                apres[ph] += Num(c.Valeur("Charge apparente (VA)")); cible[c] = ph;
+            }
+            double e0 = Math.Round(ecart(avant), 1), e1 = Math.Round(ecart(apres), 1);
+            if (e1 >= e0) { _etat.Text = "Tableau " + tableau + " : déjà aussi équilibré que possible (écart " + e0.ToString("0.#", Inv2) + " VA)."; return Tuple.Create(e0, e0); }
+            int n = 0;
+            foreach (var kv in cible) if (kv.Key.Valeur("Phase") != kv.Value) { kv.Key.Params["Phase"] = kv.Value; kv.Key.Params["Modifié par"] = _moi.Pseudo; DiffuserItem(kv.Key); n++; }
+            RecalculerCircuits();
+            _etat.Text = "Tableau " + tableau + " rééquilibré : " + n + " circuit(s) changé(s) de phase, écart " + e0.ToString("0.#", Inv2) + " → " + e1.ToString("0.#", Inv2) + " VA.";
+            return Tuple.Create(e0, e1);
+        }
+
         static bool EstReserve(Item c) { return c.Valeur("Réserve", "Non") == "Oui"; }
 
         /// <summary>Réserve : pas d'appareil, charge = « Charge de la réserve (VA) » ; calibre de départ comme un circuit ; ni câblage ni demande.</summary>

@@ -738,6 +738,27 @@ namespace DirectBim
                                         + " ; totaux du tableau : sans réserves " + sans + " (attendu " + avant + "), avec réserves " + avec + " (attendu " + (avant + 460) + ") : " + (survit && numOk && sans == avant && avec == avant + 460 ? "OK" : "ECHEC"));
                                     _projet.Items.Remove(res); _projet.Objets.Remove(tabR); RecalculerCircuits();
                                 } catch (Exception ex) { note("ECHEC bloc réserve : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // rééquilibrage des phases : un circuit verrouillé ne bouge pas
+                                    var tabE = new Objet { Nom = "TEQ", X = 0, Y = 0, Z = 0 }; tabE.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabE);
+                                    var eq = new System.Collections.Generic.List<Item>(); var appE = new System.Collections.Generic.List<Objet>();
+                                    foreach (int va in new[] { 1000, 800, 600, 400, 300, 200 })
+                                    {
+                                        var ob = new Objet { Nom = "app" + va, X = va / 100.0, Y = 0, Z = 0 }; ob.Params["Catégorie"] = "Appareillage"; ob.Params["Charge apparente (VA)"] = va.ToString();
+                                        _projet.Objets.Add(ob); appE.Add(ob);
+                                        eq.Add(CreerCircuit(new System.Collections.Generic.List<Objet> { ob }, "TEQ"));
+                                    }
+                                    foreach (Item ce in eq) { ce.Params["Phase"] = "L1"; DiffuserItem(ce); }   // tout sur L1 : écart maximal
+                                    RecalculerCircuits();
+                                    eq[5].Params["Verrouillé"] = "Oui";   // 200 VA reste sur L1
+                                    var r = Reequilibrer("TEQ");
+                                    var ph = new System.Collections.Generic.Dictionary<string, double> { { "L1", 0 }, { "L2", 0 }, { "L3", 0 } };
+                                    foreach (Item ce in eq) ph[ce.Valeur("Phase")] += Num(ce.Valeur("Charge apparente (VA)"));
+                                    double ecartF = ph.Values.Max() - ph.Values.Min();
+                                    var r2 = Reequilibrer("TEQ");
+                                    bool ok = r.Item1 == 3300 && r.Item2 < r.Item1 && Math.Abs(ecartF - r.Item2) < 0.5 && eq[5].Valeur("Phase") == "L1" && r2.Item2 == r2.Item1;
+                                    note("rééquilibrage TEQ : écart " + r.Item1 + " → " + r.Item2 + " VA (phases " + ph["L1"] + " / " + ph["L2"] + " / " + ph["L3"] + "), verrouillé resté sur " + eq[5].Valeur("Phase") + " (L1), 2e passage sans changement " + (r2.Item2 == r2.Item1) + " : " + (ok ? "OK" : "ECHEC"));
+                                    foreach (Item ce in eq) _projet.Items.Remove(ce); foreach (Objet ob in appE) _projet.Objets.Remove(ob); _projet.Objets.Remove(tabE); RecalculerCircuits();
+                                } catch (Exception ex) { note("ECHEC bloc rééquilibrage : " + ex.GetType().Name + " " + ex.Message); }
                                 { var pls = _projet.Items.FirstOrDefault(i => i.Genre == "planche");
                                   if (pls != null) { pls.Params["Vues placées"] = (pls.Valeur("Vues placées") + ", " + lt.Nom).Trim(' ', ','); var pl2 = PlacementsDe(pls); var tab = TableauListe(lt);
                                     note("nomenclature sur planche : " + pl2.Count(r => r.Id == lt.Id) + " placement(s), tableau " + tab.Count + " lignes x " + tab[0].Length + " colonnes");
