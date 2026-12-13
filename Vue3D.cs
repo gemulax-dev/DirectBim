@@ -139,6 +139,12 @@ namespace DirectBim
                             double fv; if (double.TryParse((fe ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fv)) EchelleSelection(r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), fv);
                             break;
                         }
+                        case "pivoter":
+                        {
+                            string ap = Demander("Angle de rotation (°, positif = sens antihoraire)");
+                            double av; if (double.TryParse((ap ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out av)) PivoterSelection(r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), av);
+                            break;
+                        }
                         case "fractionner":
                             FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;

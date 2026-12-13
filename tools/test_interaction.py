@@ -112,6 +112,9 @@ with sync_playwright() as p:
         pg.keyboard.press('r'); pg.keyboard.press('e'); clic(1, 2)   # Échelle (RE) : un clic = origine, le facteur est demandé côté C#
         ec = derniers('echelle'); print('échelle :', ec, 'OK' if ec and abs(ec[0]['x'] - 1) < 0.2 and abs(ec[0]['y'] - 2) < 0.2 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        pg.keyboard.press('r'); pg.keyboard.press('o'); clic(1, 2)   # Pivoter (RO) : un clic = centre, l'angle est demandé côté C#
+        pv = derniers('pivoter'); print('pivoter :', pv, 'OK' if pv and abs(pv[0]['x'] - 1) < 0.2 and abs(pv[0]['y'] - 2) < 0.2 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         send({"t": "outil", "k": "reseauR", "z": -7.5}); pg.wait_for_timeout(300); clic(1, 2)   # Réseau radial : un clic = centre, nombre et angle demandés côté C#
         rr = derniers('reseauR'); print('réseau radial :', rr, 'OK' if rr and abs(rr[0]['x'] - 1) < 0.2 and abs(rr[0]['y'] - 2) < 0.2 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")

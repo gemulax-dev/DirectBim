@@ -368,6 +368,10 @@ namespace DirectBim
                               note("réseau radial 360° : +" + r3.Count + " copies (attendu 3), 2e copie (" + (r3.Count > 1 ? r3[1].X + ";" + r3[1].Y + ")->(" + r3[1].X2 + ";" + r3[1].Y2 : "?") + ") attendu (90;50)->(88;50)"); }
                             Tracer("mur", 60, 60, 62, 60, ZTravail()); var mE = _projet.Objets.Last(); _selIds.Clear(); _selIds.Add(mE.Id); EchelleSelection(60, 60, 2);
                             note("échelle : mur (60;60)->(62;60) ×2 depuis (60;60) = (" + mE.X2 + ";" + mE.Y2 + ") attendu (64;60)");
+                            Tracer("mur", 60, 70, 62, 70, ZTravail()); var mP = _projet.Objets.Last(); _selIds.Clear(); _selIds.Add(mP.Id); PivoterSelection(60, 70, 90);
+                            note("pivoter : mur (60;70)->(62;70) de 90° autour de (60;70) = (" + mP.X2 + ";" + mP.Y2 + ") attendu (60;72)");
+                            PivoterSelection(60, 70, 400); note("pivoter : angle hors limites refusé : " + (_etat.Text.StartsWith("Pivoter : l'angle")));
+                            _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); PivoterSelection(0, 0, 90); note("pivoter : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Pivoter indisponible")));
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
                             { Tracer("mur", 70, 60, 73, 60, ZTravail()); var mS = _projet.Objets.Last(); mS.Largeur = 0.3; mS.Hauteur = 3.5; mS.Params["Type"] = "Générique - 300 mm"; mS.Params["Épaisseur (m)"] = "0.3"; mS.Params["Hauteur (m)"] = "3.5"; mS.Couleur = "#AA5500";
                               Tracer("mur", 70, 62, 73, 62, ZTravail()); var mT = _projet.Objets.Last(); double pied = mT.Z - mT.Hauteur / 2; ReproduireType(mS.Id, mT.Id);

@@ -469,6 +469,24 @@ namespace DirectBim
             _etat.Text = "Échelle : × " + f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " sur " + objs.Count + " objet(s).";
         }
 
+        /// <summary>Pivoter (RO), angle numérique : les extrémités des murs, lignes et chemins sélectionnés tournent autour du centre (cx, cy), angle en degrés, positif = sens antihoraire (supposition : sens non vérifié dans Revit). Source : aide Autodesk « Rotate Elements » (centre de rotation placé par clic, angle saisi dans la barre d'options). Pas encore : option Copier, élément de famille à angle libre.</summary>
+        void PivoterSelection(double cx, double cy, double deg)
+        {
+            var objs = _selIds.Select(Trouver).Where(o => o != null).ToList();
+            if (objs.Count == 0) { _etat.Text = "Pivoter : sélectionne des murs ou des lignes."; return; }
+            if (double.IsNaN(deg) || Math.Abs(deg) > 360) { _etat.Text = "Pivoter : l'angle doit être compris entre -360 et 360 degrés."; return; }
+            if (objs.Any(o => !o.EstCdc)) { _etat.Text = "Pivoter indisponible : la sélection contient un élément qui ne peut pas tourner d'un angle libre (seuls les murs, lignes et chemins le peuvent)."; return; }
+            if (objs.Any(Epingle)) { _etat.Text = "Un des objets est épinglé."; return; }
+            double c = Math.Cos(deg * Math.PI / 180), s = Math.Sin(deg * Math.PI / 180);
+            Modifier("Pivoter", objs, o =>
+            {
+                double x = o.X - cx, y = o.Y - cy, x2 = o.X2 - cx, y2 = o.Y2 - cy;
+                o.X = Math.Round(cx + x * c - y * s, 4); o.Y = Math.Round(cy + x * s + y * c, 4);
+                o.X2 = Math.Round(cx + x2 * c - y2 * s, 4); o.Y2 = Math.Round(cy + x2 * s + y2 * c, 4);
+            }, true);
+            _etat.Text = "Pivoter : " + deg.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "° sur " + objs.Count + " objet(s).";
+        }
+
         /// <summary>Reproduire le type (MA) : l'élément cible prend le type de l'élément source, à condition d'être de la même catégorie. Source : aide Autodesk « Match Type Properties » (même catégorie obligatoire ; seuls les paramètres de type sont copiés ; pour les murs, hauteur non contrainte et décalages aussi). SUPPOSITIONS : le type = « Famille », « Type », « Couleur », et pour les murs l'épaisseur ; la ligne de justification (instance) n'est pas copiée ; les décalages de base / sommet et contraintes de niveau n'existent pas encore dans DirectBIM ; le pied du mur reste en place quand la hauteur change.</summary>
         void ReproduireType(string srcId, string cibleId)
         {
