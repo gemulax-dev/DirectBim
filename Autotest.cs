@@ -414,6 +414,12 @@ namespace DirectBim
                                 note("ifc garde-corps : IFCRAILING GUARDRAIL = " + System.Text.RegularExpressions.Regex.Matches(ifcG, "IFCRAILING\\([^\\n]*\\.GUARDRAIL\\.").Count + " (attendu 1)");
                                 Defaire(); note("garde-corps : annulation = " + (_projet.Objets.Count == ng0));
                             }
+                            {   // fil : IfcCableSegment CABLESEGMENT, section ronde sur l'axe 3D (avant : IfcBuildingElementProxy)
+                                var fw = new Objet { Type = "cdc", Nom = "Fil", X = 150, Y = 70, Z = 3, X2 = 154, Y2 = 70, Z2 = 3, Largeur = 0.02, Hauteur = 0.02, Couleur = "#F00020" };
+                                fw.Params["Catégorie"] = "Fils"; fw.Params["Famille"] = "Fil";
+                                var mw = new Projet { Nom = "ifc-fil" }; mw.Objets.Add(fw); var ifcW = Ifc.Exporter(mw, "fil");
+                                note("ifc fil : IFCCABLESEGMENT CABLESEGMENT = " + System.Text.RegularExpressions.Regex.Matches(ifcW, "IFCCABLESEGMENT\\([^\\n]*\\.CABLESEGMENT\\.").Count + " (attendu 1), section ronde = " + System.Text.RegularExpressions.Regex.Matches(ifcW, "IFCCIRCLEPROFILEDEF\\(").Count + " (attendu 1), plus de proxy = " + (System.Text.RegularExpressions.Regex.Matches(ifcW, "IFCBUILDINGELEMENTPROXY\\(").Count == 0));
+                            }
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
                             { Tracer("mur", 70, 60, 73, 60, ZTravail()); var mS = _projet.Objets.Last(); mS.Largeur = 0.3; mS.Hauteur = 3.5; mS.Params["Type"] = "Générique - 300 mm"; mS.Params["Épaisseur (m)"] = "0.3"; mS.Params["Hauteur (m)"] = "3.5"; mS.Couleur = "#AA5500";
                               Tracer("mur", 70, 62, 73, 62, ZTravail()); var mT = _projet.Objets.Last(); double pied = mT.Z - mT.Hauteur / 2; ReproduireType(mS.Id, mT.Id);

@@ -62,6 +62,7 @@ namespace DirectBim
             if (c == "Poteaux") return "IFCCOLUMN";      // IFC4 : IfcColumn, PredefinedType COLUMN
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
             if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
+            if (c == "Fils") return "IFCCABLESEGMENT";   // IFC4 : IfcCableSegment, PredefinedType CABLESEGMENT (énumération de ma connaissance, page buildingSMART non lue)
             if (c == "Conduits") return "IFCCABLECARRIERSEGMENT";   // IFC4 : un conduit est un IfcCableCarrierSegment de type CONDUITSEGMENT
             if (c == "Appareils d'éclairage") return "IFCLIGHTFIXTURE";
             if (c == "Équipements électriques") return "IFCELECTRICDISTRIBUTIONBOARD";
@@ -189,7 +190,7 @@ namespace DirectBim
                     List<Objet> lE; if (!escaliers.TryGetValue(idE, out lE)) escaliers[idE] = lE = new List<Objet>(); lE.Add(o);
                     continue;
                 }
-                if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits" || catO == "Ossature"))
+                if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits" || catO == "Ossature" || catO == "Fils"))
                 {
                     // chemin de câbles : profil largeur x hauteur extrudé le long de l'axe réel (horizontal, incliné ou vertical)
                     double ddx = o.X2 - o.X, ddy = o.Y2 - o.Y, ddz = o.Z2 - o.Z, len3 = Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz), len2 = Math.Sqrt(ddx * ddx + ddy * ddy);
@@ -208,7 +209,7 @@ namespace DirectBim
                 if (lx <= 0 || ly <= 0 || lz <= 0) continue;
                 int pr0 = e("IFCCARTESIANPOINT((0.,0.))"), pdir = e("IFCDIRECTION((1.,0.))");
                 int pax = e("IFCAXIS2PLACEMENT2D(" + ref_(pr0) + "," + ref_(pdir) + ")");
-                int prof = catO == "Conduits" ? e("IFCCIRCLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx / 2) + ")") : e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
+                int prof = catO == "Conduits" || catO == "Fils" ? e("IFCCIRCLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx / 2) + ")") : e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pax) + "," + R(lx) + "," + R(ly) + ")");
                 int sol = e("IFCEXTRUDEDAREASOLID(" + ref_(prof) + "," + ref_(ax0) + "," + ref_(dz) + "," + R(lz) + ")");
                 {   // couleur de l'objet : IfcStyledItem sur le volume → IfcSurfaceStyle (un style par couleur distincte) avec IfcSurfaceStyleRendering (IFC4)
                     double cr, cg, cb;
@@ -233,6 +234,7 @@ namespace DirectBim
                 string cl = Classe(o);
                 string pred = cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCCABLECARRIERSEGMENT" || cl == "IFCDUCTSEGMENT" || cl == "IFCLIGHTFIXTURE" || cl == "IFCELECTRICDISTRIBUTIONBOARD" ? ",$" : ",$";
                 if (cl == "IFCCABLECARRIERSEGMENT") pred = o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Conduits" ? ",.CONDUITSEGMENT." : o.Params.ContainsKey("Famille") && o.Params["Famille"].Contains("échelle") ? ",.CABLELADDERSEGMENT." : ",.NOTDEFINED.";
+                if (cl == "IFCCABLESEGMENT") pred = ",.CABLESEGMENT.";
                 if (cl == "IFCSLAB") pred = ",.FLOOR.";
                 if (cl == "IFCCOVERING") pred = ",.CEILING.";
                 if (cl == "IFCROOF") pred = ",.FLAT_ROOF.";
