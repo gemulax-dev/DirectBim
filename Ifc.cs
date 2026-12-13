@@ -362,7 +362,14 @@ namespace DirectBim
                 int repE = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + string.Join(",", solides.Select(ref_)) + "))");
                 int pdsE = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(repE) + "))");
                 int plE = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(ax0) + ")");
+                // quantités de base IFC4 de la volée (Qto_StairFlightBaseQuantities, de ma connaissance du schéma : Length, GrossVolume, NetVolume ; page buildingSMART non lue = SUPPOSITION)
+                // Length = distance horizontale entre les centres de la première et de la dernière marche + un giron ; volume = somme des blocs
+                double volE = 0, lgE = 0; { var mA = marches[0]; var mZ = marches[marches.Count - 1]; double cdx = (mZ.X + mZ.X2) / 2 - (mA.X + mA.X2) / 2, cdy = (mZ.Y + mZ.Y2) / 2 - (mA.Y + mA.Y2) / 2; lgE = Math.Sqrt(cdx * cdx + cdy * cdy) + mA.Largeur; }
+                foreach (Objet m in marches) { double ddx = m.X2 - m.X, ddy = m.Y2 - m.Y; volE += Math.Sqrt(ddx * ddx + ddy * ddy) * m.Largeur * m.Hauteur; }
+                var qE = new List<int> { e("IFCQUANTITYLENGTH('Length',$,$," + R(lgE) + ",$)"), e("IFCQUANTITYVOLUME('GrossVolume',$,$," + R(volE) + ",$)"), e("IFCQUANTITYVOLUME('NetVolume',$,$," + R(volE) + ",$)") };
+                int eqE = e("IFCELEMENTQUANTITY('" + Guid22() + "',$,'Qto_StairFlightBaseQuantities',$,$,(" + string.Join(",", qE.Select(ref_)) + "))");
                 int elE = e("IFCSTAIRFLIGHT('" + Guid22() + "',$," + T("Escalier") + ",$,$," + ref_(plE) + "," + ref_(pdsE) + "," + T(kvE.Key) + "," + (int)Math.Round(pd("Nombre de contremarches")) + "," + (int)Math.Round(pd("Nombre de contremarches") - 1) + "," + R(pd("Hauteur de contremarche (m)")) + "," + R(pd("Giron (m)")) + ",.STRAIGHT.)");
+                rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(elE) + ")," + ref_(eqE) + ")");
                 string nivE = m0.Params.ContainsKey("Niveau") ? m0.Params["Niveau"] : ""; storey(nivE); contenu[nivE].Add(elE); compte++;
                 var propsE = new List<int>();
                 foreach (var kv in m0.Params.Where(k => k.Key != "Niveau" && k.Key != "Marche" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))

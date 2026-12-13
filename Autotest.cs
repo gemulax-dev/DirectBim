@@ -413,6 +413,14 @@ namespace DirectBim
                                     var mh = marches.Last(); note("escalier : dessus de la dernière marche = " + Math.Round(mh.Z + mh.Hauteur / 2 - ze, 4) + " (attendu " + Math.Round((nre - 1) * re, 4) + "), centre en X = " + Math.Round((mh.X + mh.X2) / 2, 4) + " (attendu " + Math.Round(140 + (nre - 1.5) * 0.28, 4) + "), largeur de volée = " + Math.Round(Math.Abs(mh.Y2 - mh.Y), 4) + " (attendu 1)");
                                     var mes = new Projet { Nom = "ifc-escalier" }; foreach (var m in marches) mes.Objets.Add(Cloner(m)); var ifcE = Ifc.Exporter(mes, "escalier");
                                     note("ifc escalier : IFCSTAIRFLIGHT = " + System.Text.RegularExpressions.Regex.Matches(ifcE, "IFCSTAIRFLIGHT\\(").Count + " (attendu 1), volumes = " + System.Text.RegularExpressions.Regex.Matches(ifcE, "IFCEXTRUDEDAREASOLID\\(").Count + " (attendu " + (nre - 1) + ")");
+                                    {   // quantités de la volée : volume attendu = somme largeur x giron x hauteur de chaque marche, longueur = nombre de marches x giron
+                                        double vAtt = marches.Sum(mm => Math.Sqrt((mm.X2 - mm.X) * (mm.X2 - mm.X) + (mm.Y2 - mm.Y) * (mm.Y2 - mm.Y)) * mm.Largeur * mm.Hauteur);
+                                        double lAtt = marches.Count * marches[0].Largeur;
+                                        var mq = System.Text.RegularExpressions.Regex.Match(ifcE, "IFCQUANTITYLENGTH\\('Length',\\$,\\$,([0-9.eE+-]+)");
+                                        var mv = System.Text.RegularExpressions.Regex.Match(ifcE, "IFCQUANTITYVOLUME\\('GrossVolume',\\$,\\$,([0-9.eE+-]+)");
+                                        double lGot = mq.Success ? double.Parse(mq.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1, vGot = mv.Success ? double.Parse(mv.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1;
+                                        note("ifc quantités escalier : Qto_StairFlightBaseQuantities = " + System.Text.RegularExpressions.Regex.Matches(ifcE, "'Qto_StairFlightBaseQuantities'").Count + " (attendu 1), Length = " + Math.Round(lGot, 4) + " (attendu " + Math.Round(lAtt, 4) + "), GrossVolume = " + Math.Round(vGot, 4) + " (attendu " + Math.Round(vAtt, 4) + ")");
+                                    }
                                     Defaire(); note("escalier : annulation retire toutes les marches = " + (_projet.Objets.Count == ne0));
                                 }
                             }
