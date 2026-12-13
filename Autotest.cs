@@ -393,6 +393,19 @@ namespace DirectBim
                                 var mpo = new Projet { Nom = "ifc-poteau" }; mpo.Items.Add(fp); mpo.Objets.Add(Cloner(po)); var ifcP = Ifc.Exporter(mpo, "poteau");
                                 note("ifc poteau : IFCCOLUMN COLUMN = " + System.Text.RegularExpressions.Regex.Matches(ifcP, "IFCCOLUMN\\([^\\n]*\\.COLUMN\\.").Count + " (attendu 1)");
                             }
+                            {   // escalier droit : deux clics, marches calculées d'après la hauteur entre niveaux, un seul IfcStairFlight
+                                _escLarg = 1.0; _escGiron = 0.28; _escContreMax = 0.18; double ze = ZTravail(); int ne0 = _projet.Objets.Count;
+                                Tracer("escalier", 140, 60, 141, 60, ze); var marches = _projet.Objets.Skip(ne0).ToList();
+                                string nve = marches.Count > 0 && marches[0].Params.ContainsKey("Niveau") ? marches[0].Params["Niveau"] : ""; double he = HauteurEscalier(nve, ze); int nre = (int)Math.Ceiling(he / 0.18 - 1e-9); double re = he / nre;
+                                note("escalier : " + marches.Count + " marche(s) (attendu " + (nre - 1) + " pour " + nre + " contremarches, hauteur " + he + " m), toutes en catégorie Escaliers = " + marches.All(EstEscalier) + ", sélection = " + (_selIds.Count == marches.Count));
+                                if (marches.Count > 0)
+                                {
+                                    var mh = marches.Last(); note("escalier : dessus de la dernière marche = " + Math.Round(mh.Z + mh.Hauteur / 2 - ze, 4) + " (attendu " + Math.Round((nre - 1) * re, 4) + "), centre en X = " + Math.Round((mh.X + mh.X2) / 2, 4) + " (attendu " + Math.Round(140 + (nre - 1.5) * 0.28, 4) + "), largeur de volée = " + Math.Round(Math.Abs(mh.Y2 - mh.Y), 4) + " (attendu 1)");
+                                    var mes = new Projet { Nom = "ifc-escalier" }; foreach (var m in marches) mes.Objets.Add(Cloner(m)); var ifcE = Ifc.Exporter(mes, "escalier");
+                                    note("ifc escalier : IFCSTAIRFLIGHT = " + System.Text.RegularExpressions.Regex.Matches(ifcE, "IFCSTAIRFLIGHT\\(").Count + " (attendu 1), volumes = " + System.Text.RegularExpressions.Regex.Matches(ifcE, "IFCEXTRUDEDAREASOLID\\(").Count + " (attendu " + (nre - 1) + ")");
+                                    Defaire(); note("escalier : annulation retire toutes les marches = " + (_projet.Objets.Count == ne0));
+                                }
+                            }
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
                             { Tracer("mur", 70, 60, 73, 60, ZTravail()); var mS = _projet.Objets.Last(); mS.Largeur = 0.3; mS.Hauteur = 3.5; mS.Params["Type"] = "Générique - 300 mm"; mS.Params["Épaisseur (m)"] = "0.3"; mS.Params["Hauteur (m)"] = "3.5"; mS.Couleur = "#AA5500";
                               Tracer("mur", 70, 62, 73, 62, ZTravail()); var mT = _projet.Objets.Last(); double pied = mT.Z - mT.Hauteur / 2; ReproduireType(mS.Id, mT.Id);

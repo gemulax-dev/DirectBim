@@ -57,6 +57,7 @@ namespace DirectBim
             if (c == "Plafonds") return "IFCCOVERING";   // IFC4 : IfcCovering, PredefinedType CEILING
             if (c == "Toits") return "IFCROOF";          // IFC4 : IfcRoof, PredefinedType FLAT_ROOF (toit plat de départ)
             if (c == "Ossature") return "IFCBEAM";      // IFC4 : IfcBeam, PredefinedType BEAM
+            if (c == "Escaliers") return "IFCSTAIRFLIGHT";   // IFC4 : volée d'escalier (exportée en un seul élément par escalier)
             if (c == "Poteaux") return "IFCCOLUMN";      // IFC4 : IfcColumn, PredefinedType COLUMN
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
             if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
@@ -109,6 +110,7 @@ namespace DirectBim
             var espaces = new Dictionary<string, List<int>>();
             var materiaux = new Dictionary<string, List<int>>();   // nom du matériau -> occurrences
             var typesIfc = new Dictionary<string, List<int>>();   // « classe|nom du type » -> occurrences
+            var escaliers = new Dictionary<string, List<Objet>>();   // « Escalier » (identifiant) -> marches
             var quadrillages = new List<Objet>();   // lignes de quadrillage → IfcGrid
             var stylesCouleur = new Dictionary<string, int>();   // « #RRGGBB » -> IfcSurfaceStyle
             foreach (Objet o in p.Objets)
@@ -178,6 +180,12 @@ namespace DirectBim
                 if (o.EstCdc && catO == "Quadrillages")
                 {   // quadrillage : exporté plus bas en IfcGrid (axes nommés), pas en volume
                     if (Math.Abs(o.X2 - o.X) + Math.Abs(o.Y2 - o.Y) > 1e-6) quadrillages.Add(o);
+                    continue;
+                }
+                if (o.EstCdc && catO == "Escaliers")
+                {   // marches d'un même escalier : regroupées plus bas en un seul IfcStairFlight
+                    string idE; o.Params.TryGetValue("Escalier", out idE); idE = string.IsNullOrEmpty(idE) ? o.Id : idE;
+                    List<Objet> lE; if (!escaliers.TryGetValue(idE, out lE)) escaliers[idE] = lE = new List<Objet>(); lE.Add(o);
                     continue;
                 }
                 if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits" || catO == "Ossature"))
@@ -305,6 +313,33 @@ namespace DirectBim
                     int ps = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", props.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(ps) + ")");
                 }
+            }
+            foreach (var kvE in escaliers)
+            {
+                // un escalier droit = un IfcStairFlight (IFC4, de ma connaissance du schéma : NumberOfRisers, NumberOfTreads, RiserHeight, TreadLength, PredefinedType STRAIGHT) ;
+                // chaque marche est un volume extrudé (bloc plein du niveau de départ au dessus de la marche), tous dans la même représentation
+                var marches = kvE.Value.OrderBy(m => m.Params.ContainsKey("Marche") ? m.Params["Marche"].PadLeft(4, '0') : "").ToList(); Objet m0 = marches[0];
+                Func<string, double> pd = k => { double v; string sv; return m0.Params.TryGetValue(k, out sv) && double.TryParse(sv.Replace(',', '.'), NumberStyles.Float, Inv, out v) ? v : 0; };
+                var solides = new List<int>();
+                foreach (Objet m in marches)
+                {
+                    double ddx = m.X2 - m.X, ddy = m.Y2 - m.Y, len = Math.Sqrt(ddx * ddx + ddy * ddy); if (len < 1e-6 || m.Hauteur <= 0 || m.Largeur <= 0) continue;
+                    int pp = e("IFCAXIS2PLACEMENT2D(" + ref_(e("IFCCARTESIANPOINT((0.,0.))")) + "," + ref_(e("IFCDIRECTION((1.,0.))")) + ")");
+                    int pf = e("IFCRECTANGLEPROFILEDEF(.AREA.,$," + ref_(pp) + "," + R(len) + "," + R(m.Largeur) + ")");
+                    int pt3 = e("IFCCARTESIANPOINT((" + R((m.X + m.X2) / 2) + "," + R((m.Y + m.Y2) / 2) + "," + R((m.Z + m.Z2) / 2 - m.Hauteur / 2) + "))");
+                    int ps3 = e("IFCAXIS2PLACEMENT3D(" + ref_(pt3) + "," + ref_(dz) + "," + ref_(e("IFCDIRECTION((" + R(ddx / len) + "," + R(ddy / len) + ",0.))")) + ")");
+                    solides.Add(e("IFCEXTRUDEDAREASOLID(" + ref_(pf) + "," + ref_(ps3) + "," + ref_(dz) + "," + R(m.Hauteur) + ")"));
+                }
+                if (solides.Count == 0) continue;
+                int repE = e("IFCSHAPEREPRESENTATION(" + ref_(sub) + ",'Body','SweptSolid',(" + string.Join(",", solides.Select(ref_)) + "))");
+                int pdsE = e("IFCPRODUCTDEFINITIONSHAPE($,$,(" + ref_(repE) + "))");
+                int plE = e("IFCLOCALPLACEMENT(" + ref_(plBat) + "," + ref_(ax0) + ")");
+                int elE = e("IFCSTAIRFLIGHT('" + Guid22() + "',$," + T("Escalier") + ",$,$," + ref_(plE) + "," + ref_(pdsE) + "," + T(kvE.Key) + "," + (int)Math.Round(pd("Nombre de contremarches")) + "," + (int)Math.Round(pd("Nombre de contremarches") - 1) + "," + R(pd("Hauteur de contremarche (m)")) + "," + R(pd("Giron (m)")) + ",.STRAIGHT.)");
+                string nivE = m0.Params.ContainsKey("Niveau") ? m0.Params["Niveau"] : ""; storey(nivE); contenu[nivE].Add(elE); compte++;
+                var propsE = new List<int>();
+                foreach (var kv in m0.Params.Where(k => k.Key != "Niveau" && k.Key != "Marche" && !string.IsNullOrEmpty(k.Value)).OrderBy(k => k.Key))
+                    propsE.Add(e("IFCPROPERTYSINGLEVALUE(" + T(kv.Key) + ",$,IFCTEXT(" + T(kv.Value) + "),$)"));
+                if (propsE.Count > 0) { int psE = e("IFCPROPERTYSET('" + Guid22() + "',$,'DirectBIM',$,(" + string.Join(",", propsE.Select(ref_)) + "))"); rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(elE) + ")," + ref_(psE) + ")"); }
             }
             if (quadrillages.Count > 0)
             {

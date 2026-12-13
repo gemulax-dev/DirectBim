@@ -250,7 +250,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "conduit" ? "Conduit" : k == "poutre" ? "Poutre" : k == "fil" ? "Fil" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "fractionnerG" ? "Fractionner avec espace" : k == "reseau" ? "Réseau" : k == "reproduire" ? "Reproduire le type" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "conduit" ? "Conduit" : k == "poutre" ? "Poutre" : k == "escalier" ? "Escalier" : k == "fil" ? "Fil" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "fractionnerG" ? "Fractionner avec espace" : k == "reseau" ? "Réseau" : k == "reproduire" ? "Reproduire le type" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -627,6 +627,7 @@ namespace DirectBim
             else if (k == "mur") { TracerMur(ax, ay, bx, by, z, niveau); return; }
             else if (k == "conduit") { TracerConduit(ax, ay, bx, by, z, niveau); return; }
             else if (k == "poutre") { TracerPoutre(ax, ay, bx, by, z, niveau); return; }
+            else if (k == "escalier") { TracerEscalier(ax, ay, bx, by, z, niveau); return; }
             else if (k == "fil") { TracerFil(ax, ay, bx, by, z, niveau); return; }
             else { TracerCdc(ax, ay, bx, by, z, niveau); return; }
             if (niveau.Length > 0) o.Params["Niveau"] = niveau;
