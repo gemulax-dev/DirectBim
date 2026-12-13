@@ -1348,6 +1348,7 @@ function navSeq(seq) {
     case 're': lancerOutil('echelle'); return true;
     case 'ro': lancerOutil('pivoter'); return true;
     case 'ma': lancerOutil('reproduire'); return true;
+    case 'bm': lancerOutil('poutre'); return true;
     case 'gr': lancerOutil('grille'); return true;
     case 'rm': lancerOutil('piece'); return true;
     case 'rs': lancerOutil('separateur'); return true;
@@ -2446,7 +2447,7 @@ window.chrome.webview.addEventListener('message', async ev => {
           if (!selIds.length) { info('Sélectionne d\'abord un ou plusieurs objets, puis Déplacer.'); outil = ''; setOutilChip({}); dom.style.cursor = ''; }
           else { mv = { A: null }; outilZ = gizmoPos.z; setOutilChip({ k: 'deplacer', nom: 'Déplacer' }); info('Déplacer : clique le point de départ.'); }
         } else if (outil.startsWith('fam:')) info('Pose : ' + (m.nom || '') + ' — clique pour poser (autant de fois que voulu), Espace tourne, Échap ou clic droit termine.');
-        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'nuage' ? 'Nuage de révision' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : outil === 'conduit' ? 'Conduit' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
+        else if (outil) info((outil === 'ligne' ? 'Ligne' : outil === 'rect' ? 'Rectangle' : outil === 'mur' ? 'Mur' : outil === 'dalle' ? 'Dalle' : outil === 'nuage' ? 'Nuage de révision' : outil === 'cote' ? 'Cote' : outil === 'texte' ? 'Texte' : outil === 'conduit' ? 'Conduit' : outil === 'poutre' ? 'Poutre' : 'Chemin de câbles') + ' : clique ' + (outil === 'texte' ? 'où poser le texte' : 'le premier point') + (mode === 'plan' ? '.' : ' (sur le plan de travail à ' + outilZ.toFixed(2) + ' m).'));
         break;
       }
       case 'lentille': { const c = document.getElementById('lensChip'); c.style.display = m.nom ? 'inline' : 'none'; c.textContent = '🔍 Lentille : ' + m.nom; break; }

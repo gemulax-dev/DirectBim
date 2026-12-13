@@ -372,6 +372,19 @@ namespace DirectBim
                             note("pivoter : mur (60;70)->(62;70) de 90° autour de (60;70) = (" + mP.X2 + ";" + mP.Y2 + ") attendu (60;72)");
                             PivoterSelection(60, 70, 400); note("pivoter : angle hors limites refusé : " + (_etat.Text.StartsWith("Pivoter : l'angle")));
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); PivoterSelection(0, 0, 90); note("pivoter : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Pivoter indisponible")));
+                            {   // poutre : deux clics, section, décalages, justification Z, IFC (IfcBeam, axe incliné)
+                                _poutreB = 0.2; _poutreH = 0.4; _poutreJust = "Haut"; double zb = ZTravail(); int np0 = _projet.Objets.Count;
+                                Tracer("poutre", 130, 60, 136, 60, zb); var pb = _projet.Objets.Last();
+                                string nvb = pb.Params.ContainsKey("Niveau") ? pb.Params["Niveau"] : ""; double d00 = Math.Round(zb - AltitudeNiveauDecalee(nvb), 4);
+                                Func<double, double, bool> pres = (a, b) => Math.Abs(a - b) < 1e-3;
+                                note("poutre : créée = " + (_projet.Objets.Count == np0 + 1 && EstPoutre(pb)) + ", section 0,2 x 0,4 = " + (pb.Largeur == 0.2 && pb.Hauteur == 0.4) + ", axe sous la ligne de référence de 0,2 (Haut) = " + pres(zb - pb.Z, 0.2) + ", décalage de départ = " + DecalagePoutre(pb, true) + " (attendu " + d00 + "), type = " + pb.Params["Type"]);
+                                FixerDecalagePoutre(pb, false, d00 + 0.5); note("poutre : décalage de fin +0,5 = " + pres(DecalagePoutre(pb, false), d00 + 0.5) + ", départ inchangé = " + pres(DecalagePoutre(pb, true), d00));
+                                FixerJustificationPoutre(pb, "Bas"); note("poutre : justification Bas, décalages conservés = " + (pres(DecalagePoutre(pb, true), d00) && pres(DecalagePoutre(pb, false), d00 + 0.5)) + ", axe de départ au-dessus de la ligne de 0,2 = " + pres(pb.Z - zb, 0.2));
+                                FixerHauteurPoutre(pb, 0.6); note("poutre : hauteur 0,6, décalage de départ conservé = " + pres(DecalagePoutre(pb, true), d00) + ", type = " + pb.Params["Type"] + " (attendu Poutre 200 x 600)");
+                                FixerJustificationPoutre(pb, "Milieu"); note("poutre : justification inconnue refusée = " + (JustPoutre(pb) == "Bas"));
+                                var mpb = new Projet { Nom = "ifc-poutre" }; mpb.Objets.Add(Cloner(pb)); var ifcB = Ifc.Exporter(mpb, "poutre");
+                                note("ifc poutre : IFCBEAM BEAM = " + System.Text.RegularExpressions.Regex.Matches(ifcB, "IFCBEAM\\([^\\n]*\\.BEAM\\.").Count + " (attendu 1), axe incliné (composante Z non nulle) = " + System.Text.RegularExpressions.Regex.IsMatch(ifcB, "IFCDIRECTION\\(\\(0\\.99\\d*,0\\.,0\\.0\\d+\\)\\)"));
+                            }
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
                             { Tracer("mur", 70, 60, 73, 60, ZTravail()); var mS = _projet.Objets.Last(); mS.Largeur = 0.3; mS.Hauteur = 3.5; mS.Params["Type"] = "Générique - 300 mm"; mS.Params["Épaisseur (m)"] = "0.3"; mS.Params["Hauteur (m)"] = "3.5"; mS.Couleur = "#AA5500";
                               Tracer("mur", 70, 62, 73, 62, ZTravail()); var mT = _projet.Objets.Last(); double pied = mT.Z - mT.Hauteur / 2; ReproduireType(mS.Id, mT.Id);

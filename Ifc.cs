@@ -56,6 +56,7 @@ namespace DirectBim
             if (c == "Sols") return "IFCSLAB";
             if (c == "Plafonds") return "IFCCOVERING";   // IFC4 : IfcCovering, PredefinedType CEILING
             if (c == "Toits") return "IFCROOF";          // IFC4 : IfcRoof, PredefinedType FLAT_ROOF (toit plat de départ)
+            if (c == "Ossature") return "IFCBEAM";      // IFC4 : IfcBeam, PredefinedType BEAM
             if (c == "Poteaux") return "IFCCOLUMN";      // IFC4 : IfcColumn, PredefinedType COLUMN
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
             if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
@@ -179,7 +180,7 @@ namespace DirectBim
                     if (Math.Abs(o.X2 - o.X) + Math.Abs(o.Y2 - o.Y) > 1e-6) quadrillages.Add(o);
                     continue;
                 }
-                if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits"))
+                if (o.EstCdc && (catO == "Chemins de câbles" || catO == "Conduits" || catO == "Ossature"))
                 {
                     // chemin de câbles : profil largeur x hauteur extrudé le long de l'axe réel (horizontal, incliné ou vertical)
                     double ddx = o.X2 - o.X, ddy = o.Y2 - o.Y, ddz = o.Z2 - o.Z, len3 = Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz), len2 = Math.Sqrt(ddx * ddx + ddy * ddy);
@@ -227,6 +228,7 @@ namespace DirectBim
                 if (cl == "IFCCOVERING") pred = ",.CEILING.";
                 if (cl == "IFCROOF") pred = ",.FLAT_ROOF.";
                 if (cl == "IFCCOLUMN") pred = ",.COLUMN.";
+                if (cl == "IFCBEAM") pred = ",.BEAM.";
                 if (cl == "IFCOUTLET") pred = ",.POWEROUTLET.";
                 if (cl == "IFCELECTRICDISTRIBUTIONBOARD") pred = ",.DISTRIBUTIONBOARD.";   // IFC4 : IfcElectricDistributionBoardTypeEnum (énumération de ma connaissance, page buildingSMART non lisible)
                 if (cl == "IFCSWITCHINGDEVICE") pred = ",.TOGGLESWITCH.";
