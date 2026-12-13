@@ -393,6 +393,14 @@ namespace DirectBim
                                 var mpo = new Projet { Nom = "ifc-poteau" }; mpo.Items.Add(fp); mpo.Objets.Add(Cloner(po)); var ifcP = Ifc.Exporter(mpo, "poteau");
                                 note("ifc poteau : IFCCOLUMN COLUMN = " + System.Text.RegularExpressions.Regex.Matches(ifcP, "IFCCOLUMN\\([^\\n]*\\.COLUMN\\.").Count + " (attendu 1)");
                             }
+                            {   // semelle isolée : famille « Semelle L x P x H » à la demande, dessus au plan de travail, IfcFooting PAD_FOOTING
+                                _semelleB = 1.5; _semelleP = 1.0; _semelleH = 0.4; Item fs = FamilleSemelle();
+                                note("semelle : famille " + fs.Nom + " (attendu Semelle 1500 x 1000 x 400), catégorie = " + fs.Valeur("Catégorie") + ", seconde demande réutilise la même = " + (FamilleSemelle().Id == fs.Id));
+                                int nse = _projet.Objets.Count; double zs = ZTravail(); PlacerFamille(fs.Id, 160, 60, zs); var se = _projet.Objets.Last();
+                                note("semelle : posée = " + (_projet.Objets.Count == nse + 1 && se.Bloc == fs.Id) + ", boîte = " + Math.Round(se.LX, 3) + " x " + Math.Round(se.LY, 3) + " x " + Math.Round(se.LZ, 3) + " (attendu 1,5 x 1 x 0,4), dessus à " + Math.Round(PartiesFamille(fs, se).Max(p => p.Z + p.LZ), 4) + " au-dessus du plan (attendu 0)");
+                                var mse = new Projet { Nom = "ifc-semelle" }; mse.Items.Add(fs); mse.Objets.Add(Cloner(se)); var ifcS = Ifc.Exporter(mse, "semelle");
+                                note("ifc semelle : IFCFOOTING PAD_FOOTING = " + System.Text.RegularExpressions.Regex.Matches(ifcS, "IFCFOOTING\\([^\\n]*\\.PAD_FOOTING\\.").Count + " (attendu 1)");
+                            }
                             {   // escalier droit : deux clics, marches calculées d'après la hauteur entre niveaux, un seul IfcStairFlight
                                 _escLarg = 1.0; _escGiron = 0.28; _escContreMax = 0.18; double ze = ZTravail(); int ne0 = _projet.Objets.Count;
                                 Tracer("escalier", 140, 60, 141, 60, ze); var marches = _projet.Objets.Skip(ne0).ToList();

@@ -59,6 +59,7 @@ namespace DirectBim
             if (c == "Ossature") return "IFCBEAM";      // IFC4 : IfcBeam, PredefinedType BEAM
             if (c == "Garde-corps") return "IFCRAILING";   // IFC4 : IfcRailing, PredefinedType GUARDRAIL
             if (c == "Escaliers") return "IFCSTAIRFLIGHT";   // IFC4 : volée d'escalier (exportée en un seul élément par escalier)
+            if (c == "Fondations") return "IFCFOOTING";   // IFC4 : IfcFooting, PredefinedType PAD_FOOTING
             if (c == "Poteaux") return "IFCCOLUMN";      // IFC4 : IfcColumn, PredefinedType COLUMN
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
             if (c == "Raccords de chemins de câbles") return "IFCCABLECARRIERFITTING";
@@ -205,7 +206,7 @@ namespace DirectBim
                     if (len < 1e-6) continue;
                     ox = (o.X + o.X2) / 2; oy = (o.Y + o.Y2) / 2; oz = (o.Z + o.Z2) / 2 - o.Hauteur / 2; lx = len; ly = o.Largeur; lz = o.Hauteur; ang = Math.Atan2(ddy, ddx);
                 }
-                else { ox = o.X; oy = o.Y; oz = o.Z; lx = o.LX; ly = o.LY; lz = o.LZ; ang = o.Rot * Math.PI / 180; }
+                else { ox = o.X; oy = o.Y; oz = o.Z; lx = o.LX; ly = o.LY; lz = o.LZ; ang = o.Rot * Math.PI / 180; if (catO == "Fondations") oz -= o.LZ; /* dessus de la semelle au plan de travail */ }
                 if (lx <= 0 || ly <= 0 || lz <= 0) continue;
                 int pr0 = e("IFCCARTESIANPOINT((0.,0.))"), pdir = e("IFCDIRECTION((1.,0.))");
                 int pax = e("IFCAXIS2PLACEMENT2D(" + ref_(pr0) + "," + ref_(pdir) + ")");
@@ -241,6 +242,7 @@ namespace DirectBim
                 if (cl == "IFCCOLUMN") pred = ",.COLUMN.";
                 if (cl == "IFCBEAM") pred = ",.BEAM.";
                 if (cl == "IFCRAILING") pred = ",.GUARDRAIL.";
+                if (cl == "IFCFOOTING") pred = ",.PAD_FOOTING.";
                 if (cl == "IFCOUTLET") pred = ",.POWEROUTLET.";
                 if (cl == "IFCELECTRICDISTRIBUTIONBOARD") pred = ",.DISTRIBUTIONBOARD.";   // IFC4 : IfcElectricDistributionBoardTypeEnum (énumération de ma connaissance, page buildingSMART non lisible)
                 if (cl == "IFCSWITCHINGDEVICE") pred = ",.TOGGLESWITCH.";
