@@ -402,6 +402,8 @@ namespace DirectBim
                                 note("semelle : posée = " + (_projet.Objets.Count == nse + 1 && se.Bloc == fs.Id) + ", boîte = " + Math.Round(se.LX, 3) + " x " + Math.Round(se.LY, 3) + " x " + Math.Round(se.LZ, 3) + " (attendu 1,5 x 1 x 0,4), dessus à " + Math.Round(PartiesFamille(fs, se).Max(p => p.Z + p.LZ), 4) + " au-dessus du plan (attendu 0)");
                                 var mse = new Projet { Nom = "ifc-semelle" }; mse.Items.Add(fs); mse.Objets.Add(Cloner(se)); var ifcS = Ifc.Exporter(mse, "semelle");
                                 note("ifc semelle : IFCFOOTING PAD_FOOTING = " + System.Text.RegularExpressions.Regex.Matches(ifcS, "IFCFOOTING\\([^\\n]*\\.PAD_FOOTING\\.").Count + " (attendu 1)");
+                                System.Func<string, int> cqf = k => System.Text.RegularExpressions.Regex.Matches(ifcS, k).Count;
+                                note("ifc quantités semelle : Qto_FootingBaseQuantities " + cqf("'Qto_FootingBaseQuantities'") + " (attendu 1), Length 1,5 : " + cqf("'Length',\\$,\\$,1\\.5[,0]") + " (1), Width 1 : " + cqf("'Width',\\$,\\$,1[.,]") + " (1), Height 0,4 : " + cqf("'Height',\\$,\\$,0\\.4[,0]") + " (1), GrossVolume 0,6 : " + cqf("'GrossVolume',\\$,\\$,0\\.6[,0]") + " (1)");
                             }
                             {   // escalier droit : deux clics, marches calculées d'après la hauteur entre niveaux, un seul IfcStairFlight
                                 _escLarg = 1.0; _escGiron = 0.28; _escContreMax = 0.18; double ze = ZTravail(); int ne0 = _projet.Objets.Count;

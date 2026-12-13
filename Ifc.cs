@@ -307,6 +307,19 @@ namespace DirectBim
                     int eqB = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T(cl == "IFCBEAM" ? "Qto_BeamBaseQuantities" : "Qto_ColumnBaseQuantities") + ",$,$,(" + string.Join(",", qb.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqB) + ")");
                 }
+                if (cl == "IFCFOOTING")
+                {
+                    // quantités de base IFC4 d'une semelle (Qto_FootingBaseQuantities, page buildingSMART lue : Length, Width, Height, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, GrossVolume, NetVolume ;
+                    // NetSurfaceArea absent de la liste, poids non écrits : pas de masse volumique). Choix : Length = lx, Width = ly, Height = lz ; section = emprise lx x ly (extrusion verticale)
+                    var qf = new List<int>();
+                    Action<string, string, double> qqf = (nom, typ, v) => qf.Add(e(typ + "(" + T(nom) + ",$,$," + R(v) + ",$)"));
+                    double secF = lx * ly, latF = 2 * (lx + ly) * lz;
+                    qqf("Length", "IFCQUANTITYLENGTH", lx); qqf("Width", "IFCQUANTITYLENGTH", ly); qqf("Height", "IFCQUANTITYLENGTH", lz);
+                    qqf("CrossSectionArea", "IFCQUANTITYAREA", secF); qqf("OuterSurfaceArea", "IFCQUANTITYAREA", latF); qqf("GrossSurfaceArea", "IFCQUANTITYAREA", latF + 2 * secF);
+                    qqf("GrossVolume", "IFCQUANTITYVOLUME", secF * lz); qqf("NetVolume", "IFCQUANTITYVOLUME", secF * lz);
+                    int eqF = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_FootingBaseQuantities") + ",$,$,(" + string.Join(",", qf.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqF) + ")");
+                }
                 if (cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCDOOR" || cl == "IFCWINDOW")
                 {
                     // jeu de propriétés standard IFC4 (Pset_WallCommon, Pset_SlabCommon, Pset_DoorCommon, Pset_WindowCommon) : Reference, IsExternal, LoadBearing (murs, dalles), FireRating
