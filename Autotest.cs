@@ -406,6 +406,14 @@ namespace DirectBim
                                     Defaire(); note("escalier : annulation retire toutes les marches = " + (_projet.Objets.Count == ne0));
                                 }
                             }
+                            {   // garde-corps : un segment par paire de clics, hauteur et épaisseur réglables, IfcRailing GUARDRAIL
+                                _gardeH = 1.0; _gardeE = 0.05; double zg = ZTravail(); int ng0 = _projet.Objets.Count;
+                                Tracer("garde", 150, 60, 154, 60, zg); var gc = _projet.Objets.Last();
+                                note("garde-corps : créé = " + (_projet.Objets.Count == ng0 + 1 && EstGardeCorps(gc)) + ", hauteur 1 m = " + (gc.Hauteur == 1.0) + ", dessus à " + Math.Round(gc.Z + gc.Hauteur / 2 - zg, 4) + " (attendu 1), épaisseur = " + gc.Largeur + ", sélectionné = " + (_selIds.Count == 1 && _selIds[0] == gc.Id));
+                                var mg = new Projet { Nom = "ifc-garde" }; mg.Objets.Add(Cloner(gc)); var ifcG = Ifc.Exporter(mg, "garde");
+                                note("ifc garde-corps : IFCRAILING GUARDRAIL = " + System.Text.RegularExpressions.Regex.Matches(ifcG, "IFCRAILING\\([^\\n]*\\.GUARDRAIL\\.").Count + " (attendu 1)");
+                                Defaire(); note("garde-corps : annulation = " + (_projet.Objets.Count == ng0));
+                            }
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
                             { Tracer("mur", 70, 60, 73, 60, ZTravail()); var mS = _projet.Objets.Last(); mS.Largeur = 0.3; mS.Hauteur = 3.5; mS.Params["Type"] = "Générique - 300 mm"; mS.Params["Épaisseur (m)"] = "0.3"; mS.Params["Hauteur (m)"] = "3.5"; mS.Couleur = "#AA5500";
                               Tracer("mur", 70, 62, 73, 62, ZTravail()); var mT = _projet.Objets.Last(); double pied = mT.Z - mT.Hauteur / 2; ReproduireType(mS.Id, mT.Id);

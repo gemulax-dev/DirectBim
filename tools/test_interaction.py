@@ -118,6 +118,9 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         send({"t": "outil", "k": "escalier", "z": -7.5}); pg.wait_for_timeout(300); clic(-3, -3); clic(-1, -3); clic(2, 1)   # Escalier : deux clics = un message (pas de parcours), le clic suivant recommence
         es = [m for m in pg.evaluate("window.__log") if m.get('t') == 'trace' and m.get('k') == 'escalier']; print('escalier :', es, 'OK' if len(es) == 1 and abs(es[0]['ax'] + 3) < 0.2 and abs(es[0]['bx'] + 1) < 0.2 else 'ECHEC')
+        send({"t": "outil", "k": "garde", "z": -7.5}); pg.wait_for_timeout(300); clic(-3, -3); clic(-1, -3); clic(0, -1)   # Garde-corps : parcours, un message par segment
+        gd = [m for m in pg.evaluate("window.__log") if m.get('t') == 'trace' and m.get('k') == 'garde']; print('garde-corps :', gd, 'OK' if len(gd) == 2 and abs(gd[0]['bx'] + 1) < 0.2 and abs(gd[1]['ax'] + 1) < 0.2 else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         send({"t": "outil", "k": "reseauR", "z": -7.5}); pg.wait_for_timeout(300); clic(1, 2)   # Réseau radial : un clic = centre, nombre et angle demandés côté C#
         rr = derniers('reseauR'); print('réseau radial :', rr, 'OK' if rr and abs(rr[0]['x'] - 1) < 0.2 and abs(rr[0]['y'] - 2) < 0.2 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")

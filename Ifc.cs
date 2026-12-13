@@ -57,6 +57,7 @@ namespace DirectBim
             if (c == "Plafonds") return "IFCCOVERING";   // IFC4 : IfcCovering, PredefinedType CEILING
             if (c == "Toits") return "IFCROOF";          // IFC4 : IfcRoof, PredefinedType FLAT_ROOF (toit plat de départ)
             if (c == "Ossature") return "IFCBEAM";      // IFC4 : IfcBeam, PredefinedType BEAM
+            if (c == "Garde-corps") return "IFCRAILING";   // IFC4 : IfcRailing, PredefinedType GUARDRAIL
             if (c == "Escaliers") return "IFCSTAIRFLIGHT";   // IFC4 : volée d'escalier (exportée en un seul élément par escalier)
             if (c == "Poteaux") return "IFCCOLUMN";      // IFC4 : IfcColumn, PredefinedType COLUMN
             if (c == "Chemins de câbles") return "IFCCABLECARRIERSEGMENT";
@@ -237,6 +238,7 @@ namespace DirectBim
                 if (cl == "IFCROOF") pred = ",.FLAT_ROOF.";
                 if (cl == "IFCCOLUMN") pred = ",.COLUMN.";
                 if (cl == "IFCBEAM") pred = ",.BEAM.";
+                if (cl == "IFCRAILING") pred = ",.GUARDRAIL.";
                 if (cl == "IFCOUTLET") pred = ",.POWEROUTLET.";
                 if (cl == "IFCELECTRICDISTRIBUTIONBOARD") pred = ",.DISTRIBUTIONBOARD.";   // IFC4 : IfcElectricDistributionBoardTypeEnum (énumération de ma connaissance, page buildingSMART non lisible)
                 if (cl == "IFCSWITCHINGDEVICE") pred = ",.TOGGLESWITCH.";
