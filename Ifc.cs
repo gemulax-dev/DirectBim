@@ -285,6 +285,19 @@ namespace DirectBim
                     int eq = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T(cl == "IFCWALL" ? "Qto_WallBaseQuantities" : "Qto_SlabBaseQuantities") + ",$,$,(" + string.Join(",", qs.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eq) + ")");
                 }
+                if ((cl == "IFCBEAM" && axe3d) || (cl == "IFCCOLUMN" && !o.EstCdc))
+                {
+                    // quantités de base IFC4 (Qto_BeamBaseQuantities / Qto_ColumnBaseQuantities) sur le prisme exporté : section lx x ly, longueur lz
+                    // (poids Gross/NetWeight non écrits : pas de masse volumique dans le modèle)
+                    var qb = new List<int>();
+                    Action<string, string, double> qq = (nom, typ, v) => qb.Add(e(typ + "(" + T(nom) + ",$,$," + R(v) + ",$)"));
+                    double secB = lx * ly, lat = 2 * (lx + ly) * lz;
+                    qq("Length", "IFCQUANTITYLENGTH", lz); qq("CrossSectionArea", "IFCQUANTITYAREA", secB);
+                    qq("OuterSurfaceArea", "IFCQUANTITYAREA", lat); qq("GrossSurfaceArea", "IFCQUANTITYAREA", lat + 2 * secB); qq("NetSurfaceArea", "IFCQUANTITYAREA", lat + 2 * secB);
+                    qq("GrossVolume", "IFCQUANTITYVOLUME", secB * lz); qq("NetVolume", "IFCQUANTITYVOLUME", secB * lz);
+                    int eqB = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T(cl == "IFCBEAM" ? "Qto_BeamBaseQuantities" : "Qto_ColumnBaseQuantities") + ",$,$,(" + string.Join(",", qb.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqB) + ")");
+                }
                 if (cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCDOOR" || cl == "IFCWINDOW")
                 {
                     // jeu de propriétés standard IFC4 (Pset_WallCommon, Pset_SlabCommon, Pset_DoorCommon, Pset_WindowCommon) : Reference, IsExternal, LoadBearing (murs, dalles), FireRating
