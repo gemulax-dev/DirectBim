@@ -158,6 +158,9 @@ namespace DirectBim
                             FractionnerObjet(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble(), _jeuFractionMm / 1000);
                             break;
                         }
+                        case "poteau":
+                            OutilPoteau();
+                            break;
                         case "epingler":
                             BasculerEpingle();
                             break;

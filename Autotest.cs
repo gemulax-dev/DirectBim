@@ -385,6 +385,14 @@ namespace DirectBim
                                 var mpb = new Projet { Nom = "ifc-poutre" }; mpb.Objets.Add(Cloner(pb)); var ifcB = Ifc.Exporter(mpb, "poutre");
                                 note("ifc poutre : IFCBEAM BEAM = " + System.Text.RegularExpressions.Regex.Matches(ifcB, "IFCBEAM\\([^\\n]*\\.BEAM\\.").Count + " (attendu 1), axe incliné (composante Z non nulle) = " + System.Text.RegularExpressions.Regex.IsMatch(ifcB, "IFCDIRECTION\\(\\(0\\.99\\d*,0\\.,0\\.0\\d+\\)\\)"));
                             }
+                            {   // poteau : famille « Poteau L x P » créée à la demande, une instance par clic, IFC (IfcColumn)
+                                _poteauB = 0.4; _poteauP = 0.25; int nf0 = _projet.Items.Count(i => i.Genre == "famille"); Item fp = FamillePoteau(); int nf1 = _projet.Items.Count(i => i.Genre == "famille");
+                                note("poteau : famille " + fp.Nom + " (attendu Poteau 400 x 250), catégorie = " + fp.Valeur("Catégorie") + ", seconde demande réutilise la même = " + (FamillePoteau().Id == fp.Id && _projet.Items.Count(i => i.Genre == "famille") == nf1));
+                                int npo = _projet.Objets.Count; PlacerFamille(fp.Id, 140, 60, ZTravail()); var po = _projet.Objets.Last();
+                                note("poteau : posé = " + (_projet.Objets.Count == npo + 1 && po.Bloc == fp.Id) + ", L x P = " + po.Params["L"] + " x " + po.Params["P"] + " (attendu 0,4 x 0,25), H = " + po.Params["H"] + ", catégorie = " + po.Params["Catégorie"] + ", boîte = " + Math.Round(po.LX, 3) + " x " + Math.Round(po.LY, 3) + " x " + Math.Round(po.LZ, 3));
+                                var mpo = new Projet { Nom = "ifc-poteau" }; mpo.Items.Add(fp); mpo.Objets.Add(Cloner(po)); var ifcP = Ifc.Exporter(mpo, "poteau");
+                                note("ifc poteau : IFCCOLUMN COLUMN = " + System.Text.RegularExpressions.Regex.Matches(ifcP, "IFCCOLUMN\\([^\\n]*\\.COLUMN\\.").Count + " (attendu 1)");
+                            }
                             _selIds.Clear(); _selIds.Add(_projet.Objets.First(o => !o.EstCdc).Id); EchelleSelection(0, 0, 2); note("échelle : objet non pris en charge refusé : " + (_etat.Text.StartsWith("Échelle indisponible")));
                             { Tracer("mur", 70, 60, 73, 60, ZTravail()); var mS = _projet.Objets.Last(); mS.Largeur = 0.3; mS.Hauteur = 3.5; mS.Params["Type"] = "Générique - 300 mm"; mS.Params["Épaisseur (m)"] = "0.3"; mS.Params["Hauteur (m)"] = "3.5"; mS.Couleur = "#AA5500";
                               Tracer("mur", 70, 62, 73, 62, ZTravail()); var mT = _projet.Objets.Last(); double pied = mT.Z - mT.Hauteur / 2; ReproduireType(mS.Id, mT.Id);
