@@ -285,6 +285,15 @@ namespace DirectBim
                     int eq = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T(cl == "IFCWALL" ? "Qto_WallBaseQuantities" : "Qto_SlabBaseQuantities") + ",$,$,(" + string.Join(",", qs.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eq) + ")");
                 }
+                if (cl == "IFCDOOR" || cl == "IFCWINDOW")
+                {
+                    // quantités de base IFC4 (Qto_DoorBaseQuantities / Qto_WindowBaseQuantities, de ma connaissance du schéma : Width, Height, Area) : largeur lx, hauteur lz, surface de l'ouverture
+                    var qd = new List<int>();
+                    Action<string, string, double> qo = (nom, typ, v) => qd.Add(e(typ + "(" + T(nom) + ",$,$," + R(v) + ",$)"));
+                    qo("Width", "IFCQUANTITYLENGTH", lx); qo("Height", "IFCQUANTITYLENGTH", lz); qo("Area", "IFCQUANTITYAREA", lx * lz);
+                    int eqD = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T(cl == "IFCDOOR" ? "Qto_DoorBaseQuantities" : "Qto_WindowBaseQuantities") + ",$,$,(" + string.Join(",", qd.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqD) + ")");
+                }
                 if ((cl == "IFCBEAM" && axe3d) || (cl == "IFCCOLUMN" && !o.EstCdc))
                 {
                     // quantités de base IFC4 (Qto_BeamBaseQuantities / Qto_ColumnBaseQuantities) sur le prisme exporté : section lx x ly, longueur lz

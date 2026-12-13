@@ -858,6 +858,7 @@ namespace DirectBim
                                 var ifcT = Ifc.Exporter(mt, "types");
                                 Func<string, int> ct = k => System.Text.RegularExpressions.Regex.Matches(ifcT, k).Count;
                                 note("ifc types : IFCWALLTYPE " + ct("IFCWALLTYPE\\(") + " (attendu 2), IFCSLABTYPE " + ct("IFCSLABTYPE\\(") + " (1), IFCDOORTYPE " + ct("IFCDOORTYPE\\(") + " (1), IFCWINDOWTYPE " + ct("IFCWINDOWTYPE\\(") + " (1), IFCRELDEFINESBYTYPE " + ct("IFCRELDEFINESBYTYPE\\(") + " (5)");
+                                note("ifc quantités porte/fenêtre : Qto_DoorBaseQuantities " + ct("Qto_DoorBaseQuantities") + " (attendu 1), Qto_WindowBaseQuantities " + ct("Qto_WindowBaseQuantities") + " (attendu 1), surface 4 x 2,8 = 11,2 présente = " + ifcT.Contains("IFCQUANTITYAREA('Area',$,$,11.2"));
                             }
                             {
                                 var mm = new Projet { Nom = "ifc-materiaux" };
