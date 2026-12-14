@@ -852,6 +852,17 @@ namespace DirectBim
                               note("ifc circuits : " + cn("IFCDISTRIBUTIONCIRCUIT") + " circuit(s) IFC pour " + _projet.Items.Count(x => x.Genre == "circuit") + " circuit(s) du projet, " + cn("IFCRELASSIGNSTOGROUP") + " affectations, " + cn("IFCRELSERVICESBUILDINGS") + " liaisons au bâtiment, références cassées " + cassees);
                             }
                             }
+                            {   // informations du projet (cartouche) : sans élément aucune ligne, puis seulement les champs renseignés, dans l'ordre
+                                var pi = new Projet { Nom = "infos-projet" };
+                                int avant = InfosProjet.Lignes(pi).Count;
+                                var ii = new Item { Genre = InfosProjet.Genre, Nom = "Informations du projet" };
+                                ii.Params["Client"] = "Mairie de Test"; ii.Params["Numéro du projet"] = "P-042"; ii.Params["Adresse"] = "  "; ii.Params["Statut du projet"] = "APD";
+                                pi.Items.Add(ii);
+                                var lp = InfosProjet.Lignes(pi);
+                                string ordre = string.Join(" > ", lp.Select(x => x[0] + "=" + x[1]));
+                                bool ok = avant == 0 && lp.Count == 3 && ordre == "Numéro du projet=P-042 > Client=Mairie de Test > Statut du projet=APD" && Schemas.Pour("infosprojet").Count >= 6 && Lexique.De("infosprojet").Singulier == "Informations du projet";
+                                note("infos projet : " + (ok ? "OK" : "ECHEC") + " (sans élément : " + avant + " ligne(s), attendu 0 ; avec : " + lp.Count + " (3) ; ordre : " + ordre + ")");
+                            }
                             {   // quantités de base d'un plafond (Qto_CoveringBaseQuantities) : plafond 4 x 3 x 0,1 m
                                 var mpl = new Projet { Nom = "ifc-plafond" };
                                 mpl.Objets.Add(new Objet { Nom = "Plafond", Dossier = "RDC/Plafonds", LX = 4, LY = 3, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Plafonds" }, { "Niveau", "RDC" } } });

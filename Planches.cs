@@ -702,6 +702,7 @@ namespace DirectBim
             DiffuserItem(p); _etat.Text = liste.Nom + " placée sur " + nom + ".";
         }
 
+        internal Projet ProjetCourant { get { return _projet; } }
         internal Item ItemParId(string id) { return _projet.Items.FirstOrDefault(x => x.Id == id); }
         internal List<Placement> PlacementsDe(Item p) { return Placements(p); }
         internal void EnregistrerPlacements(Item p, List<Placement> l) { SauverPlacements(p, l); }
@@ -827,6 +828,7 @@ namespace DirectBim
             };
             foreach (string k in new[] { "Dessiné par", "Vérifié par", "Conçu par", "Approuvé par" })
                 if (v(k).Length > 0) l.Add(new[] { k, v(k) });
+            l.AddRange(InfosProjet.Lignes(_f.ProjetCourant));   // informations du projet (Revit : Project Information)
             return l;
         }
 

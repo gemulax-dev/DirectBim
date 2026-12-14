@@ -73,7 +73,7 @@ namespace DirectBim
             });
             var gerer = onglet("Gérer", new[]
             {
-                groupe("Projet", new UIElement[] { gros("📏", "Niveau", () => AjouterItem("niveau")), gros("🧱", "Ensemble", () => AjouterItem("ensemble")) })
+                groupe("Projet", new UIElement[] { gros("📏", "Niveau", () => AjouterItem("niveau")), gros("🧱", "Ensemble", () => AjouterItem("ensemble")), gros("ℹ", "Infos projet", OuvrirInfosProjet) })
             });
             var exts = new Button { Content = new StackPanel(), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Margin = new Thickness(1) };
             var ce = (StackPanel)exts.Content; ce.Width = 62;

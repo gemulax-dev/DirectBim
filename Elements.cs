@@ -225,6 +225,17 @@ namespace DirectBim
                         new Def("Famille", "Paramètres", "L=0.6;H=0.8;P=0.25", null, false, true),
                         new Def("Famille", "Parties", "0|0|0|L|P|H|#B8C0CC", null, false, true)
                     };
+                case "infosprojet":
+                    return new List<Def>
+                    {
+                        new Def("Projet", "Nom du projet", ""),
+                        new Def("Projet", "Numéro du projet", ""),
+                        new Def("Projet", "Client", ""),
+                        new Def("Projet", "Adresse", ""),
+                        new Def("Projet", "Statut du projet", ""),
+                        new Def("Projet", "Date d'émission du projet", ""),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
                 case "classification":
                     return new List<Def>
                     {

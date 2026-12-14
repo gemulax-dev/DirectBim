@@ -315,7 +315,7 @@ namespace DirectBim
             foreach (string code in Lexique.Codes)
             {
                 string c = code;
-                if (c == "commentaire" || c == "lentille" || c == "annotation" || c == "revision") continue;   // créés depuis leur propre bouton
+                if (c == "commentaire" || c == "lentille" || c == "annotation" || c == "revision" || c == "infosprojet") continue;   // créés depuis leur propre bouton
                 Mot mot = Lexique.De(c);
                 ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " 3D (depuis ma position)" : ""), () => AjouterItem(c));
                 if (c == "vue") ajout("📐 Plan de niveau…", AjouterPlan);
@@ -347,6 +347,14 @@ namespace DirectBim
                 if (d.ShowDialog() == true) it.Params["Chemin du fichier (.dbim)"] = d.FileName;
             }
             FinAjoutItem(it);
+        }
+
+        /// <summary>Bouton « Infos projet » : sélectionne l'élément unique des informations du projet, en le créant au premier appel (voir InfosProjet.cs).</summary>
+        internal void OuvrirInfosProjet()
+        {
+            Item it = InfosProjet.Trouver(_projet);
+            if (it == null) { FinAjoutItem(new Item { Genre = InfosProjet.Genre, Nom = Lexique.De(InfosProjet.Genre).Singulier }); return; }
+            Selectionner(null); _selItem = it; _genreSel = it.Genre; RemplirArbre(); MajChamps();
         }
 
         void FinAjoutItem(Item it)
