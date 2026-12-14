@@ -463,6 +463,27 @@ namespace DirectBim
                                 note("style de ligne : un séparateur de pièces n'est pas une ligne de détail = " + !EstLigneDetail(sepr) + ", défaut sans paramètre = " + StyleDeLigne(sepr));
                                 ls.Params["Style de ligne"] = "Lignes cachées"; Defaire(); Defaire(); _styleLigne = StyleLigneDefaut;
                             }
+                            {   // dupliquer la planche : vide / avec détails / avec vues / avec vues et détails
+                                var vD = new Item { Genre = "vue", Nom = "Vue DupP" }; vD.Params["Type de vue"] = "Plan"; _projet.Items.Add(vD);
+                                var aD = new Item { Genre = "annotation", Nom = "Texte DupP" }; aD.Params["Vue"] = vD.Id; _projet.Items.Add(aD);
+                                var lD = new Item { Genre = "liste", Nom = "Liste DupP" }; _projet.Items.Add(lD);
+                                var pD = new Item { Genre = "planche", Nom = "Planche DupP" }; pD.Params["Numéro"] = "DUP"; pD.Params["Format"] = "A2"; pD.Params["Émetteur"] = "Bureau X"; _projet.Items.Add(pD);
+                                SauverPlacements(pD, new System.Collections.Generic.List<Placement> { new Placement { Id = vD.Id, X = 150, Y = 150, L = 120, H = 90 }, new Placement { Id = lD.Id, X = 300, Y = 150, L = 80, H = 90 } });
+                                int ni0 = _projet.Items.Count;
+                                var d1 = DupliquerPlancheItem(pD, "Planche vide");
+                                note("dupliquer planche vide : cartouche copié = " + (d1.Valeur("Format") == "A2" && d1.Valeur("Émetteur") == "Bureau X") + ", aucune vue = " + (PlacementsDe(d1).Count == 0) + ", numéro libre = « " + d1.Valeur("Numéro") + " » (attendu 001), nom = « " + d1.Nom + " », un seul élément ajouté = " + (_projet.Items.Count == ni0 + 1));
+                                var d2 = DupliquerPlancheItem(pD, "Avec détails");
+                                var p2 = PlacementsDe(d2);
+                                note("dupliquer planche avec détails : nomenclature placée, vue non = " + (p2.Count == 1 && p2[0].Id == lD.Id) + ", position copiée = " + (p2.Count == 1 && Math.Abs(p2[0].X - 300) < 0.5) + ", numéro = « " + d2.Valeur("Numéro") + " » (attendu 002)");
+                                int nv0 = _projet.Items.Count(x => x.Genre == "vue");
+                                var d3 = DupliquerPlancheItem(pD, "Avec vues");
+                                var p3 = PlacementsDe(d3); Item v3 = p3.Select(r => ItemParId(r.Id)).FirstOrDefault(x => x != null && x.Genre == "vue");
+                                note("dupliquer planche avec vues : vue copiée (autre id) = " + (v3 != null && v3.Id != vD.Id && v3.Valeur("Type de vue") == "Plan") + ", une vue de plus = " + (_projet.Items.Count(x => x.Genre == "vue") == nv0 + 1) + ", sans annotation = " + (v3 != null && !_projet.Items.Any(x => x.Genre == "annotation" && x.Valeur("Vue") == v3.Id)) + ", sans nomenclature = " + (p3.Count == 1));
+                                var d4 = DupliquerPlancheItem(pD, "Avec vues et détails");
+                                var p4 = PlacementsDe(d4); Item v4 = p4.Select(r => ItemParId(r.Id)).FirstOrDefault(x => x != null && x.Genre == "vue");
+                                note("dupliquer planche avec vues et détails : vue copiée avec son annotation = " + (v4 != null && _projet.Items.Count(x => x.Genre == "annotation" && x.Valeur("Vue") == v4.Id) == 1) + ", nomenclature placée = " + p4.Any(r => r.Id == lD.Id) + ", original intact = " + (PlacementsDe(pD).Count == 2 && PlacementsDe(pD).Any(r => r.Id == vD.Id)));
+                                var hasard = new[] { d1, d2, d3, d4 }; note("dupliquer planche : numéros tous différents = " + (hasard.Select(x => x.Valeur("Numéro")).Concat(new[] { "DUP" }).Distinct().Count() == 5));
+                            }
                             {   // fil : IfcCableSegment CABLESEGMENT, section ronde sur l'axe 3D (avant : IfcBuildingElementProxy)
                                 var fw = new Objet { Type = "cdc", Nom = "Fil", X = 150, Y = 70, Z = 3, X2 = 154, Y2 = 70, Z2 = 3, Largeur = 0.02, Hauteur = 0.02, Couleur = "#F00020" };
                                 fw.Params["Catégorie"] = "Fils"; fw.Params["Famille"] = "Fil";

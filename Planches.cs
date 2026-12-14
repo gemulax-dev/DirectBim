@@ -712,6 +712,47 @@ namespace DirectBim
             DiffuserItem(p); _etat.Text = liste.Nom + " placée sur " + nom + ".";
         }
 
+        /// <summary>
+        /// Dupliquer la planche. Source Autodesk « Duplicate a Sheet » : « Duplicate Empty Sheet » (cartouche et ses paramètres seulement), « Duplicate with Sheet Detailing » (en plus nomenclatures, légendes, annotations),
+        /// « Duplicate with Views » (en plus les vues, copiées par « Duplicate » = éléments du modèle, ou « Duplicate with detailing » = avec annotations). Modes de DirectBIM : « Planche vide », « Avec détails »,
+        /// « Avec vues », « Avec vues et détails ». SUPPOSITIONS : la page ne dit rien du nom ni du numéro de la copie (nom = « nom - Copie n », numéro = premier numéro libre) ; « dupliquer en dépendante » n'existe pas
+        /// encore (pas de vues dépendantes) ; les nomenclatures et légendes sont placées telles quelles (mêmes éléments), non copiées.
+        /// </summary>
+        internal Item DupliquerPlancheItem(Item p, string mode)
+        {
+            bool vues = mode == "Avec vues" || mode == "Avec vues et détails", details = mode == "Avec détails" || mode == "Avec vues et détails";
+            int n = 1; while (_projet.Items.Any(x => x.Genre == "planche" && x.Nom == p.Nom + " - Copie " + n)) n++;
+            var c = new Item { Genre = "planche", Nom = p.Nom + " - Copie " + n };
+            foreach (var kv in p.Params) if (kv.Key != "Numéro" && kv.Key != "Modifié par" && kv.Key != ClePlacements && kv.Key != "Vues placées") c.Params[kv.Key] = kv.Value;
+            c.Params["Numéro"] = Schemas.NumeroPlancheLibre(_projet.Items);
+            c.Params["Modifié par"] = _moi.Pseudo;
+            _projet.Items.Add(c); DiffuserItem(c);
+            if (vues || details)
+            {
+                var res = new List<Placement>();
+                foreach (Placement r in Placements(p))
+                {
+                    Item src = _projet.Items.FirstOrDefault(x => x.Id == r.Id); if (src == null) continue;
+                    if (src.Genre == "vue") { if (!vues) continue; src = CopierVue(src, mode == "Avec vues et détails", false); }
+                    else if (!details) continue;
+                    res.Add(new Placement { Id = src.Id, X = r.X, Y = r.Y, L = r.L, H = r.H });
+                }
+                if (res.Count > 0) SauverPlacements(c, res);
+            }
+            RemplirArbre();
+            return c;
+        }
+
+        void DupliquerPlanche()
+        {
+            Item p = _selItem != null && _selItem.Genre == "planche" ? _selItem : null;
+            if (p == null) { _etat.Text = "Sélectionne une planche à dupliquer."; return; }
+            string mode = Choisir("Dupliquer la planche", new[] { "Planche vide", "Avec détails", "Avec vues", "Avec vues et détails" }); if (string.IsNullOrEmpty(mode)) return;
+            Item c = DupliquerPlancheItem(p, mode);
+            Selectionner(null); _selItem = c; _genreSel = "planche"; RemplirArbre(); MajChamps();
+            _etat.Text = "Planche « " + c.Nom + " » (numéro " + c.Valeur("Numéro") + ") créée : " + mode.ToLowerInvariant() + ".";
+        }
+
         internal Projet ProjetCourant { get { return _projet; } }
         internal Item ItemParId(string id) { return _projet.Items.FirstOrDefault(x => x.Id == id); }
         internal List<Placement> PlacementsDe(Item p) { return Placements(p); }

@@ -378,11 +378,18 @@ namespace DirectBim
             Item v = _ongletActif ?? _selItem;
             if (v == null || v.Genre != "vue") { _etat.Text = "Ouvre ou sélectionne une vue à dupliquer."; return; }
             string mode = Choisir("Dupliquer la vue", new[] { "Dupliquer", "Dupliquer avec détails" }); if (string.IsNullOrEmpty(mode)) return;
+            Item c = CopierVue(v, mode == "Dupliquer avec détails", true);
+            _etat.Text = "Vue « " + c.Nom + " » créée" + (mode == "Dupliquer" ? "." : " avec ses annotations.");
+        }
+
+        /// <summary>Copie d'une vue (réglages, et avec détails ses annotations) ; ajoutée au projet et diffusée. « Planche » et « Numéro de la planche » ne sont pas recopiés : la copie n'est sur aucune planche.</summary>
+        internal Item CopierVue(Item v, bool avecDetails, bool selectionner)
+        {
             int n = 1; while (_projet.Items.Any(x => x.Genre == "vue" && x.Nom == v.Nom + " - Copie " + n)) n++;
             var c = new Item { Genre = "vue", Nom = v.Nom + " - Copie " + n };
             foreach (var kv in v.Params) if (kv.Key != "Planche" && kv.Key != "Numéro de la planche" && kv.Key != "Modifié par") c.Params[kv.Key] = kv.Value;
-            FinAjoutItem(c);
-            if (mode == "Dupliquer avec détails")
+            if (selectionner) FinAjoutItem(c); else { c.Params["Modifié par"] = _moi.Pseudo; _projet.Items.Add(c); DiffuserItem(c); }
+            if (avecDetails)
             {
                 foreach (Item a in _projet.Items.Where(x => x.Genre == "annotation" && x.Valeur("Vue") == v.Id).ToList())
                 {
@@ -392,7 +399,7 @@ namespace DirectBim
                 }
                 RemplirArbre();
             }
-            _etat.Text = "Vue « " + c.Nom + " » créée" + (mode == "Dupliquer" ? "." : " avec ses annotations.");
+            return c;
         }
 
         void AjouterPlan()
