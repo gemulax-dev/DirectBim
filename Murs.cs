@@ -90,19 +90,73 @@ namespace DirectBim
             return Math.Round((o.Z - o.Hauteur / 2) - AltitudeNiveauDecalee(nv ?? ""), 4);
         }
 
-        /// <summary>Hauteur non connectée (m) : le pied reste en place, le haut monte ou descend (Autodesk : Unconnected Height, mesurée vers le haut depuis la base).</summary>
+        const string MurNonConnecte = "Non connectée";
+
+        /// <summary>Contrainte supérieure : « Non connectée » ou le nom du niveau jusqu'où monte le mur. Source Autodesk « Wall Instance Properties » (Top Constraint : le mur monte jusqu'à un niveau ; Top Offset : décalage depuis ce niveau, actif seulement avec un niveau ; Unconnected Height : hauteur depuis la base).</summary>
+        string ContrainteSupMur(Objet o) { string v; return o.Params.TryGetValue("Contrainte supérieure", out v) && v.Length > 0 ? v : MurNonConnecte; }
+
+        double DecalageSupMur(Objet o) { string v; return o.Params.TryGetValue("Décalage supérieur (m)", out v) ? P(v) : 0; }
+
+        /// <summary>Remet le haut du mur à « altitude du niveau + décalage supérieur » (le pied reste). Vrai si la hauteur obtenue est valable.</summary>
+        bool AppliquerContrainteSupMur(Objet o)
+        {
+            string c = ContrainteSupMur(o);
+            if (c == MurNonConnecte) return true;
+            if (!_projet.Items.Any(i => i.Genre == "niveau" && i.Nom == c)) return false;
+            double pied = o.Z - o.Hauteur / 2, h = AltitudeNiveauDecalee(c) + DecalageSupMur(o) - pied;
+            if (h < 0.01 || h > 100) return false;
+            o.Hauteur = Math.Round(h, 4); o.Z = o.Z2 = pied + o.Hauteur / 2;
+            o.Params["Hauteur (m)"] = o.Hauteur.ToString("0.###", Inv);
+            return true;
+        }
+
+        void FixerContrainteSupMur(Objet o, string c)
+        {
+            if (string.IsNullOrEmpty(c) || c == MurNonConnecte) { o.Params.Remove("Contrainte supérieure"); o.Params.Remove("Décalage supérieur (m)"); return; }
+            string avant; bool a = o.Params.TryGetValue("Contrainte supérieure", out avant); double da = DecalageSupMur(o); double ha = o.Hauteur, za = o.Z;
+            o.Params["Contrainte supérieure"] = c; if (!o.Params.ContainsKey("Décalage supérieur (m)")) o.Params["Décalage supérieur (m)"] = "0";
+            if (!AppliquerContrainteSupMur(o))
+            {   // niveau inconnu ou plus bas que le pied : refus, mur inchangé
+                if (a) o.Params["Contrainte supérieure"] = avant; else { o.Params.Remove("Contrainte supérieure"); o.Params.Remove("Décalage supérieur (m)"); }
+                o.Hauteur = ha; o.Z = o.Z2 = za; _etat.Text = "Contrainte supérieure refusée : le niveau « " + c + " » n'est pas au-dessus du pied du mur.";
+            }
+        }
+
+        void FixerDecalageSupMur(Objet o, double d)
+        {
+            if (ContrainteSupMur(o) == MurNonConnecte) { _etat.Text = "Décalage supérieur : choisis d'abord un niveau en contrainte supérieure."; return; }
+            string avant = o.Params.ContainsKey("Décalage supérieur (m)") ? o.Params["Décalage supérieur (m)"] : "0"; double ha = o.Hauteur, za = o.Z;
+            o.Params["Décalage supérieur (m)"] = d.ToString("0.###", Inv);
+            if (!AppliquerContrainteSupMur(o)) { o.Params["Décalage supérieur (m)"] = avant; o.Hauteur = ha; o.Z = o.Z2 = za; _etat.Text = "Décalage supérieur refusé : le haut passerait sous le pied du mur."; }
+        }
+
+        /// <summary>Quand l'altitude d'un niveau change, les murs contraints par ce niveau suivent (Revit : le mur reste attaché à son niveau supérieur). Renvoie les murs modifiés.</summary>
+        List<Objet> RecalerMursContraints()
+        {
+            var l = new List<Objet>();
+            foreach (Objet o in _projet.Objets.Where(EstMur).ToList())
+            {
+                if (ContrainteSupMur(o) == MurNonConnecte) continue;
+                double h0 = o.Hauteur; if (AppliquerContrainteSupMur(o) && Math.Abs(o.Hauteur - h0) > 1e-9) l.Add(o);
+            }
+            return l;
+        }
+
+        /// <summary>Hauteur non connectée (m) : le pied reste en place, le haut monte ou descend (Autodesk : Unconnected Height, mesurée vers le haut depuis la base). La saisir détache le mur de son niveau supérieur.</summary>
         void FixerHauteurMur(Objet o, double h)
         {
             if (h < 0.01 || h > 100) return;
             double pied = o.Z - o.Hauteur / 2; o.Hauteur = h; o.Z = o.Z2 = pied + h / 2;
             o.Params["Hauteur (m)"] = h.ToString("0.###", Inv);
+            o.Params.Remove("Contrainte supérieure"); o.Params.Remove("Décalage supérieur (m)");
         }
 
-        /// <summary>Décalage de base : le mur garde sa hauteur et glisse verticalement pour que son pied soit à « niveau + décalage ».</summary>
+        /// <summary>Décalage de base : le mur garde sa hauteur et glisse verticalement pour que son pied soit à « niveau + décalage » ; avec une contrainte supérieure, le haut reste au niveau et la hauteur change.</summary>
         void FixerDecalageBaseMur(Objet o, double d)
         {
             string nv; o.Params.TryGetValue("Niveau", out nv);
-            double pied = AltitudeNiveauDecalee(nv ?? "") + d; o.Z = o.Z2 = pied + o.Hauteur / 2;
+            double pied = AltitudeNiveauDecalee(nv ?? "") + d, h0 = o.Hauteur, z0 = o.Z; o.Z = o.Z2 = pied + o.Hauteur / 2;
+            if (ContrainteSupMur(o) != MurNonConnecte && !AppliquerContrainteSupMur(o)) { o.Hauteur = h0; o.Z = o.Z2 = z0; _etat.Text = "Décalage de base refusé : le pied passerait au-dessus du haut du mur."; return; }
             o.Params["Décalage de base (m)"] = d.ToString("0.###", Inv);
         }
     }

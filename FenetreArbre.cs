@@ -171,6 +171,7 @@ namespace DirectBim
                     {
                         it.Params["Modifié par"] = _moi.Pseudo;
                         RemplirArbre(); DiffuserItem(it);
+                        if (it.Genre == "niveau") foreach (Objet m in RecalerMursContraints()) { Reconstruire(m); Diffuser(m); }
                         if (it.Genre == "lien") ReconstruireLiens();
                         MajChamps();
                     },
@@ -217,6 +218,8 @@ namespace DirectBim
                 if (EstMur(o))
                 {
                     l.Add(new Ligne { Section = "Position", Titre = "Décalage de base (m)", Valeur = N(DecalageBaseMur(o)), Appliquer = v => FixerDecalageBaseMur(o, P(v)) });
+                    l.Add(new Ligne { Section = "Contraintes", Titre = "Contrainte supérieure", Valeur = ContrainteSupMur(o), Choix = new[] { MurNonConnecte }.Concat(Niveaux()).ToArray(), Appliquer = v => FixerContrainteSupMur(o, v) });
+                    l.Add(new Ligne { Section = "Contraintes", Titre = "Décalage supérieur (m)", Valeur = N(DecalageSupMur(o)), Appliquer = v => FixerDecalageSupMur(o, P(v)) });
                     l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur non connectée (m)", Valeur = N(o.Hauteur), Appliquer = v => FixerHauteurMur(o, P(v)) });
                 }
                 else if (EstPoutre(o))

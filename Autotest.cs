@@ -448,6 +448,18 @@ namespace DirectBim
                             { Tracer("mur", 70, 64, 73, 64, ZTravail()); var mH = _projet.Objets.Last(); double pied0 = mH.Z - mH.Hauteur / 2, h0 = mH.Hauteur;
                               FixerHauteurMur(mH, 4); note("mur : hauteur non connectée 4 -> pied inchangé = " + (Math.Abs(mH.Z - 2 - pied0) < 1e-9) + ", haut = " + Math.Round(mH.Z + 2, 3) + " (attendu " + Math.Round(pied0 + 4, 3) + "), paramètre = " + mH.Params["Hauteur (m)"] + " (attendu 4)");
                               double d0 = DecalageBaseMur(mH); FixerDecalageBaseMur(mH, d0 + 0.5); note("mur : décalage de base +0,5 -> pied = " + Math.Round(mH.Z - mH.Hauteur / 2 - pied0, 3) + " (attendu 0,5), hauteur conservée = " + (mH.Hauteur == 4) + ", relu = " + DecalageBaseMur(mH) + " (attendu " + (d0 + 0.5) + ")"); }
+                            { var nivC = _projet.Items.Where(i => i.Genre == "niveau").OrderBy(i => P(i.Valeur("Altitude (m)", "0"))).ToList();
+                              if (nivC.Count >= 2)
+                              { Tracer("mur", 70, 66, 73, 66, ZTravail()); var mC = _projet.Objets.Last(); string nvC; mC.Params.TryGetValue("Niveau", out nvC);
+                                var sup = nivC.FirstOrDefault(i => AltitudeNiveauDecalee(i.Nom) > AltitudeNiveauDecalee(nvC ?? "") + 0.5); double piedC = mC.Z - mC.Hauteur / 2;
+                                if (sup != null)
+                                { FixerContrainteSupMur(mC, sup.Nom); note("mur : contrainte supérieure « " + sup.Nom + " » -> haut = " + Math.Round(mC.Z + mC.Hauteur / 2, 3) + " (attendu " + Math.Round(AltitudeNiveauDecalee(sup.Nom), 3) + "), pied inchangé = " + (Math.Abs(mC.Z - mC.Hauteur / 2 - piedC) < 1e-9));
+                                  FixerDecalageSupMur(mC, -0.2); note("mur : décalage supérieur -0,2 -> haut = " + Math.Round(mC.Z + mC.Hauteur / 2, 3) + " (attendu " + Math.Round(AltitudeNiveauDecalee(sup.Nom) - 0.2, 3) + ")");
+                                  double dbC = DecalageBaseMur(mC); FixerDecalageBaseMur(mC, dbC + 0.3); note("mur : décalage de base +0,3 sous contrainte -> haut inchangé = " + (Math.Abs(mC.Z + mC.Hauteur / 2 - (AltitudeNiveauDecalee(sup.Nom) - 0.2)) < 1e-6) + ", pied = " + Math.Round(mC.Z - mC.Hauteur / 2 - piedC, 3) + " (attendu 0,3)");
+                                  double h1 = mC.Hauteur; FixerDecalageSupMur(mC, -1000); note("mur : décalage supérieur absurde refusé = " + (mC.Hauteur == h1));
+                                  FixerHauteurMur(mC, 2.5); note("mur : hauteur non connectée détache = " + (ContrainteSupMur(mC) == "Non connectée") + ", hauteur " + mC.Hauteur + " (attendu 2,5)"); }
+                                else note("mur : contrainte supérieure, aucun niveau assez haut, non testé"); }
+                              else note("mur : contrainte supérieure, moins de deux niveaux, non testé"); }
                             _selIds.Clear(); _selIds.Add(mA.Id); BasculerEpingle(); double xa = mA.X; DeplacerSelection(new[] { mA.Id }, 1, 0, 0); note("épinglé : déplacement bloqué = " + (mA.X == xa)); BasculerEpingle();
                             Tracer("grille", 0, -30, 10, -30, ZTravail()); Tracer("grille", 0, -32, 10, -32, ZTravail());
                             note("quadrillages : " + string.Join(",", _projet.Objets.Where(o => o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Quadrillages").Select(o => o.Nom)) + " (attendu 1,2)");
