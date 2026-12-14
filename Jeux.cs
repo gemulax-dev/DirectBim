@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace DirectBIM
+namespace DirectBim
 {
     /// <summary>
     /// Jeux de planches enregistrés pour l'export PDF (genre « jeu »). Source Autodesk : « Work with View/Sheet Sets for Export » (créer, renommer,
