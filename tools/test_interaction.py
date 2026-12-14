@@ -321,6 +321,25 @@ with sync_playwright() as p:
         vc = json.loads(pg.evaluate("window.__vecteur()"))
         pc = [q for q in vc['polys'] if q['k'] in ('bas', 'fam') and all(abs(c[1] + 2) <= 0.0101 for c in q['pts']) and abs(max(c[0] for c in q['pts']) - 2) < 0.02]
         print('conduit dans le plan :', len(pc), 'polygone(s) (1)', 'OK' if len(pc) == 1 else 'ECHEC')
+        # style de ligne des lignes de détail : plume et motif (StylesLigne.cs, suppositions d'épaisseur et de tirets)
+        def ldet(i, y, x2, sty):
+            q = dict(id='ld%d' % i, src='ld%d' % i, c=True, x=0, y=y, z=-7.52, x2=x2, y2=y, z2=-7.52, lx=0, ly=0, lz=0, w=0.03, h=0.03, col='#000000', cat='Lignes', cx=x2 / 2, cy=y, cz=-7.52, ax=x2 / 2, ay=y, az=-7.52)
+            if sty: q['sty'] = sty
+            return q
+        send({"t": "patch", "objets": [ldet(1, 21, 4, 'Lignes fines'), ldet(2, 22, 4, None), ldet(3, 23, 4, 'Lignes larges'), ldet(4, 24, 4, 'Lignes cachées'), ldet(5, 25, 6, 'Axe'), ldet(6, 26, 4, 'Inconnu')], "sel": []}); pg.wait_for_timeout(300)
+        send({"t": "annots", "den": 100, "l": [], "rep": []}); pg.wait_for_timeout(200)
+        send({"t": "plan", "z": -7.52, "cut": 1.2, "depth": 2.5, "style": "cachee", "nom": "Plan lignes", "haut": False}); pg.wait_for_timeout(500)
+        vs = json.loads(pg.evaluate("window.__vecteur()"))
+        def ys(y): return [l for l in vs['lines'] if abs(l['a'][1] - y) < 1e-6 and abs(l['b'][1] - y) < 1e-6]
+        def lg(l): return abs(l['b'][0] - l['a'][0])
+        fine, moy, lar, cach, axe, inc = ys(21), ys(22), ys(23), ys(24), ys(25), ys(26)
+        ok_pl = len(fine) == 1 and fine[0]['pen'] == 0.13 and len(moy) == 1 and moy[0]['pen'] == 0.25 and len(lar) == 1 and lar[0]['pen'] == 0.5 and len(inc) == 1 and inc[0]['pen'] == 0.25
+        print('style de ligne : plumes fine/moyenne(défaut)/large/inconnu', [len(fine), len(moy), len(lar), len(inc)], 'OK' if ok_pl else 'ECHEC')
+        ok_ca = len(cach) == 9 and all(l['pen'] == 0.18 for l in cach) and abs(lg(cach[0]) - 0.3) < 1e-6 and abs(cach[1]['a'][0] - 0.45) < 1e-6 and abs(sum(lg(l) for l in cach) - 2.7) < 1e-6
+        print('style de ligne : lignes cachées', len(cach), 'tirets (9), premier', round(lg(cach[0]), 4), '(0,3), longueur totale', round(sum(lg(l) for l in cach), 4), '(2,7)', 'OK' if ok_ca else 'ECHEC')
+        longs = [l for l in axe if lg(l) > 0.5]; pts_ = [l for l in axe if lg(l) <= 0.5]
+        ok_ax = len(longs) == 4 and len(pts_) == 3 and abs(lg(longs[0]) - 1.2) < 1e-6 and abs(lg(pts_[0]) - 0.05) < 1e-6 and abs(pts_[0]['a'][0] - 1.4) < 1e-6 and abs(max(l['b'][0] for l in axe) - 6) < 1e-6
+        print('style de ligne : axe', len(longs), 'traits (4) et', len(pts_), 'points (3)', 'OK' if ok_ax else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

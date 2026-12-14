@@ -1719,6 +1719,25 @@ function nuageArcs(pts, T) {
   return arcs;
 }
 
+// Style de ligne d'une ligne de détail (StylesLigne.cs). Plumes en mm papier ; motifs en mm papier x échelle (den) : SUPPOSITIONS, pas de référence Autodesk.
+// Absent ou inconnu = « Lignes moyennes » (0,25, l'épaisseur d'avant). Motif = suite trait / vide / trait / vide… (un trait de 0 = point).
+const STYLES_LIGNE = {
+  'Lignes fines': { pen: 0.13 }, 'Lignes moyennes': { pen: 0.25 }, 'Lignes larges': { pen: 0.50 },
+  'Lignes cachées': { pen: 0.18, motif: [0.003, 0.0015] }, 'Axe': { pen: 0.18, motif: [0.012, 0.002, 0.0, 0.002] }
+};
+function traitStyle(P, a, b, sty, den) {
+  const st = STYLES_LIGNE[sty] || STYLES_LIGNE['Lignes moyennes'];
+  if (!st.motif) { P.lines.push({ a, b, pen: st.pen }); return; }
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1e-9) return;
+  const ux = dx / L, uy = dy / L, pt = 0.0005 * den;   // un « point » = trait de 0,5 mm papier
+  let s = 0;
+  for (let k = 0; s < L - 1e-9; k++) {
+    const m = st.motif[k % st.motif.length] * den, vide = k % 2 === 1;
+    if (!vide) { const len = m === 0 ? pt : m, e = Math.min(L, s + len); P.lines.push({ a: [a[0] + ux * s, a[1] + uy * s], b: [a[0] + ux * e, a[1] + uy * e], pen: st.pen }); s += len; }
+    else s += m;
+  }
+}
+
 function prims2d() {
   const P = { polys: [], lines: [], texts: [], liens: [], den: annots.den || 100 };
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
@@ -1743,7 +1762,7 @@ function prims2d() {
       P.texts.push({ x: c[0], y: c[1], h: 0.0035 * den, rot: 0, txt: String(o.nom || '') }); continue;
     }
     if (o.cat === 'Séparateurs de pièces' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zhi + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.35, sep: true }); continue; }   // séparateur de pièces : visible dans le plan, ferme les pièces
-    if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zhi + 0.01) P.lines.push({ a: [o.x, o.y], b: [o.x2, o.y2], pen: 0.25 }); continue; }   // ligne de détail
+    if (o.cat === 'Lignes' && o.c) { if (o.z >= zlo - 0.01 && o.z <= zhi + 0.01) traitStyle(P, [o.x, o.y], [o.x2, o.y2], o.sty, den); continue; }   // ligne de détail
     const estCdc = estReseau(o.cat) && o.c;
     if (o.cat === 'Plafonds' && planM.haut && !o.c) {   // plan de plafond : contour fin du plafond, sans remplissage
       if (o.z + o.lz >= zlo && o.z <= zhi) { const q = [[o.x - o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y + o.ly / 2], [o.x - o.lx / 2, o.y + o.ly / 2]]; for (let i = 0; i < 4; i++) P.lines.push({ a: q[i], b: q[(i + 1) % 4], pen: PLUME.dessous }); }

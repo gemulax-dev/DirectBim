@@ -238,10 +238,12 @@ namespace DirectBim
                 l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur (m)", Valeur = N(o.LZ), Appliquer = v => o.LZ = P(v) });
             }
             l.Add(new Ligne { Section = "Apparence", Titre = "Couleur", Valeur = o.Couleur, Appliquer = v => o.Couleur = v });
+            if (EstLigneDetail(o)) l.Add(new Ligne { Section = "Apparence", Titre = "Style de ligne", Valeur = StyleDeLigne(o), Choix = StylesLigne, Appliquer = v => { if (StylesLigne.Contains(v)) o.Params["Style de ligne"] = v; } });
             string catFav = o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"].Length > 0 ? o.Params["Catégorie"] : (o.EstCdc ? "CDC" : "Équipement");
             foreach (var kv in o.Params.OrderBy(k => k.Key, StringComparer.CurrentCultureIgnoreCase).ToList())
             {
                 string cle = kv.Key;
+                if (cle == "Style de ligne" && EstLigneDetail(o)) continue;   // déjà proposé dans « Apparence »
                 l.Add(new Ligne { Section = "Paramètres", Titre = cle, Valeur = kv.Value, CleFav = catFav + "|" + cle, Appliquer = v => o.Params[cle] = v });
             }
             l.Add(new Ligne

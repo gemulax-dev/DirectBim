@@ -610,6 +610,7 @@ namespace DirectBim
                     if (Math.Abs(t[0] - t[2]) + Math.Abs(t[1] - t[3]) < 1e-4) continue;
                     var l = new Objet { Dossier = _dossierSel, Type = "cdc", Nom = k == "separateur" ? "Séparateur de pièces" : "Ligne", X = t[0], Y = t[1], Z = z, X2 = t[2], Y2 = t[3], Z2 = z, Largeur = 0.03, Hauteur = 0.03, Couleur = k == "separateur" ? "#F00020" : "#0B0B0D" };
                     l.Params["Catégorie"] = k == "separateur" ? "Séparateurs de pièces" : "Lignes"; l.Params["Famille"] = k == "separateur" ? "Séparateur de pièces" : "Ligne de détail";
+                    if (k != "separateur") l.Params["Style de ligne"] = _styleLigne;
                     if (niveau.Length > 0) l.Params["Niveau"] = niveau;
                     AssurerAncre(l);
                     _projet.Objets.Add(l); Diffuser(l);

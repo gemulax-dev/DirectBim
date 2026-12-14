@@ -446,6 +446,23 @@ namespace DirectBim
                                 note("ifc garde-corps : Pset_RailingCommon " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Pset_RailingCommon'").Count + " (attendu 1), Height 1 : " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Height',\\$,IFCPOSITIVELENGTHMEASURE\\(1[.,]").Count + " (1), IsExternal : " + ifcG.Contains("'IsExternal'"));
                                 Defaire(); note("garde-corps : annulation = " + (_projet.Objets.Count == ng0));
                             }
+                            {   // style de ligne des lignes de détail : paramètre posé au tracé, modifiable (propriétés et bouton), annulable
+                                _styleLigne = "Lignes cachées"; double zl = ZTravail(); int nl0 = _projet.Objets.Count;
+                                Tracer("ligne", 160, 60, 164, 60, zl); var ls = _projet.Objets.Last();
+                                note("style de ligne : ligne créée = " + (_projet.Objets.Count == nl0 + 1 && EstLigneDetail(ls)) + ", style = « " + StyleDeLigne(ls) + " » (attendu Lignes cachées), paramètre = " + ls.Params.ContainsKey("Style de ligne"));
+                                var ligneSt = LignesObjet(ls).FirstOrDefault(x => x.Titre == "Style de ligne");
+                                note("style de ligne : ligne de propriétés avec choix = " + (ligneSt != null && ligneSt.Choix != null && ligneSt.Choix.Length == StylesLigne.Length) + ", une seule fois dans les paramètres = " + (LignesObjet(ls).Count(x => x.Titre == "Style de ligne") == 1));
+                                ligneSt.Appliquer("Lignes larges"); note("style de ligne : changé par les propriétés = " + StyleDeLigne(ls) + " (attendu Lignes larges)");
+                                ligneSt.Appliquer("Style inconnu"); note("style de ligne : valeur inconnue refusée = " + (StyleDeLigne(ls) == "Lignes larges"));
+                                _selIds.Clear(); _selIds.Add(ls.Id); _styleLigne = "Axe"; Modifier("Style de ligne", new[] { ls }, q => q.Params["Style de ligne"] = "Axe", true);
+                                note("style de ligne : modifié sur la sélection = " + StyleDeLigne(ls) + " (attendu Axe)");
+                                Defaire(); note("style de ligne : annulation = " + StyleDeLigne(ls) + " (attendu Lignes larges)");
+                                Tracer("rect", 170, 60, 172, 62, zl); var rs = _projet.Objets.Skip(_projet.Objets.Count - 4).ToList();
+                                note("style de ligne : rectangle = 4 lignes de style Axe : " + rs.All(q => EstLigneDetail(q) && StyleDeLigne(q) == "Axe"));
+                                var sepr = new Objet { Type = "cdc", Nom = "Séparateur", X = 0, Y = 0, Z = 0, X2 = 1, Y2 = 0, Z2 = 0 }; sepr.Params["Catégorie"] = "Séparateurs de pièces";
+                                note("style de ligne : un séparateur de pièces n'est pas une ligne de détail = " + !EstLigneDetail(sepr) + ", défaut sans paramètre = " + StyleDeLigne(sepr));
+                                ls.Params["Style de ligne"] = "Lignes cachées"; Defaire(); Defaire(); _styleLigne = StyleLigneDefaut;
+                            }
                             {   // fil : IfcCableSegment CABLESEGMENT, section ronde sur l'axe 3D (avant : IfcBuildingElementProxy)
                                 var fw = new Objet { Type = "cdc", Nom = "Fil", X = 150, Y = 70, Z = 3, X2 = 154, Y2 = 70, Z2 = 3, Largeur = 0.02, Hauteur = 0.02, Couleur = "#F00020" };
                                 fw.Params["Catégorie"] = "Fils"; fw.Params["Famille"] = "Fil";
