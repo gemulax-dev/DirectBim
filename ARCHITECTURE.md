@@ -231,3 +231,5 @@ Bulles de détail : `TracerDetail` / `BullesDetail` (Planches.cs) ; message JS `
 `Semelles.cs` : outil « Semelle » (ruban « Semelle » = `OutilSemelle`, « Réglages semelle » = `ReglagesSemelle`) : crée à la demande la famille « Semelle L x P x H » (catégorie « Fondations », partie décalée de -H pour que le dessus soit au plan de travail) ; IFC : `Ifc.Classe` Fondations → IfcFooting (PAD_FOOTING), l'extrusion est abaissée de LZ.
 
 **Murs, contrainte supérieure** (`Murs.cs`) : paramètres « Contrainte supérieure » (absent = Non connectée, sinon nom du niveau) et « Décalage supérieur (m) » ; `AppliquerContrainteSupMur` recalcule hauteur et Z (pied fixe) ; `RecalerMursContraints` est appelé à la modification d'un niveau (`FenetreArbre.cs`). Autotest : lignes « mur : contrainte supérieure… ».
+
+`Jeux.cs` : jeux de planches enregistrés (genre `jeu`, paramètre « Planches » = numéros ou noms séparés par « ; », l'ordre du texte = ordre des pages). `PlanchesDuJeu(items, jeu)` résout les entrées (numéro puis nom, inconnues et doublons ignorés) ; `ExporterJeuPdf(chemin, jeu)` l'utilise ; bouton « Nouveau jeu » (`NouveauJeu`). Étape Autotest « jeux de planches ».
