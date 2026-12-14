@@ -267,6 +267,7 @@ namespace DirectBim
                         new Def("Charges", "Charge estimée (VA)", "", null, true),
                         new Def("Charges", "Nombre d'éléments", "", null, true),
                         new Def("Protection", "Calibre (A)", ""),
+                        new Def("Protection", "Cadre (A)", ""),
                         new Def("Protection", "Contrôle", "", null, true),
                         new Def("Câblage", "Longueur (m)", "", null, true),
                         new Def("Câblage", "Section (mm²)", ""),

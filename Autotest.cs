@@ -872,6 +872,17 @@ namespace DirectBim
                                     cir.Params["Facteur de puissance"] = ""; RecalculerCircuits();
                                     note("sans facteur : " + cir.Valeur("Puissance active (W)") + " W (attendu " + cir.Valeur("Charge apparente (VA)") + ", facteur de départ 1)");
                                 } catch (Exception ex) { note("ECHEC bloc facteur de puissance : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // cadre du circuit : calibre au-dessus du cadre = contrôle « Calibre supérieur au cadre »
+                                    string calAvant = cir.Valeur("Calibre (A)"), cadAvant = cir.Valeur("Cadre (A)"), cal0 = Num(calAvant) > 0 ? calAvant : "16";
+                                    cir.Params["Calibre (A)"] = (Num(cal0) + 100).ToString("0", Inv2); cir.Params["Cadre (A)"] = cal0; RecalculerCircuits();
+                                    string c1 = cir.Valeur("Contrôle");
+                                    cir.Params["Cadre (A)"] = (Num(cal0) + 200).ToString("0", Inv2); RecalculerCircuits();
+                                    string c2 = cir.Valeur("Contrôle");
+                                    cir.Params["Cadre (A)"] = ""; RecalculerCircuits();
+                                    string c3 = cir.Valeur("Contrôle");
+                                    cir.Params["Calibre (A)"] = calAvant; cir.Params["Cadre (A)"] = cadAvant; RecalculerCircuits();
+                                    note("cadre du circuit : calibre > cadre -> « " + c1 + " » (attendu Calibre supérieur au cadre : " + (c1 == "Calibre supérieur au cadre") + ") ; calibre <= cadre -> « " + c2 + " » (" + (c2 != "Calibre supérieur au cadre") + ") ; sans cadre -> « " + c3 + " » (" + (c3 != "Calibre supérieur au cadre") + ")");
+                                } catch (Exception ex) { note("ECHEC bloc cadre du circuit : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
                                     RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");
