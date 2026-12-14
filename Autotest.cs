@@ -443,6 +443,7 @@ namespace DirectBim
                                 var mg = new Projet { Nom = "ifc-garde" }; mg.Objets.Add(Cloner(gc)); var ifcG = Ifc.Exporter(mg, "garde");
                                 note("ifc garde-corps : IFCRAILING GUARDRAIL = " + System.Text.RegularExpressions.Regex.Matches(ifcG, "IFCRAILING\\([^\\n]*\\.GUARDRAIL\\.").Count + " (attendu 1)");
                                 note("ifc quantités garde-corps : Qto_RailingBaseQuantities " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Qto_RailingBaseQuantities'").Count + " (attendu 1), Length 4 : " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Length',\\$,\\$,4[.,]").Count + " (attendu 1)");
+                                note("ifc garde-corps : Pset_RailingCommon " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Pset_RailingCommon'").Count + " (attendu 1), Height 1 : " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Height',\\$,IFCPOSITIVELENGTHMEASURE\\(1[.,]").Count + " (1), IsExternal : " + ifcG.Contains("'IsExternal'"));
                                 Defaire(); note("garde-corps : annulation = " + (_projet.Objets.Count == ng0));
                             }
                             {   // fil : IfcCableSegment CABLESEGMENT, section ronde sur l'axe 3D (avant : IfcBuildingElementProxy)
@@ -891,6 +892,8 @@ namespace DirectBim
                                 mto.Objets.Add(new Objet { Nom = "Toit", Dossier = "RDC/Toits", LX = 5, LY = 4, LZ = 0.2, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Toits" }, { "Niveau", "RDC" } } });
                                 var ifcTo = Ifc.Exporter(mto, "toit");
                                 Func<string, int> cto = k => System.Text.RegularExpressions.Regex.Matches(ifcTo, k).Count;
+                                { var mtp = new Projet { Nom = "ifc-toit-pset" }; var tp = Cloner(mto.Objets[0]); tp.Params["Porteur"] = "Oui"; tp.Params["Résistance au feu"] = "REI 60"; mtp.Objets.Add(tp); var ifcTp = Ifc.Exporter(mtp, "toit-pset");
+                                  note("ifc toit : Pset_RoofCommon " + System.Text.RegularExpressions.Regex.Matches(ifcTp, "'Pset_RoofCommon'").Count + " (attendu 1), LoadBearing vrai : " + System.Text.RegularExpressions.Regex.Matches(ifcTp, "'LoadBearing',\\$,IFCBOOLEAN\\(\\.T\\.\\)").Count + " (1), FireRating REI 60 : " + ifcTp.Contains("IFCLABEL('REI 60')")); }
                                 note("ifc quantités toit : Qto_RoofBaseQuantities " + cto("'Qto_RoofBaseQuantities'") + " (attendu 1), GrossArea 20 : " + cto("'GrossArea',\\$,\\$,20[.,]") + " (1), NetArea 20 : " + cto("'NetArea',\\$,\\$,20[.,]") + " (1), ProjectedArea 20 : " + cto("'ProjectedArea',\\$,\\$,20[.,]") + " (1)");
                             }
                             {   // quantités de base d'un plafond (Qto_CoveringBaseQuantities) : plafond 4 x 3 x 0,1 m
