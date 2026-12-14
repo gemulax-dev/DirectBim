@@ -843,9 +843,11 @@ namespace DirectBim
                                     cir.Params["Facteur de puissance"] = "0,8"; RecalculerCircuits();
                                     double vaP = Num(cir.Valeur("Charge apparente (VA)")), wP = Num(cir.Valeur("Puissance active (W)")), uP = Math.Max(1, Num(cir.Valeur("Tension (V)", "230")));
                                     double iaP = Num(cir.Valeur("Courant actif (A)")), attI = vaP * 0.8 / (cir.Valeur("Nombre de pôles", "1") == "3" ? uP * Math.Sqrt(3) : uP);
-                                    var tabP = _projet.Objets.FirstOrDefault(o => EstTableau(o) && o.Nom == cir.Valeur("Tableau"));
+                                    var tabP = _projet.Objets.FirstOrDefault(o => EstTableau(o) && o.Nom == cir.Valeur("Tableau")); bool tabPCree = false;
+                                    if (tabP == null) { tabP = new Objet { Nom = cir.Valeur("Tableau"), X = 0, Y = 0, Z = 0 }; tabP.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabP); tabPCree = true; RecalculerCircuits(); }
                                     double sommeW = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == cir.Valeur("Tableau") && !EstReserve(i)).Sum(i => Num(i.Valeur("Puissance active (W)")));
                                     note("facteur de puissance 0,8 : " + vaP + " VA -> " + wP + " W (attendu " + Math.Round(vaP * 0.8, 1) + "), courant actif " + iaP + " A (attendu " + Math.Round(attI, 2) + "), total tableau " + (tabP != null && tabP.Params.ContainsKey("Puissance active totale (W)") ? tabP.Params["Puissance active totale (W)"] : "absent") + " W (somme des circuits " + Math.Round(sommeW, 1) + ")");
+                                    if (tabPCree) _projet.Objets.Remove(tabP);
                                     cir.Params["Facteur de puissance"] = ""; RecalculerCircuits();
                                     note("sans facteur : " + cir.Valeur("Puissance active (W)") + " W (attendu " + cir.Valeur("Charge apparente (VA)") + ", facteur de départ 1)");
                                 } catch (Exception ex) { note("ECHEC bloc facteur de puissance : " + ex.GetType().Name + " " + ex.Message); }
