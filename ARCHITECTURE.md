@@ -134,6 +134,9 @@ Outils de dessin : `ligne`, `rect`, `cercle` (polygone de 48 lignes de détail, 
 Coin (TR) : `CoinObjets` (intersection des axes, on garde la partie cliquée). Épingler (PN) : Param `Épinglé`=`Oui`, testé par `Epingle(o)` dans Déplacer/Tourner/Supprimer.
 Accroches : `snapObjets` (page.html) cherche extrémité/milieu/intersection/centre/plus proche sur les arêtes orientées et l'axe des objets à axe, tolérance 12 px, marqueur dans `gSnap`, SO = désactiver ; `tracePoint` les applique à tous les outils de tracé. `pickLigne` : objet à axe le plus proche du curseur (indépendant des nuages de points) pour TR, SL, OF, MM.
 
+## Informations du projet (InfosProjet.cs)
+Genre `infosprojet` (un seul élément par projet, schéma dans Elements.cs, mot dans Lexique.cs, exclu du menu d'ajout). `InfosProjet.Lignes(projet)` renvoie les champs renseignés (« Nom du projet », « Numéro du projet », « Client », « Adresse », « Statut du projet », « Date d'émission du projet ») ; `FenetrePlanche.LignesCartouche` les ajoute au cartouche, d'où écran et PDF identiques (le DXF n'écrit pas de cartouche). Bouton « Infos projet » : `Fenetre.OuvrirInfosProjet` (FenetreArbre.cs). Source : aide Autodesk « Project Information ».
+
 ## IFC (Ifc.cs)
 Fils (catégorie « Fils ») : `IfcCableSegment` CABLESEGMENT, profil rond (diamètre = Largeur) extrudé sur l'axe 3D, comme conduits et chemins de câbles (`Classe`, branche `axe3d`).
 
