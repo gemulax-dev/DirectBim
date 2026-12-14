@@ -852,6 +852,13 @@ namespace DirectBim
                               note("ifc circuits : " + cn("IFCDISTRIBUTIONCIRCUIT") + " circuit(s) IFC pour " + _projet.Items.Count(x => x.Genre == "circuit") + " circuit(s) du projet, " + cn("IFCRELASSIGNSTOGROUP") + " affectations, " + cn("IFCRELSERVICESBUILDINGS") + " liaisons au bâtiment, références cassées " + cassees);
                             }
                             }
+                            {   // quantités de base d'un plafond (Qto_CoveringBaseQuantities) : plafond 4 x 3 x 0,1 m
+                                var mpl = new Projet { Nom = "ifc-plafond" };
+                                mpl.Objets.Add(new Objet { Nom = "Plafond", Dossier = "RDC/Plafonds", LX = 4, LY = 3, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Plafonds" }, { "Niveau", "RDC" } } });
+                                var ifcPl = Ifc.Exporter(mpl, "plafond");
+                                Func<string, int> cpl = k => System.Text.RegularExpressions.Regex.Matches(ifcPl, k).Count;
+                                note("ifc quantités plafond : Qto_CoveringBaseQuantities " + cpl("'Qto_CoveringBaseQuantities'") + " (attendu 1), GrossArea 12 : " + cpl("'GrossArea',\\$,\\$,12[.,]") + " (1), NetArea 12 : " + cpl("'NetArea',\\$,\\$,12[.,]") + " (1), Width 0,1 : " + cpl("'Width',\\$,\\$,0\\.1[,0]") + " (1)");
+                            }
                             {
                                 var mp = new Projet { Nom = "ifc-classes" };
                                 foreach (var cat in new[] { "Sols", "Plafonds", "Toits", "Poteaux" })
