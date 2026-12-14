@@ -839,6 +839,16 @@ namespace DirectBim
                                     _projet.Items.Remove(cl); RecalculerCircuits();
                                     note("sans classification : facteur " + cir.Valeur("Facteur de demande (%)") + " % (attendu 100), charge estimée " + cir.Valeur("Charge estimée (VA)") + " VA = charge " + cir.Valeur("Charge apparente (VA)"));
                                 } catch (Exception ex) { note("ECHEC bloc classification de charge constante, puis : " + ex.GetType().Name + " " + ex.Message + " | " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Take(4).Select(q => q.Trim()))); }
+                                try {   // facteur de puissance : puissance active = charge apparente x facteur ; courant actif = puissance active / tension (x racine de 3 en triphasé)
+                                    cir.Params["Facteur de puissance"] = "0,8"; RecalculerCircuits();
+                                    double vaP = Num(cir.Valeur("Charge apparente (VA)")), wP = Num(cir.Valeur("Puissance active (W)")), uP = Math.Max(1, Num(cir.Valeur("Tension (V)", "230")));
+                                    double iaP = Num(cir.Valeur("Courant actif (A)")), attI = vaP * 0.8 / (cir.Valeur("Nombre de pôles", "1") == "3" ? uP * Math.Sqrt(3) : uP);
+                                    var tabP = _projet.Objets.FirstOrDefault(o => EstTableau(o) && o.Nom == cir.Valeur("Tableau"));
+                                    double sommeW = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == cir.Valeur("Tableau") && !EstReserve(i)).Sum(i => Num(i.Valeur("Puissance active (W)")));
+                                    note("facteur de puissance 0,8 : " + vaP + " VA -> " + wP + " W (attendu " + Math.Round(vaP * 0.8, 1) + "), courant actif " + iaP + " A (attendu " + Math.Round(attI, 2) + "), total tableau " + (tabP != null && tabP.Params.ContainsKey("Puissance active totale (W)") ? tabP.Params["Puissance active totale (W)"] : "absent") + " W (somme des circuits " + Math.Round(sommeW, 1) + ")");
+                                    cir.Params["Facteur de puissance"] = ""; RecalculerCircuits();
+                                    note("sans facteur : " + cir.Valeur("Puissance active (W)") + " W (attendu " + cir.Valeur("Charge apparente (VA)") + ", facteur de départ 1)");
+                                } catch (Exception ex) { note("ECHEC bloc facteur de puissance : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
                                     RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");

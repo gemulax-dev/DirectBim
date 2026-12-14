@@ -151,6 +151,17 @@ namespace DirectBim
             return Tuple.Create(e0, e1);
         }
 
+        /// <summary>Puissance active (W) et courant actif (A) d'un circuit. Source Autodesk « About Circuit Properties » : Puissance active (True Power) = tension x courant actif x facteur de puissance ;
+        /// facteur de puissance = puissance active / puissance apparente. SUPPOSITIONS : facteur de départ 1 (valeur absente de l'aide), borné à 0..1 ; courant actif = puissance active / tension (tension x racine de 3 en triphasé,
+        /// l'aide ne le précise pas pour le courant actif) ; « Retard / Avance » (état du facteur de puissance de Revit) non repris.</summary>
+        static void PuissanceActive(Item c, double va, double u, out string sw, out string sia)
+        {
+            string t = c.Valeur("Facteur de puissance", "").Trim();
+            double pf = t.Length == 0 ? 1 : Math.Max(0, Math.Min(1, Num(t)));
+            double w = va * pf, ia = w / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
+            sw = Math.Round(w, 1).ToString("0.#", Inv2); sia = Math.Round(ia, 2).ToString("0.##", Inv2);
+        }
+
         static bool EstReserve(Item c) { return c.Valeur("Réserve", "Non") == "Oui"; }
 
         /// <summary>Réserve : pas d'appareil, charge = « Charge de la réserve (VA) » ; calibre de départ comme un circuit ; ni câblage ni demande.</summary>
@@ -164,6 +175,7 @@ namespace DirectBim
             string ctrl = a <= 0 ? "Réserve" : Num(c.Valeur("Calibre (A)")) < a ? "Calibre insuffisant" : "Réserve";
             var nv = new Dictionary<string, string> { { "Charge apparente (VA)", sva }, { "Courant apparent (A)", sa }, { "Charge estimée (VA)", sva }, { "Facteur de demande (%)", "100" }, { "Nombre d'éléments", "0" }, { "Contrôle", ctrl } };
             bool change = false;
+            string rw, ria; PuissanceActive(c, va, u, out rw, out ria); nv["Puissance active (W)"] = rw; nv["Courant actif (A)"] = ria;
             foreach (var kv in nv) if (c.Valeur(kv.Key) != kv.Value) { c.Params[kv.Key] = kv.Value; change = true; }
             if (change) DiffuserItem(c);
         }
@@ -203,6 +215,8 @@ namespace DirectBim
                 if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
                 foreach (Objet o in os)   // les colonnes du tableau lisent les appareils : on y recopie phase, calibre et contrôle du circuit
                     foreach (string cle in new[] { "Phase", "Calibre (A)", "Contrôle" }) o.Params[cle] = c.Valeur(cle);
+                string sw, sia; PuissanceActive(c, va, u, out sw, out sia);
+                if (c.Valeur("Puissance active (W)") != sw || c.Valeur("Courant actif (A)") != sia) { c.Params["Puissance active (W)"] = sw; c.Params["Courant actif (A)"] = sia; DiffuserItem(c); }
                 if (c.Valeur("Charge apparente (VA)") != sva || c.Valeur("Courant apparent (A)") != sa || c.Valeur("Nombre d'éléments") != ne)
                 {
                     c.Params["Charge apparente (VA)"] = sva; c.Params["Courant apparent (A)"] = sa; c.Params["Nombre d'éléments"] = ne;
@@ -242,6 +256,10 @@ namespace DirectBim
                     // courant de demande total : SUPPOSITION (l'aide Autodesk ne donne pas de formule) = charge de demande / (tension x racine de 3 en triphasé), comme le courant total connecté
                     string sdA = Math.Round(dem / (triphase ? u * Math.Sqrt(3) : u), 2).ToString("0.##", Inv2);
                     if (!t.Params.ContainsKey("Courant de demande total (A)") || t.Params["Courant de demande total (A)"] != sdA) { t.Params["Courant de demande total (A)"] = sdA; change = true; }
+                }
+                {   // puissance active totale : somme des puissances actives des circuits (même règle que la charge apparente totale)
+                    string sW = Math.Round(cs.Sum(c => Num(c.Valeur("Puissance active (W)", c.Valeur("Charge apparente (VA)")))), 1).ToString("0.#", Inv2);
+                    if (!t.Params.ContainsKey("Puissance active totale (W)") || t.Params["Puissance active totale (W)"] != sW) { t.Params["Puissance active totale (W)"] = sW; change = true; }
                 }
                 {   // arrivée et nombre de disjoncteurs : noms Autodesk « Mains » (calibre de l'arrivée du tableau) et « Max #1 Pole Breakers » (nombre de disjoncteurs unipolaires) cités par l'aide « Panel Properties » ;
                     // l'aide ne dit PAS comment Revit compare ces valeurs : le contrôle ci-dessous (courant total connecté > arrivée ; pôles de TOUS les circuits, réserves comprises, > maximum) est une SUPPOSITION de DirectBIM
