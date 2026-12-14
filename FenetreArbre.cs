@@ -318,7 +318,7 @@ namespace DirectBim
             foreach (string code in Lexique.Codes)
             {
                 string c = code;
-                if (c == "commentaire" || c == "lentille" || c == "annotation" || c == "revision" || c == "infosprojet") continue;   // créés depuis leur propre bouton
+                if (c == "commentaire" || c == "lentille" || c == "annotation" || c == "revision" || c == "infosprojet" || c == "jeu") continue;   // créés depuis leur propre bouton
                 Mot mot = Lexique.De(c);
                 ajout(mot.Icone + " " + mot.Singulier + (c == "vue" ? " 3D (depuis ma position)" : ""), () => AjouterItem(c));
                 if (c == "vue") ajout("📐 Plan de niveau…", AjouterPlan);

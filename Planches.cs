@@ -451,10 +451,11 @@ namespace DirectBim
         }
 
         /// <summary>Jeu de planches en un seul PDF (une page par planche, dans l'ordre des numéros) ; rend le nombre de pages.</summary>
-        internal async Task<int> ExporterJeuPdf(string chemin)
+        internal async Task<int> ExporterJeuPdf(string chemin, Item jeu = null)
         {
             PdfMini pdf = null; int n = 0;
-            foreach (Item p in _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList())
+            var aExporter = jeu != null ? PlanchesDuJeu(_projet.Items, jeu) : _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList();
+            foreach (Item p in aExporter)
             {
                 try
                 {
@@ -509,8 +510,16 @@ namespace DirectBim
         {
             if (!_projet.Items.Any(i => i.Genre == "planche")) { _etat.Text = "Aucune planche à exporter."; return; }
             var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _projet.Nom.Replace(':', '-').Replace('/', '-') + " - planches.pdf" }; if (d.ShowDialog() != true) return;
+            Item jeu = null;
+            var jeux = _projet.Items.Where(i => i.Genre == GenreJeu).OrderBy(i => i.Nom, new Naturel()).ToList();
+            if (jeux.Count > 0)
+            {
+                const string tout = "(toutes les planches)";
+                string choix = Choisir("Jeu de planches à exporter", new[] { tout }.Concat(jeux.Select(j => j.Nom)).ToArray()); if (string.IsNullOrEmpty(choix)) return;
+                jeu = jeux.FirstOrDefault(j => j.Nom == choix);
+            }
             _etat.Text = "Export du jeu de planches en cours…";
-            int n = await ExporterJeuPdf(d.FileName);
+            int n = await ExporterJeuPdf(d.FileName, jeu);
             _etat.Text = n + " planche(s) dans un seul PDF : " + d.FileName;
         }
 

@@ -290,6 +290,14 @@ namespace DirectBim
                           note("couleur à l'impression : modes " + m0 + m1 + m2 + " (012), rouge en gris 0.299 : " + c1.Contains("0.299 0.299 0.299 rg") + ", image DeviceGray : " + c1.Contains("DeviceGray") + " " + (okc ? "OK" : "ECHEC")); }
                         { var pn = new Item { Genre = "planche", Nom = "Plan RDC" }; string n0 = NomFichierPlanche(pn); pn.Params["Numéro"] = "E-01"; pn.Params["Indice"] = "B"; string n1 = NomFichierPlanche(pn); pn.Params["Nom du fichier PDF"] = "<Numéro>_<Nom>_ind<Indice>/x"; string n2 = NomFichierPlanche(pn); pn.Params["Nom du fichier PDF"] = "<Date>"; string n3 = NomFichierPlanche(pn);
                           note("nom de fichier PDF : « " + n0 + " » / « " + n1 + " » / « " + n2 + " » / « " + n3 + " » " + (n0 == "Plan RDC" && n1 == "E-01-Plan RDC" && n2 == "E-01_Plan RDC_indB-x" && n3 == "planche" ? "OK" : "ECHEC")); }
+                        {   // jeux de planches enregistrés : ordre du texte, numéro avant nom, entrées inconnues et doublons ignorés, planches hors jeu exclues
+                            var its = new System.Collections.Generic.List<Item> { new Item { Genre = "planche", Nom = "Plan RDC" }, new Item { Genre = "planche", Nom = "Schéma" }, new Item { Genre = "planche", Nom = "Coupes" } };
+                            its[0].Params["Numéro"] = "E-01"; its[1].Params["Numéro"] = "E-02";
+                            var jt = new Item { Genre = GenreJeu, Nom = "Jeu test" }; jt.Params["Planches"] = "Coupes ; e-01;inconnue;E-01; ";
+                            var pj = PlanchesDuJeu(its, jt); jt.Params["Planches"] = "";
+                            bool okj = pj.Count == 2 && pj[0].Nom == "Coupes" && pj[1].Nom == "Plan RDC" && PlanchesDuJeu(its, jt).Count == 0;
+                            note("jeux de planches : " + string.Join(" > ", pj.Select(x => x.Nom)) + ", jeu vide " + PlanchesDuJeu(its, jt).Count + " " + (okj ? "OK" : "ECHEC"));
+                        }
                         _tJeu = ExporterJeuPdf(Path.Combine(sortie, "jeu-planches.pdf")); phase = 59; depuis = DateTime.Now;
                     }
                     else if (phase == 59 && (_tJeu.IsCompleted || sec > 120))

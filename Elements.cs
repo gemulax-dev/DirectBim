@@ -272,6 +272,12 @@ namespace DirectBim
                         new Def("Câblage", "Chute de tension (%)", "", null, true),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
+                case "jeu":
+                    return new List<Def>
+                    {
+                        new Def(Ident, "Planches", ""),
+                        new Def(Ident, "Modifié par", "", null, true)
+                    };
                 case "revision":
                     return new List<Def>
                     {
