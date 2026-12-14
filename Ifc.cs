@@ -317,6 +317,16 @@ namespace DirectBim
                     int eqC = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_CoveringBaseQuantities") + ",$,$,(" + string.Join(",", qc.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqC) + ")");
                 }
+                if (cl == "IFCROOF")
+                {
+                    // quantités de base IFC4 d'un toit (Qto_RoofBaseQuantities, page buildingSMART lue : GrossArea, NetArea, ProjectedArea, toutes en IfcQuantityArea) :
+                    // toit plat de départ, sans ouverture : les trois valent l'emprise lx x ly
+                    var qr = new List<int>();
+                    Action<string, double> qqr = (nom, v) => qr.Add(e("IFCQUANTITYAREA(" + T(nom) + ",$,$," + R(v) + ",$)"));
+                    qqr("GrossArea", lx * ly); qqr("NetArea", lx * ly); qqr("ProjectedArea", lx * ly);
+                    int eqR = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_RoofBaseQuantities") + ",$,$,(" + string.Join(",", qr.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqR) + ")");
+                }
                 if (cl == "IFCFOOTING")
                 {
                     // quantités de base IFC4 d'une semelle (Qto_FootingBaseQuantities, page buildingSMART lue : Length, Width, Height, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, GrossVolume, NetVolume ;

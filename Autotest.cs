@@ -863,6 +863,13 @@ namespace DirectBim
                                 bool ok = avant == 0 && lp.Count == 3 && ordre == "Numéro du projet=P-042 > Client=Mairie de Test > Statut du projet=APD" && Schemas.Pour("infosprojet").Count >= 6 && Lexique.De("infosprojet").Singulier == "Informations du projet";
                                 note("infos projet : " + (ok ? "OK" : "ECHEC") + " (sans élément : " + avant + " ligne(s), attendu 0 ; avec : " + lp.Count + " (3) ; ordre : " + ordre + ")");
                             }
+                            {   // quantités de base d'un toit (Qto_RoofBaseQuantities) : toit 5 x 4 x 0,2 m
+                                var mto = new Projet { Nom = "ifc-toit" };
+                                mto.Objets.Add(new Objet { Nom = "Toit", Dossier = "RDC/Toits", LX = 5, LY = 4, LZ = 0.2, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Toits" }, { "Niveau", "RDC" } } });
+                                var ifcTo = Ifc.Exporter(mto, "toit");
+                                Func<string, int> cto = k => System.Text.RegularExpressions.Regex.Matches(ifcTo, k).Count;
+                                note("ifc quantités toit : Qto_RoofBaseQuantities " + cto("'Qto_RoofBaseQuantities'") + " (attendu 1), GrossArea 20 : " + cto("'GrossArea',\\$,\\$,20[.,]") + " (1), NetArea 20 : " + cto("'NetArea',\\$,\\$,20[.,]") + " (1), ProjectedArea 20 : " + cto("'ProjectedArea',\\$,\\$,20[.,]") + " (1)");
+                            }
                             {   // quantités de base d'un plafond (Qto_CoveringBaseQuantities) : plafond 4 x 3 x 0,1 m
                                 var mpl = new Projet { Nom = "ifc-plafond" };
                                 mpl.Objets.Add(new Objet { Nom = "Plafond", Dossier = "RDC/Plafonds", LX = 4, LY = 3, LZ = 0.1, Params = new System.Collections.Generic.Dictionary<string, string> { { "Catégorie", "Plafonds" }, { "Niveau", "RDC" } } });
