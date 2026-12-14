@@ -456,7 +456,7 @@ namespace DirectBim
                                 ligneSt.Appliquer("Style inconnu"); note("style de ligne : valeur inconnue refusée = " + (StyleDeLigne(ls) == "Lignes larges"));
                                 _selIds.Clear(); _selIds.Add(ls.Id); _styleLigne = "Axe"; Modifier("Style de ligne", new[] { ls }, q => q.Params["Style de ligne"] = "Axe", true);
                                 note("style de ligne : modifié sur la sélection = " + StyleDeLigne(ls) + " (attendu Axe)");
-                                Defaire(); note("style de ligne : annulation = " + StyleDeLigne(ls) + " (attendu Lignes larges)");
+                                Defaire(); ls = Trouver(ls.Id); note("style de ligne : annulation = " + StyleDeLigne(ls) + " (attendu Lignes larges)");
                                 Tracer("rect", 170, 60, 172, 62, zl); var rs = _projet.Objets.Skip(_projet.Objets.Count - 4).ToList();
                                 note("style de ligne : rectangle = 4 lignes de style Axe : " + rs.All(q => EstLigneDetail(q) && StyleDeLigne(q) == "Axe"));
                                 var sepr = new Objet { Type = "cdc", Nom = "Séparateur", X = 0, Y = 0, Z = 0, X2 = 1, Y2 = 0, Z2 = 0 }; sepr.Params["Catégorie"] = "Séparateurs de pièces";
