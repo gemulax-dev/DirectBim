@@ -348,17 +348,17 @@ namespace DirectBim
                     int eqF = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_FootingBaseQuantities") + ",$,$,(" + string.Join(",", qf.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqF) + ")");
                 }
-                if (cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCDOOR" || cl == "IFCWINDOW")
+                if (cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCDOOR" || cl == "IFCWINDOW" || cl == "IFCBEAM" || cl == "IFCCOLUMN")
                 {
-                    // jeu de propriétés standard IFC4 (Pset_WallCommon, Pset_SlabCommon, Pset_DoorCommon, Pset_WindowCommon) : Reference, IsExternal, LoadBearing (murs, dalles), FireRating
+                    // jeu de propriétés standard IFC4 (Pset_WallCommon, Pset_SlabCommon, Pset_DoorCommon, Pset_WindowCommon, Pset_BeamCommon, Pset_ColumnCommon ; poutres et poteaux : propriétés Reference / IsExternal / LoadBearing / FireRating de ma connaissance du schéma, page buildingSMART non lue : SUPPOSITION) : Reference, IsExternal, LoadBearing (murs, dalles), FireRating
                     Func<string, string> pv = k => o.Params.ContainsKey(k) ? o.Params[k] : "";
                     Func<string, bool, int> pb = (nom, v) => e("IFCPROPERTYSINGLEVALUE(" + T(nom) + ",$,IFCBOOLEAN(" + (v ? ".T." : ".F.") + "),$)");
                     var pc = new List<int>();
                     if (pv("Type") != "") pc.Add(e("IFCPROPERTYSINGLEVALUE('Reference',$,IFCIDENTIFIER(" + T(pv("Type")) + "),$)"));
                     pc.Add(pb("IsExternal", pv("Fonction") == "Extérieur"));
-                    if (cl == "IFCWALL" || cl == "IFCSLAB") pc.Add(pb("LoadBearing", pv("Porteur") == "Oui"));
+                    if (cl == "IFCWALL" || cl == "IFCSLAB" || cl == "IFCBEAM" || cl == "IFCCOLUMN") pc.Add(pb("LoadBearing", pv("Porteur") == "Oui"));
                     if (pv("Résistance au feu") != "") pc.Add(e("IFCPROPERTYSINGLEVALUE('FireRating',$,IFCLABEL(" + T(pv("Résistance au feu")) + "),$)"));
-                    string nomPset = cl == "IFCWALL" ? "Pset_WallCommon" : cl == "IFCSLAB" ? "Pset_SlabCommon" : cl == "IFCDOOR" ? "Pset_DoorCommon" : "Pset_WindowCommon";
+                    string nomPset = cl == "IFCWALL" ? "Pset_WallCommon" : cl == "IFCSLAB" ? "Pset_SlabCommon" : cl == "IFCDOOR" ? "Pset_DoorCommon" : cl == "IFCBEAM" ? "Pset_BeamCommon" : cl == "IFCCOLUMN" ? "Pset_ColumnCommon" : "Pset_WindowCommon";
                     int psc = e("IFCPROPERTYSET('" + Guid22() + "',$," + T(nomPset) + ",$,(" + string.Join(",", pc.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(psc) + ")");
                 }
