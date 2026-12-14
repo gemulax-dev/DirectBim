@@ -440,6 +440,7 @@ namespace DirectBim
                                 note("garde-corps : créé = " + (_projet.Objets.Count == ng0 + 1 && EstGardeCorps(gc)) + ", hauteur 1 m = " + (gc.Hauteur == 1.0) + ", dessus à " + Math.Round(gc.Z + gc.Hauteur / 2 - zg, 4) + " (attendu 1), épaisseur = " + gc.Largeur + ", sélectionné = " + (_selIds.Count == 1 && _selIds[0] == gc.Id));
                                 var mg = new Projet { Nom = "ifc-garde" }; mg.Objets.Add(Cloner(gc)); var ifcG = Ifc.Exporter(mg, "garde");
                                 note("ifc garde-corps : IFCRAILING GUARDRAIL = " + System.Text.RegularExpressions.Regex.Matches(ifcG, "IFCRAILING\\([^\\n]*\\.GUARDRAIL\\.").Count + " (attendu 1)");
+                                note("ifc quantités garde-corps : Qto_RailingBaseQuantities " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Qto_RailingBaseQuantities'").Count + " (attendu 1), Length 4 : " + System.Text.RegularExpressions.Regex.Matches(ifcG, "'Length',\\$,\\$,4[.,]").Count + " (attendu 1)");
                                 Defaire(); note("garde-corps : annulation = " + (_projet.Objets.Count == ng0));
                             }
                             {   // fil : IfcCableSegment CABLESEGMENT, section ronde sur l'axe 3D (avant : IfcBuildingElementProxy)

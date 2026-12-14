@@ -327,6 +327,14 @@ namespace DirectBim
                     int eqR = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_RoofBaseQuantities") + ",$,$,(" + string.Join(",", qr.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqR) + ")");
                 }
+                if (cl == "IFCRAILING")
+                {
+                    // quantités de base IFC4 d'un garde-corps (Qto_RailingBaseQuantities : Length, IfcQuantityLength) ; page buildingSMART NON lisible ici = SUPPOSITION (nom et liste de ma connaissance)
+                    // Length = longueur du segment mesurée sur son axe (lx dans le plan, lz si l'axe est 3D)
+                    var qg = new List<int> { e("IFCQUANTITYLENGTH(" + T("Length") + ",$,$," + R(axe3d ? lz : lx) + ",$)") };
+                    int eqG = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_RailingBaseQuantities") + ",$,$,(" + string.Join(",", qg.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqG) + ")");
+                }
                 if (cl == "IFCFOOTING")
                 {
                     // quantités de base IFC4 d'une semelle (Qto_FootingBaseQuantities, page buildingSMART lue : Length, Width, Height, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, GrossVolume, NetVolume ;
