@@ -245,3 +245,5 @@ Bulles de détail : `TracerDetail` / `BullesDetail` (Planches.cs) ; message JS `
 Jeux communs IFC (Ifc.cs, bloc « jeu de propriétés standard ») : Pset_WallCommon, SlabCommon, DoorCommon, WindowCommon, BeamCommon, ColumnCommon, RailingCommon (Reference, Height, IsExternal), RoofCommon (Reference, IsExternal, LoadBearing, FireRating). Pas encore : Pset_CoveringCommon, StairCommon.
 
 Dupliquer la planche : `DupliquerPlancheItem(Item, mode)` (Planches.cs, bouton « Dupliquer la planche ») crée « nom - Copie n » au premier numéro libre (`Schemas.NumeroPlancheLibre`), recopie les paramètres (cartouche compris) sauf Numéro et vues placées ; modes « Planche vide », « Avec détails » (nomenclatures placées telles quelles), « Avec vues » (vues copiées par `CopierVue`, FenetreArbre.cs, partagée avec « Dupliquer la vue »), « Avec vues et détails » (annotations des vues copiées aussi). Étape Autotest « dupliquer planche ».
+
+IFC, fils : chaque IfcCableSegment reçoit `Qto_CableSegmentBaseQuantities` (Length, CrossSectionArea, OuterSurfaceArea ; section ronde de diamètre = largeur du fil) dans `Ifc.cs` ; étape Autotest « ifc quantités fil ».
