@@ -928,8 +928,8 @@ namespace DirectBim
                                 try {   // charge au-dessus de 80 % du calibre : contrôle « Charge > 80 % du calibre »
                                     string calA = cir.Valeur("Calibre (A)"); double iA = Num(cir.Valeur("Courant apparent (A)"));
                                     double cA = iA > 0 ? CalibreAuto(iA) : 0;
-                                    cir.Params["Calibre (A)"] = Math.Ceiling(iA / 0.9).ToString("0", Inv2); RecalculerCircuits(); string d1 = cir.Valeur("Contrôle");
-                                    cir.Params["Calibre (A)"] = Math.Ceiling(iA / 0.7).ToString("0", Inv2); RecalculerCircuits(); string d2 = cir.Valeur("Contrôle");
+                                    cir.Params["Calibre (A)"] = (iA / 0.9).ToString("0.######", Inv2); RecalculerCircuits(); string d1 = cir.Valeur("Contrôle");
+                                    cir.Params["Calibre (A)"] = (iA / 0.7).ToString("0.######", Inv2); RecalculerCircuits(); string d2 = cir.Valeur("Contrôle");
                                     cir.Params["Calibre (A)"] = calA; RecalculerCircuits();
                                     bool okD = iA > 0 && d1 == "Charge > 80 % du calibre" && d2 != "Charge > 80 % du calibre" && Charge80(10, 12) && !Charge80(9.6, 12) && !Charge80(5, 0) && cA * 0.8 >= iA;
                                     note("charge > 80 % du calibre : courant " + iA + " A, calibre 90 % -> « " + d1 + " », calibre 70 % -> « " + d2 + " », calibre de départ " + cA + " A : " + (okD ? "OK" : "ECHEC"));
