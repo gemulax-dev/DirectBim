@@ -274,6 +274,7 @@ namespace DirectBim
                         new Def("Protection", "Contrôle", "", null, true),
                         new Def("Câblage", "Longueur (m)", "", null, true),
                         new Def("Câblage", "Section (mm²)", ""),
+                        new Def("Câblage", "Matériau du conducteur", "Cuivre", new[] { "Cuivre", "Aluminium" }),
                         new Def("Câblage", "Lignes en parallèle", "1"),
                         new Def("Câblage", "Conducteurs de phase", "", null, true),
                         new Def("Câblage", "Conducteurs de neutre", ""),

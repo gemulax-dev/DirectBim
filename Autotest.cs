@@ -918,6 +918,13 @@ namespace DirectBim
                                     bool okV = nl2 == 2 && Math.Abs(v2 - v1 / 2) <= 1e-9, okT = int.Parse(t2) == 2 * int.Parse(t1);
                                     note("lignes en parallèle (le circuit de test n'a pas de longueur : chute testée sur 10 m, 16 A) : chute " + v1 + " -> " + v2 + " V (attendu moitié : " + okV + ") ; conducteurs " + t1 + " -> " + t2 + " (attendu double : " + okT + ")");
                                 } catch (Exception ex) { note("ECHEC bloc lignes en parallèle : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // matériau du conducteur : l'aluminium chute plus que le cuivre à section égale
+                                    string mAv = cir.Valeur("Matériau du conducteur", "Cuivre");
+                                    cir.Params["Matériau du conducteur"] = "Cuivre"; double rCu = Resistivite(cir), vCu = ChuteTension(10, 1.5, 16, rCu);
+                                    cir.Params["Matériau du conducteur"] = "Aluminium"; double rAl = Resistivite(cir), vAl = ChuteTension(10, 1.5, 16, rAl);
+                                    cir.Params["Matériau du conducteur"] = mAv; RecalculerCircuits();
+                                    note("matériau du conducteur : chute sur 10 m, 1,5 mm², 16 A : cuivre " + Math.Round(vCu, 3) + " V, aluminium " + Math.Round(vAl, 3) + " V (attendu 0,24 puis 0,384 : " + (Math.Abs(vCu - 0.24) < 1e-9 && Math.Abs(vAl - 0.384) < 1e-9) + ")");
+                                } catch (Exception ex) { note("ECHEC bloc matériau du conducteur : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
                                     RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");

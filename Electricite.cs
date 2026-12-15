@@ -226,8 +226,8 @@ namespace DirectBim
                 if (a > 0 && lg > 0)
                 {
                     double sec = Num(c.Valeur("Section (mm²)"));
-                    if (sec <= 0) { sec = SectionsCuivre.FirstOrDefault(s => ChuteTension(lg, s, a / Lignes(c)) / u * 100 <= 3); if (sec <= 0) sec = SectionsCuivre[SectionsCuivre.Length - 1]; }
-                    retenue = sec.ToString("0.#", Inv2); vd = ChuteTension(lg, sec, a / Lignes(c)); pc = vd / u * 100;
+                    if (sec <= 0) { sec = SectionsCuivre.FirstOrDefault(s => ChuteTension(lg, s, a / Lignes(c), Resistivite(c)) / u * 100 <= 3); if (sec <= 0) sec = SectionsCuivre[SectionsCuivre.Length - 1]; }
+                    retenue = sec.ToString("0.#", Inv2); vd = ChuteTension(lg, sec, a / Lignes(c), Resistivite(c)); pc = vd / u * 100;
                 }
                 string slg = Math.Round(lg, 1).ToString("0.#", Inv2), svd = Math.Round(vd, 2).ToString("0.##", Inv2), spc = Math.Round(pc, 2).ToString("0.##", Inv2);
                 if (c.Valeur("Longueur (m)") != slg || c.Valeur("Section retenue (mm²)") != retenue || c.Valeur("Chute de tension (V)") != svd || c.Valeur("Chute de tension (%)") != spc)
@@ -335,7 +335,12 @@ namespace DirectBim
 
         /// <summary>Chute de tension (V) = L x R x I (aide Autodesk « About Wire Sizing » : L longueur aller, R résistance du conducteur par unité de longueur, I courant).
         /// R = résistivité / section ; résistivité du cuivre 0,0225 ohm.mm²/m : valeur de départ à moi (Revit la lit dans les tables du type de fil).</summary>
-        static double ChuteTension(double longueur, double section, double courant) { return longueur * (0.0225 / section) * courant; }
+        static double ChuteTension(double longueur, double section, double courant, double resistivite = 0.0225) { return longueur * (resistivite / section) * courant; }
+
+        /// <summary>Matériau du conducteur d'un circuit (Cuivre / Aluminium) : source Autodesk « Wire Sizing Reference » (propriété « Material » du type de fil : Copper ou Aluminum).
+        /// ÉCART ASSUMÉ avec Revit : la même page dit que Revit suppose toujours du cuivre pour la chute de tension. Ici l'aluminium utilise 0,036 ohm.mm²/m
+        /// (SUPPOSITION : valeur usuelle, même convention que le 0,0225 du cuivre) ; les tables d'intensité admissible de l'aluminium ne sont pas reprises.</summary>
+        static double Resistivite(Item c) { return string.Equals(c.Valeur("Matériau du conducteur", "Cuivre"), "Aluminium", StringComparison.CurrentCultureIgnoreCase) ? 0.036 : 0.0225; }
 
         /// <summary>Lignes en parallèle d'un circuit : source Autodesk « About Circuit Properties » (# of Runs : nombre de conducteurs en parallèle alimentant le circuit).
         /// SUPPOSITIONS (l'aide ne les donne pas) : le courant se partage également entre les lignes, donc la chute de tension et le choix de la section se calculent sur courant / lignes ;
