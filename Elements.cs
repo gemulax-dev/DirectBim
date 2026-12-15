@@ -112,6 +112,7 @@ namespace DirectBim
                         new Def("Plan", "Hauteur de coupe (m)", "3.5"),
                         new Def("Plan", "Profondeur de vue (m)", "4.5"),
                         new Def("Plan", "Décalage de coupe lointaine (m)", ""),
+                        new Def("Plan", "Découpage lointain", "Couper sans ligne", new[] { "Couper sans ligne", "Ne pas couper" }),
                         new Def("Plan", "Afficher les niveaux", "Oui", new[] { "Oui", "Non" }),
                         new Def("Plan", "Schéma de couleurs", "Aucun", new[] { "Aucun", "Nom", "Département" }),
                         new Def("Plan", "Sens de vue", "Vers le bas", new[] { "Vers le bas", "Vers le haut" }),

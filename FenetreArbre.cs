@@ -489,7 +489,7 @@ namespace DirectBim
             if (typeVue == "Coupe" || typeVue == "Élévation")
             {
                 string cle = it.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe"));
-                var sec = cle == null ? null : LireCoupe(it.Params[cle], it.Valeur("Décalage de coupe lointaine (m)", ""));
+                var sec = cle == null ? null : LireCoupe(it.Params[cle], it.Valeur("Décalage de coupe lointaine (m)", ""), it.Valeur("Découpage lointain", "Couper sans ligne"));
                 if (sec != null)
                 {
                     int nmc = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -530,7 +530,7 @@ namespace DirectBim
         }
 
         /// <summary>Lit « origine ; droite ; haut ; regard ; largeur ; hauteur ; profondeur » (mètres) d'une coupe ou élévation.</summary>
-        object LireCoupe(string t, string decalage = "")
+        object LireCoupe(string t, string decalage = "", string decoupage = "Couper sans ligne")
         {
             string[] g = (t ?? "").Split(';');
             if (g.Length != 7) return null;
@@ -543,8 +543,19 @@ namespace DirectBim
             }
             // Revit : « Far Clip Offset » = distance de la ligne de coupe au plan de coupe lointaine ; vide = la profondeur du plan de coupe.
             double dec; if (!string.IsNullOrWhiteSpace(decalage) && double.TryParse(decalage.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dec) && dec > 0) v[6] = new[] { -dec, 0.0 };
+            // « Far Clipping » (aide Autodesk « Far Clip Plane ») : « Ne pas couper » = rien n'est retiré au-delà du plan lointain ; ici la profondeur s'étend à tout le modèle.
+            if (decoupage == "Ne pas couper") v[6] = new[] { -Math.Max(15.0, EtendueModele(v[0])), 0.0 };
             if (v[4][1] <= v[4][0] || v[5][1] <= v[5][0] || v[6][1] <= v[6][0]) return null;
             return new { o = v[0], r = v[1], u = v[2], d = v[3], w = v[4], h = v[5], p = v[6] };
+        }
+
+        /// <summary>Distance maximale, en mètres, entre un point et les objets du modèle (pour une coupe sans découpage lointain).</summary>
+        double EtendueModele(double[] depuis)
+        {
+            double m = 0;
+            foreach (var o in _projet.Objets.Where(o => !Parasite(o)))
+                m = Math.Max(m, Math.Sqrt(Math.Pow(Math.Max(Math.Abs(o.X - depuis[0]), Math.Abs(o.X + o.LX - depuis[0])), 2) + Math.Pow(Math.Max(Math.Abs(o.Y - depuis[1]), Math.Abs(o.Y + o.LY - depuis[1])), 2)));
+            return Math.Ceiling(m) + 1;
         }
 
         /// <summary>Boîte de coupe d'une vue 3D : null (aucune), "auto" (emprise du modèle) ou les six limites xmin, ymin, zmin, xmax, ymax, zmax en mètres.</summary>

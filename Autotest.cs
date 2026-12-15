@@ -187,6 +187,9 @@ namespace DirectBim
                             string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe"));
                             dynamic s0 = LireCoupe(cv.Params[cp], ""), s1 = LireCoupe(cv.Params[cp], "2,5"), s2 = LireCoupe(cv.Params[cp], "abc");
                             bool okd = Math.Abs((double)s0.p[0] + 15) < 0.01 && Math.Abs((double)s1.p[0] + 2.5) < 0.01 && Math.Abs((double)s2.p[0] + 15) < 0.01;
+                            dynamic s3 = LireCoupe(cv.Params[cp], "2,5", "Ne pas couper"), s4 = LireCoupe(cv.Params[cp], "", "Couper sans ligne");
+                            okd = okd && (double)s3.p[0] <= -15 && (double)s3.p[1] == 0 && Math.Abs((double)s4.p[0] + 15) < 0.01;
+                            note("découpage lointain : « Ne pas couper » → " + s3.p[0] + " (≥ 15 m), « Couper sans ligne » → " + s4.p[0] + (okd ? " OK" : " ECHEC"));
                             note("décalage de coupe lointaine : défaut " + s0.p[0] + ", 2,5 → " + s1.p[0] + ", texte invalide → " + s2.p[0] + (okd ? " OK" : " ECHEC"));
                         }
                         {   // niveaux dans les coupes : un par niveau du projet avec altitude, vide si « Afficher les niveaux » vaut Non
