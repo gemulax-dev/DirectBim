@@ -594,6 +594,15 @@ namespace DirectBim
                                 note("liste des planches : " + tpl.Count + " ligne(s) ; la planche d'essai = " + (lgp == null ? "ABSENTE" : string.Join(" | ", lgp)) + " (attendu 999 | Test révisions | A3 | 1 | 2)");
                                 pq.Params["Dans la liste des planches"] = "Non"; var tpo = new FenetreListe(_projet, lpl).Tableau(); pq.Params["Dans la liste des planches"] = "Oui"; var tpo2 = new FenetreListe(_projet, lpl).Tableau();
                                 note("liste des planches : planche omise (Dans la liste des planches = Non) " + (tpo.Count == tpl.Count - 1 && !tpo.Any(r => r.Contains("999"))) + " (True) ; rétablie " + (tpo2.Count == tpl.Count) + " (True)");
+                                {   // planche d'espace réservé : ligne de la liste des planches sans vue (aide Autodesk « Adding Placeholder Sheets to a Sheet List »)
+                                    var lpe = new Item { Genre = "liste", Nom = "Espaces réservés test" }; lpe.Params["Source"] = "Planches"; lpe.Params["Colonnes"] = "Numéro,Nom,Espace réservé,Vues"; lpe.Params["Trier par"] = "Numéro";
+                                    var ph = new Item { Genre = "planche", Nom = "Sous-traitant" }; ph.Params["Numéro"] = "998"; ph.Params["Espace réservé"] = "Oui"; _projet.Items.Add(ph);
+                                    var tph = new FenetreListe(_projet, lpe).Tableau(); var lph = tph.FirstOrDefault(r => r.Contains("998"));
+                                    bool okPh = lph != null && lph[2] == "Oui" && lph[3] == "0" && tph.Any(r => r.Contains("999") && r[2] == "Non");
+                                    ph.Params["Espace réservé"] = "Non"; var tph2 = new FenetreListe(_projet, lpe).Tableau(); var lph2 = tph2.FirstOrDefault(r => r.Contains("998"));
+                                    _projet.Items.Remove(ph);
+                                    note("planche d'espace réservé : listée avec Espace réservé = Oui et 0 vue " + okPh + " (True) ; convertie en planche réelle (Non) " + (lph2 != null && lph2[2] == "Non") + " (True)");
+                                }
                                 {   // signatures du cartouche (Revit : Dessiné par, Vérifié par, Conçu par, Approuvé par)
                                     var fs = new FenetrePlanche(this, pq); double h0 = fs.HauteurCartouche();
                                     pq.Params["Dessiné par"] = "AB"; pq.Params["Vérifié par"] = "CD"; double h2 = fs.HauteurCartouche();
