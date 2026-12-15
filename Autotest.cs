@@ -896,6 +896,15 @@ namespace DirectBim
                                     cir.Params["Calibre (A)"] = calAvant; cir.Params["Cadre (A)"] = cadAvant; RecalculerCircuits();
                                     note("cadre du circuit : calibre > cadre -> « " + c1 + " » (attendu Calibre supérieur au cadre : " + (c1 == "Calibre supérieur au cadre") + ") ; calibre <= cadre -> « " + c2 + " » (" + (c2 != "Calibre supérieur au cadre") + ") ; sans cadre -> « " + c3 + " » (" + (c3 != "Calibre supérieur au cadre") + ")");
                                 } catch (Exception ex) { note("ECHEC bloc cadre du circuit : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // conducteurs du circuit : phase = pôles, neutre et terre vides = 1, total = somme
+                                    string pAv = cir.Valeur("Nombre de pôles", "1"), nAv = cir.Valeur("Conducteurs de neutre"), tAv = cir.Valeur("Conducteurs de terre");
+                                    cir.Params["Nombre de pôles"] = "2"; cir.Params["Conducteurs de neutre"] = ""; cir.Params["Conducteurs de terre"] = ""; RecalculerCircuits();
+                                    string k1 = cir.Valeur("Conducteurs de phase") + "/" + cir.Valeur("Nombre de conducteurs");
+                                    cir.Params["Conducteurs de neutre"] = "0"; cir.Params["Conducteurs de terre"] = "2"; RecalculerCircuits();
+                                    string k2 = cir.Valeur("Conducteurs de phase") + "/" + cir.Valeur("Nombre de conducteurs");
+                                    cir.Params["Nombre de pôles"] = pAv; cir.Params["Conducteurs de neutre"] = nAv; cir.Params["Conducteurs de terre"] = tAv; RecalculerCircuits();
+                                    note("conducteurs du circuit : 2 pôles, neutre/terre vides -> " + k1 + " (attendu 2/4 : " + (k1 == "2/4") + ") ; neutre 0, terre 2 -> " + k2 + " (attendu 2/4 : " + (k2 == "2/4") + ")");
+                                } catch (Exception ex) { note("ECHEC bloc conducteurs du circuit : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
                                     RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");

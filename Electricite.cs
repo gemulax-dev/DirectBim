@@ -170,6 +170,17 @@ namespace DirectBim
             return cadre > 0 && cal > cadre;
         }
 
+        /// <summary>Conducteurs du circuit : source Autodesk « About Circuit Properties » (# of Hot Conductors : un pour 1 pôle, deux pour 2 pôles ; # of Neutral Conductors ; # of Ground Conductors).
+        /// SUPPOSITIONS : 3 pôles = 3 conducteurs de phase (l'aide ne cite que 1 et 2) ; neutre et terre vides = 1 chacun (valeur de départ absente de l'aide) ; « Nombre de conducteurs » = somme des trois (propriété de DirectBIM).</summary>
+        void MajConducteurs(Item c)
+        {
+            int ph = Math.Max(1, Math.Min(3, (int)Num(c.Valeur("Nombre de pôles", "1"))));
+            string tn = c.Valeur("Conducteurs de neutre").Trim(), tt = c.Valeur("Conducteurs de terre").Trim();
+            int n = tn.Length == 0 ? 1 : Math.Max(0, (int)Num(tn)), t = tt.Length == 0 ? 1 : Math.Max(0, (int)Num(tt));
+            string sph = ph.ToString(), tot = (ph + n + t).ToString();
+            if (c.Valeur("Conducteurs de phase") != sph || c.Valeur("Nombre de conducteurs") != tot) { c.Params["Conducteurs de phase"] = sph; c.Params["Nombre de conducteurs"] = tot; DiffuserItem(c); }
+        }
+
         static bool EstReserve(Item c) { return c.Valeur("Réserve", "Non") == "Oui"; }
 
         /// <summary>Réserve : pas d'appareil, charge = « Charge de la réserve (VA) » ; calibre de départ comme un circuit ; ni câblage ni demande.</summary>
@@ -180,6 +191,7 @@ namespace DirectBim
             double[] serie = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
             if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = (serie.FirstOrDefault(s => s >= a) > 0 ? serie.First(s => s >= a) : Math.Ceiling(a)).ToString("0", Inv2);
             string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2);
+            MajConducteurs(c);
             string ctrl = a <= 0 ? "Réserve" : Num(c.Valeur("Calibre (A)")) < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : "Réserve";
             var nv = new Dictionary<string, string> { { "Charge apparente (VA)", sva }, { "Courant apparent (A)", sa }, { "Charge estimée (VA)", sva }, { "Facteur de demande (%)", "100" }, { "Nombre d'éléments", "0" }, { "Contrôle", ctrl } };
             bool change = false;
@@ -219,6 +231,7 @@ namespace DirectBim
                 string slg = Math.Round(lg, 1).ToString("0.#", Inv2), svd = Math.Round(vd, 2).ToString("0.##", Inv2), spc = Math.Round(pc, 2).ToString("0.##", Inv2);
                 if (c.Valeur("Longueur (m)") != slg || c.Valeur("Section retenue (mm²)") != retenue || c.Valeur("Chute de tension (V)") != svd || c.Valeur("Chute de tension (%)") != spc)
                 { c.Params["Longueur (m)"] = slg; c.Params["Section retenue (mm²)"] = retenue; c.Params["Chute de tension (V)"] = svd; c.Params["Chute de tension (%)"] = spc; DiffuserItem(c); }
+                MajConducteurs(c);
                 string ctrl = a <= 0 ? "" : cal < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : pc > 3 ? "Chute de tension > 3 %" : "OK";
                 if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
                 foreach (Objet o in os)   // les colonnes du tableau lisent les appareils : on y recopie phase, calibre et contrôle du circuit
