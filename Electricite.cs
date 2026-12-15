@@ -182,6 +182,15 @@ namespace DirectBim
             if (c.Valeur("Conducteurs de phase") != sph || c.Valeur("Nombre de conducteurs") != tot) { c.Params["Conducteurs de phase"] = sph; c.Params["Nombre de conducteurs"] = tot; DiffuserItem(c); }
         }
 
+        static readonly double[] SerieCalibres = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
+
+        /// <summary>Calibre de départ : plus petit calibre normalisé (série de départ à moi) dont 80 % couvre le courant, pour ne pas déclencher d'emblée l'avertissement « Charge &gt; 80 % du calibre ».</summary>
+        static double CalibreAuto(double a) { double s = SerieCalibres.FirstOrDefault(x => x * 0.8 >= a); return s > 0 ? s : Math.Ceiling(a / 0.8); }
+
+        /// <summary>Source Autodesk « About Circuit Properties » (Rating : calibre utilisé pour le dimensionnement ; « A warning appears when load exceeds 80% of it »).
+        /// SUPPOSITIONS : seuil strict au-dessus de 80 % ; le message « Charge &gt; 80 % du calibre » est le choix de DirectBIM (Revit affiche un avertissement, texte non lu).</summary>
+        static bool Charge80(double courant, double calibre) { return calibre > 0 && courant > 0.8 * calibre; }
+
         static bool EstReserve(Item c) { return c.Valeur("Réserve", "Non") == "Oui"; }
 
         /// <summary>Réserve : pas d'appareil, charge = « Charge de la réserve (VA) » ; calibre de départ comme un circuit ; ni câblage ni demande.</summary>
@@ -189,11 +198,10 @@ namespace DirectBim
         {
             double va = Math.Max(0, Num(c.Valeur("Charge de la réserve (VA)"))), u = Math.Max(1, Num(c.Valeur("Tension (V)", "230")));
             double a = va / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
-            double[] serie = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
-            if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = (serie.FirstOrDefault(s => s >= a) > 0 ? serie.First(s => s >= a) : Math.Ceiling(a)).ToString("0", Inv2);
+            if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = CalibreAuto(a).ToString("0", Inv2);
             string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2);
             MajConducteurs(c);
-            string ctrl = a <= 0 ? "Réserve" : Num(c.Valeur("Calibre (A)")) < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : "Réserve";
+            string ctrl = a <= 0 ? "Réserve" : Num(c.Valeur("Calibre (A)")) < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : Charge80(a, Num(c.Valeur("Calibre (A)"))) ? "Charge > 80 % du calibre" : "Réserve";
             var nv = new Dictionary<string, string> { { "Charge apparente (VA)", sva }, { "Courant apparent (A)", sa }, { "Charge estimée (VA)", sva }, { "Facteur de demande (%)", "100" }, { "Nombre d'éléments", "0" }, { "Contrôle", ctrl } };
             bool change = false;
             string rw, ria; PuissanceActive(c, va, u, out rw, out ria); nv["Puissance active (W)"] = rw; nv["Courant actif (A)"] = ria;
@@ -218,8 +226,7 @@ namespace DirectBim
                 double u = Math.Max(1, Num(c.Valeur("Tension (V)", "230"))), a = va / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
                 string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2), ne = os.Count.ToString();
                 // calibre : à la création, plus petit calibre normalisé ≥ courant (série de départ à moi, modifiable) ; contrôle = calibre ≥ courant
-                double[] serie = { 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630, 800, 1000, 1250, 1600 };
-                if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = (serie.FirstOrDefault(s => s >= a) > 0 ? serie.First(s => s >= a) : Math.Ceiling(a)).ToString("0", Inv2);
+                if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = CalibreAuto(a).ToString("0", Inv2);
                 double cal = Num(c.Valeur("Calibre (A)"));
                 // câblage : longueur, section (donnée, sinon la plus petite qui tient 3 %), chute de tension
                 double lg = LongueurCircuit(c, os), vd = 0, pc = 0; string retenue = "";
@@ -233,7 +240,7 @@ namespace DirectBim
                 if (c.Valeur("Longueur (m)") != slg || c.Valeur("Section retenue (mm²)") != retenue || c.Valeur("Chute de tension (V)") != svd || c.Valeur("Chute de tension (%)") != spc)
                 { c.Params["Longueur (m)"] = slg; c.Params["Section retenue (mm²)"] = retenue; c.Params["Chute de tension (V)"] = svd; c.Params["Chute de tension (%)"] = spc; DiffuserItem(c); }
                 MajConducteurs(c);
-                string ctrl = a <= 0 ? "" : cal < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : pc > 3 ? "Chute de tension > 3 %" : "OK";
+                string ctrl = a <= 0 ? "" : cal < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : Charge80(a, cal) ? "Charge > 80 % du calibre" : pc > 3 ? "Chute de tension > 3 %" : "OK";
                 if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
                 foreach (Objet o in os)   // les colonnes du tableau lisent les appareils : on y recopie phase, calibre et contrôle du circuit
                     foreach (string cle in new[] { "Phase", "Calibre (A)", "Contrôle" }) o.Params[cle] = c.Valeur(cle);

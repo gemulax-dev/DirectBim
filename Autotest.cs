@@ -925,6 +925,15 @@ namespace DirectBim
                                     cir.Params["Matériau du conducteur"] = mAv; RecalculerCircuits();
                                     note("matériau du conducteur : chute sur 10 m, 1,5 mm², 16 A : cuivre " + Math.Round(vCu, 3) + " V, aluminium " + Math.Round(vAl, 3) + " V (attendu 2,4 puis 3,84 : " + (Math.Abs(vCu - 2.4) < 1e-9 && Math.Abs(vAl - 3.84) < 1e-9) + ")");
                                 } catch (Exception ex) { note("ECHEC bloc matériau du conducteur : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // charge au-dessus de 80 % du calibre : contrôle « Charge > 80 % du calibre »
+                                    string calA = cir.Valeur("Calibre (A)"); double iA = Num(cir.Valeur("Courant apparent (A)"));
+                                    double cA = iA > 0 ? CalibreAuto(iA) : 0;
+                                    cir.Params["Calibre (A)"] = Math.Ceiling(iA / 0.9).ToString("0", Inv2); RecalculerCircuits(); string d1 = cir.Valeur("Contrôle");
+                                    cir.Params["Calibre (A)"] = Math.Ceiling(iA / 0.7).ToString("0", Inv2); RecalculerCircuits(); string d2 = cir.Valeur("Contrôle");
+                                    cir.Params["Calibre (A)"] = calA; RecalculerCircuits();
+                                    bool okD = iA > 0 && d1 == "Charge > 80 % du calibre" && d2 != "Charge > 80 % du calibre" && Charge80(10, 12) && !Charge80(9.6, 12) && !Charge80(5, 0) && cA * 0.8 >= iA;
+                                    note("charge > 80 % du calibre : courant " + iA + " A, calibre 90 % -> « " + d1 + " », calibre 70 % -> « " + d2 + " », calibre de départ " + cA + " A : " + (okD ? "OK" : "ECHEC"));
+                                } catch (Exception ex) { note("ECHEC bloc charge 80 % : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
                                     RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");

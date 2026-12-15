@@ -189,6 +189,8 @@ Séparateur de pièces : outil `separateur` (RS, bouton « Séparateur de pièce
 
 `Electricite.cs` (matériau) : `Resistivite(circuit)` (paramètre « Matériau du conducteur » : Cuivre 0,0225 / Aluminium 0,036) passée à `ChuteTension`; étape Autotest « matériau du conducteur ».
 
+`Electricite.cs` (80 %) : `Charge80(courant, calibre)` ajoute le contrôle « Charge > 80 % du calibre » (après calibre insuffisant et cadre, avant chute de tension) ; `CalibreAuto(a)` = calibre de départ dont 80 % couvre le courant ; étape Autotest « charge > 80 % du calibre ».
+
 `Electricite.cs` (rééquilibrage) : `Reequilibrer(tableau)` répartit les circuits à 1 pôle non verrouillés (paramètre « Verrouillé ») et non réserves sur L1/L2/L3 (glouton, charge fixe pour les autres), retourne l'écart avant/après ; bouton « Rééquilibrer ». `Electricite.cs` (réserves) : `CreerReserve` crée un Item `circuit` avec « Réserve = Oui » et « Charge de la réserve (VA) » ; `RecalculerReserve` fixe charge, courant, calibre et contrôle (« Réserve ») ; `RecalculerCircuits` ne supprime pas une réserve et l'écarte du câblage et de la demande ; `RecalculerTableaux` l'ignore sauf si le tableau porte « Inclure les réserves dans les totaux » = Oui (défaut Non, supposé). Autotest : bloc « réserve ».
 
 `Altitudes.cs` : cote d'altitude = annotation `Type=Altitude` (Cible, X1/Y1 = position du texte, Affichage Haut / Bas / Haut et bas, Base relative = Projet ou un niveau, Repère). `AltitudeTexte` relit l'objet visé à chaque `EnvoyerAnnots` (message `k:'alt'` : croix cerclée sur l'objet, trait de repère, texte souligné), donc la cote suit l'objet.
