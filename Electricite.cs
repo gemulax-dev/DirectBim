@@ -330,7 +330,51 @@ namespace DirectBim
                     string kC = "Charge " + kv.Key + " (VA)", kI = "Courant " + kv.Key + " (A)";
                     if (!t.Params.ContainsKey(kC) || t.Params[kC] != sv || !t.Params.ContainsKey(kI) || t.Params[kI] != sc) { t.Params[kC] = sv; t.Params[kI] = sc; change = true; }
                 }
+                if (!t.Params.ContainsKey("Alimenté par")) { t.Params["Alimenté par"] = ""; change = true; }
                 if (change) Diffuser(t);
+            }
+            RecalculerAlimentation();
+        }
+
+        /// <summary>Alimentation entre tableaux. Source Autodesk « About Electrical Analytical Component Parameters » : « Supply From » = le composant amont ; « Total Connected » = charge apparente connectée.
+        /// L'aide lue ne dit PAS comment Revit cumule l'aval dans l'amont : SUPPOSITIONS de DirectBIM : « Alimenté par » nomme le tableau amont ; « Charge aval (VA) » = somme des charges apparentes totales de tous les tableaux
+        /// alimentés directement ou non ; « Charge totale avec aval (VA) » = charge propre + aval (la charge propre n'est pas modifiée) ; contrôle « Tableau amont introuvable » ou « Alimentation en boucle ».</summary>
+        void RecalculerAlimentation()
+        {
+            var tabs = _projet.Objets.Where(EstTableau).ToList();
+            var parNom = new Dictionary<string, Objet>(StringComparer.CurrentCultureIgnoreCase);
+            foreach (Objet t in tabs) if (!string.IsNullOrEmpty(t.Nom) && !parNom.ContainsKey(t.Nom)) parNom[t.Nom] = t;
+            foreach (Objet t in tabs)
+            {
+                string amont = t.Params.ContainsKey("Alimenté par") ? (t.Params["Alimenté par"] ?? "").Trim() : "";
+                double aval = 0; string ctl = "";
+                foreach (Objet autre in tabs)   // descendants : on remonte la chaîne d'alimentation de chaque autre tableau jusqu'à t
+                {
+                    if (autre == t) continue;
+                    var vus = new HashSet<Objet> { autre }; Objet cur = autre;
+                    while (true)
+                    {
+                        string a = cur.Params.ContainsKey("Alimenté par") ? (cur.Params["Alimenté par"] ?? "").Trim() : "";
+                        Objet up; if (a == "" || !parNom.TryGetValue(a, out up) || !vus.Add(up)) break;
+                        if (up == t) { aval += Num(autre.Params.ContainsKey("Charge apparente totale (VA)") ? autre.Params["Charge apparente totale (VA)"] : "0"); break; }
+                        cur = up;
+                    }
+                }
+                if (amont != "")
+                {
+                    Objet up; var vus = new HashSet<Objet> { t };
+                    if (!parNom.TryGetValue(amont, out up)) ctl = "Tableau amont introuvable";
+                    else
+                    {
+                        while (up != null) { if (!vus.Add(up)) { ctl = "Alimentation en boucle"; break; } string a = up.Params.ContainsKey("Alimenté par") ? (up.Params["Alimenté par"] ?? "").Trim() : ""; if (a == "" || !parNom.TryGetValue(a, out up)) break; }
+                        if (ctl == "") ctl = "OK";
+                    }
+                    if (ctl == "Alimentation en boucle") aval = 0;
+                }
+                string sav = Math.Round(aval, 1).ToString("0.#", Inv2), stot = Math.Round(aval + Num(t.Params.ContainsKey("Charge apparente totale (VA)") ? t.Params["Charge apparente totale (VA)"] : "0"), 1).ToString("0.#", Inv2);
+                Func<string, string> lire = k => t.Params.ContainsKey(k) ? t.Params[k] : null;
+                if (lire("Charge aval (VA)") != sav || lire("Charge totale avec aval (VA)") != stot || lire("Contrôle de l'alimentation") != ctl)
+                { t.Params["Charge aval (VA)"] = sav; t.Params["Charge totale avec aval (VA)"] = stot; t.Params["Contrôle de l'alimentation"] = ctl; Diffuser(t); }
             }
         }
 

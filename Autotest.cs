@@ -845,6 +845,17 @@ namespace DirectBim
                                         bool okC = c0 == "" && c1 == "Arrivée insuffisante" && c2 == "OK" && (Num(po) > 1 ? c3 == "Trop de disjoncteurs" : c3 == "OK") && tabT.Params["Contrôle"] == "";
                                         note("contrôle du tableau TGBT : sans limite '" + c0 + "', arrivée 0,5 A '" + c1 + "', arrivée large '" + c2 + "', max 1 pôle avec " + po + " pôles utilisés '" + c3 + "', retour sans limite '" + tabT.Params["Contrôle"] + "' : " + (okC ? "OK" : "ECHEC"));
                                     }
+                                    {   // alimentation entre tableaux (« Supply From » d'Autodesk ; cumul de l'aval = supposition) : TD0 alimente TGBT, puis boucle, puis amont inconnu
+                                        var td0 = new Objet { Nom = "TD0", X = 5, Y = 0, Z = 0 }; td0.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(td0);
+                                        tabT.Params["Alimenté par"] = "TD0"; RecalculerCircuits();
+                                        string propre = tabT.Params["Charge apparente totale (VA)"], avalOk = td0.Params["Charge aval (VA)"], totOk = td0.Params["Charge totale avec aval (VA)"], ctlOk = tabT.Params["Contrôle de l'alimentation"];
+                                        td0.Params["Alimenté par"] = "TGBT"; RecalculerCircuits(); string ctlB = tabT.Params["Contrôle de l'alimentation"], avB = td0.Params["Charge aval (VA)"];
+                                        td0.Params["Alimenté par"] = ""; tabT.Params["Alimenté par"] = "Inconnu"; RecalculerCircuits(); string ctlI = tabT.Params["Contrôle de l'alimentation"];
+                                        tabT.Params["Alimenté par"] = ""; RecalculerCircuits(); string ctlV = tabT.Params["Contrôle de l'alimentation"], avV = td0.Params["Charge aval (VA)"];
+                                        _projet.Objets.Remove(td0); RecalculerCircuits();
+                                        bool okA = avalOk == propre && totOk == propre && ctlOk == "OK" && ctlB == "Alimentation en boucle" && avB == "0" && ctlI == "Tableau amont introuvable" && ctlV == "" && avV == "0";
+                                        note("alimentation des tableaux : aval de TD0 " + avalOk + " VA (attendu " + propre + "), total " + totOk + ", contrôle '" + ctlOk + "' ; boucle '" + ctlB + "' ; amont inconnu '" + ctlI + "' ; sans alimentation '" + ctlV + "' : " + (okA ? "OK" : "ECHEC"));
+                                    }
                                     {   // phases du tableau : somme des 3 phases = charge totale ; exemple de l'aide Autodesk (« Current Calculations ») : couches 2160 / +900 / +396 VA
                                         double sPh = new[] { "L1", "L2", "L3" }.Sum(k => Num(tabT.Params.ContainsKey("Charge " + k + " (VA)") ? tabT.Params["Charge " + k + " (VA)"] : "0"));
                                         double totT = Num(tabT.Params.ContainsKey("Charge apparente totale (VA)") ? tabT.Params["Charge apparente totale (VA)"] : "0");
