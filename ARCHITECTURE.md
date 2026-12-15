@@ -23,6 +23,7 @@
 | StylesLigne.cs | Style de ligne des lignes de détail (catégorie « Lignes ») : liste `StylesLigne`, `StyleDeLigne(Objet)`, bouton « Style de ligne » (`ChoisirStyleLigne`), mémorisé dans `_styleLigne` pour les prochains tracés. |
 | Autotest.cs | Mode `--test` pour la CI Windows. Planches : `NomFichierPlanche` (Planches.cs) construit le nom du PDF d'une planche d'après son paramètre « Nom du fichier PDF » (étape « nom de fichier PDF »). `FormatPlanche` (Planches.cs) donne la taille de feuille tournée selon le paramètre « Orientation ».  `HauteurCartouche` (Planches.cs : cartouche + lignes de signature renseignées, partagé par l'écran, le tableau de révisions et le PDF). `TitreVisible` (Planches.cs) décide de l'affichage du titre d'une vue posée (« Afficher le titre », « Ligne sous le titre »). `RotationVue` / `PointTourne` (Planches.cs) : paramètre de vue « Rotation sur la planche », appliqué à l'image, à `DessinerVecteur` / `DessinerVecteurDxf` et à l'aperçu (étape « rotation sur la planche »). |
 | FenetreArbre.cs (suite) | `FenetreListe.DeuxColonnes` : mise en page « tableau de répartition » (paramètre « Mise en page des circuits » de la nomenclature, source « Circuits »). |
+| Elements.cs (planche) | Paramètre « Espace réservé » (Non / Oui) : planche d'espace réservé, listée par `PlanchesEnObjets` (Revisions.cs) comme les autres. |
 | Proprietes.cs, Profils.cs, Programme.cs | Panneau, profils utilisateur, démarrage. |
 
 ## Formats
