@@ -162,6 +162,31 @@ namespace DirectBim
             sw = Math.Round(w, 1).ToString("0.#", Inv2); sia = Math.Round(ia, 2).ToString("0.##", Inv2);
         }
 
+        /// <summary>Charge apparente d'un circuit par phase (L1, L2, L3). Source Autodesk « About Circuit Properties » : Revit donne « Apparent Load Phase A / B / C » pour chaque circuit. L'aide ne dit pas comment
+        /// elle répartit un circuit à 2 ou 3 pôles : SUPPOSITIONS de DirectBIM, identiques à la répartition du tableau (`ChargesParPhase`) : circuit sur L1, L2 ou L3 = toute la charge sur cette phase ;
+        /// « L1-L2-L3 » ou 3 pôles = un tiers par phase.</summary>
+        static double[] ChargesPhasesCircuit(Item c, double va)
+        {
+            var r = new double[3]; string ph = c.Valeur("Phase");
+            int i = ph == "L1" ? 0 : ph == "L2" ? 1 : ph == "L3" ? 2 : -1;
+            if (i >= 0) r[i] = va;
+            else if (ph == "L1-L2-L3" || c.Valeur("Nombre de pôles", "1") == "3") r[0] = r[1] = r[2] = va / 3;
+            return r;
+        }
+
+        /// <summary>Écrit « Charge apparente L1 / L2 / L3 (VA) » du circuit ; retourne vrai si une valeur a changé.</summary>
+        bool MajChargesPhases(Item c, double va)
+        {
+            var r = ChargesPhasesCircuit(c, va); bool ch = false;
+            for (int k = 0; k < 3; k++)
+            {
+                string cle = "Charge apparente L" + (k + 1) + " (VA)", v = Math.Round(r[k], 1).ToString("0.#", Inv2);
+                if (c.Valeur(cle) != v) { c.Params[cle] = v; ch = true; }
+            }
+            if (ch) DiffuserItem(c);
+            return ch;
+        }
+
         /// <summary>Cadre (A) du circuit : source Autodesk « About Circuit Properties » (Frame : « frame rating for the circuit », valeur maximale à laquelle le déclencheur du disjoncteur peut être réglé).
         /// Cadre vide ou nul = pas de limite. SUPPOSITION : Revit n'indique pas comment il signale un calibre au-dessus du cadre ; le message « Calibre supérieur au cadre » est le choix de DirectBIM.</summary>
         static bool CadreDepasse(Item c)
@@ -200,7 +225,7 @@ namespace DirectBim
             double a = va / (c.Valeur("Nombre de pôles", "1") == "3" ? u * Math.Sqrt(3) : u);
             if (c.Valeur("Calibre (A)").Length == 0 && a > 0) c.Params["Calibre (A)"] = CalibreAuto(a).ToString("0", Inv2);
             string sva = Math.Round(va, 1).ToString("0.#", Inv2), sa = Math.Round(a, 2).ToString("0.##", Inv2);
-            MajConducteurs(c);
+            MajConducteurs(c); MajChargesPhases(c, va);
             string ctrl = a <= 0 ? "Réserve" : Num(c.Valeur("Calibre (A)")) < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : Charge80(a, Num(c.Valeur("Calibre (A)"))) ? "Charge > 80 % du calibre" : "Réserve";
             var nv = new Dictionary<string, string> { { "Charge apparente (VA)", sva }, { "Courant apparent (A)", sa }, { "Charge estimée (VA)", sva }, { "Facteur de demande (%)", "100" }, { "Nombre d'éléments", "0" }, { "Contrôle", ctrl } };
             bool change = false;
@@ -239,7 +264,7 @@ namespace DirectBim
                 string slg = Math.Round(lg, 1).ToString("0.#", Inv2), svd = Math.Round(vd, 2).ToString("0.##", Inv2), spc = Math.Round(pc, 2).ToString("0.##", Inv2);
                 if (c.Valeur("Longueur (m)") != slg || c.Valeur("Section retenue (mm²)") != retenue || c.Valeur("Chute de tension (V)") != svd || c.Valeur("Chute de tension (%)") != spc)
                 { c.Params["Longueur (m)"] = slg; c.Params["Section retenue (mm²)"] = retenue; c.Params["Chute de tension (V)"] = svd; c.Params["Chute de tension (%)"] = spc; DiffuserItem(c); }
-                MajConducteurs(c);
+                MajConducteurs(c); MajChargesPhases(c, va);
                 string ctrl = a <= 0 ? "" : cal < a ? "Calibre insuffisant" : CadreDepasse(c) ? "Calibre supérieur au cadre" : Charge80(a, cal) ? "Charge > 80 % du calibre" : pc > 3 ? "Chute de tension > 3 %" : "OK";
                 if (c.Valeur("Contrôle") != ctrl) { c.Params["Contrôle"] = ctrl; DiffuserItem(c); }
                 foreach (Objet o in os)   // les colonnes du tableau lisent les appareils : on y recopie phase, calibre et contrôle du circuit

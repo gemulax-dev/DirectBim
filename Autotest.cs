@@ -888,6 +888,16 @@ namespace DirectBim
                                     cir.Params["Facteur de puissance"] = ""; RecalculerCircuits();
                                     note("sans facteur : " + cir.Valeur("Puissance active (W)") + " W (attendu " + cir.Valeur("Charge apparente (VA)") + ", facteur de départ 1)");
                                 } catch (Exception ex) { note("ECHEC bloc facteur de puissance : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // charge apparente par phase du circuit : 1 phase = tout sur la phase, « L1-L2-L3 » = un tiers chacune, somme = charge apparente
+                                    string phAv = cir.Valeur("Phase"), polAv = cir.Valeur("Nombre de pôles", "1");
+                                    cir.Params["Phase"] = "L2"; cir.Params["Nombre de pôles"] = "1"; RecalculerCircuits();
+                                    double vaQ = Num(cir.Valeur("Charge apparente (VA)")), q1 = Num(cir.Valeur("Charge apparente L1 (VA)")), q2 = Num(cir.Valeur("Charge apparente L2 (VA)")), q3 = Num(cir.Valeur("Charge apparente L3 (VA)"));
+                                    note("charge par phase sur L2 : L1 " + q1 + ", L2 " + q2 + ", L3 " + q3 + " VA (attendu 0 / " + vaQ + " / 0) : " + (q1 == 0 && q3 == 0 && Math.Abs(q2 - vaQ) < 0.11 ? "OK" : "ECART"));
+                                    cir.Params["Phase"] = "L1-L2-L3"; RecalculerCircuits();
+                                    q1 = Num(cir.Valeur("Charge apparente L1 (VA)")); q2 = Num(cir.Valeur("Charge apparente L2 (VA)")); q3 = Num(cir.Valeur("Charge apparente L3 (VA)"));
+                                    note("charge par phase L1-L2-L3 : " + q1 + " / " + q2 + " / " + q3 + " VA (attendu " + Math.Round(vaQ / 3, 1) + " chacune) : " + (Math.Abs(q1 + q2 + q3 - vaQ) < 0.31 && Math.Abs(q1 - q2) < 0.11 ? "OK" : "ECART"));
+                                    cir.Params["Phase"] = phAv; cir.Params["Nombre de pôles"] = polAv; RecalculerCircuits();
+                                } catch (Exception ex) { note("ECHEC bloc charge par phase du circuit : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // cadre du circuit : calibre au-dessus du cadre = contrôle « Calibre supérieur au cadre »
                                     string calAvant = cir.Valeur("Calibre (A)"), cadAvant = cir.Valeur("Cadre (A)"), cal0 = Num(calAvant) > 0 ? calAvant : "16";
                                     cir.Params["Calibre (A)"] = (Num(cal0) + 100).ToString("0", Inv2); cir.Params["Cadre (A)"] = cal0; RecalculerCircuits();
