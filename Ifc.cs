@@ -327,6 +327,15 @@ namespace DirectBim
                     int eqR = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_RoofBaseQuantities") + ",$,$,(" + string.Join(",", qr.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqR) + ")");
                 }
+                if (cl == "IFCCABLESEGMENT")
+                {
+                    // quantités de base d'un fil (Qto_CableSegmentBaseQuantities, page buildingSMART IFC 4.3 lue : Length = longueur sur l'axe, CrossSectionArea = section, OuterSurfaceArea = périmètre x longueur sans les bouts ;
+                    // GrossWeight non écrit : pas de masse linéique dans le modèle). Section ronde de diamètre lx, longueur lz.
+                    var qw = new List<int> { e("IFCQUANTITYLENGTH(" + T("Length") + ",$,$," + R(lz) + ",$)"), e("IFCQUANTITYAREA(" + T("CrossSectionArea") + ",$,$," + R(Math.PI * lx * lx / 4) + ",$)"),
+                        e("IFCQUANTITYAREA(" + T("OuterSurfaceArea") + ",$,$," + R(Math.PI * lx * lz) + ",$)") };
+                    int eqW = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_CableSegmentBaseQuantities") + ",$,$,(" + string.Join(",", qw.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqW) + ")");
+                }
                 if (cl == "IFCRAILING")
                 {
                     // quantités de base IFC4 d'un garde-corps (Qto_RailingBaseQuantities : Length, IfcQuantityLength) ; page buildingSMART NON lisible ici = SUPPOSITION (nom et liste de ma connaissance)
