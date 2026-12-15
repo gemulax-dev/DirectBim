@@ -1848,6 +1848,8 @@ function prims2d() {
       if (s.fol) P.liens.push({ x: c[0], y: c[1], r: rad, fol: String(s.fol) });   // zone cliquable dans le PDF d'un jeu de planches (renvoi vers la planche)
     } else P.texts.push({ x: c[0], y: c[1], h: hh, rot: 0, txt: String(s.num) });
   }
+  // zone de cadrage visible (Revit : « Crop Region Visible », aide « Show or Hide Crop Regions ») : rectangle en trait fin autour de la zone cadrée ; l'aide ne décrit pas le dessin exact (trait plein fin = supposition)
+  if (annots.cadre) { const c = annots.cadre, q = [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]]; for (let i = 0; i < 4; i++) P.lines.push({ a: q[i], b: q[(i + 1) % 4], pen: 0.18 }); }
   // bulles de détail (Revit : « Callout » ; l'aide Autodesk ne décrit que « une ligne en tirets autour de la zone » et la tête qui ouvre la vue) :
   // rectangle en tirets, tête (cercle + numéro, ou numéro de détail / de planche) au coin haut-gauche. Dessin exact = supposition.
   for (const b of annots.bul || []) {

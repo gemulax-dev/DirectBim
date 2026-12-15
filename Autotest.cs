@@ -534,6 +534,13 @@ namespace DirectBim
                 { var lv = new Item { Genre = "liste", Nom = "Volume pièce test" }; lv.Params["Source"] = "Tous"; lv.Params["Filtres"] = "Catégorie|Equal|Pièces"; lv.Params["Colonnes"] = "Numéro,Surface (m²),Hauteur (m),Volume (m³)"; var tv = new FenetreListe(_projet, lv).Tableau(); var rv = tv.Last(); pc.Params["Hauteur (m)"] = "3"; string v3 = FenetreListe.VolumePiece(pc); note("volume de pièce : " + string.Join(" / ", rv) + " (attendu 24 x 2,7 = 64,8) ; hauteur 3 m -> " + v3 + " (attendu 72)"); pc.Params["Hauteur (m)"] = "2.7"; }
                 { var vz = new Item { Genre = "vue", Nom = "Zone test" }; vz.Params["Zone cadrée (m)"] = "0,0,10,5"; var z1 = ZoneCadree(vz); vz.Params["Rogner la vue"] = "Non"; var z2 = ZoneCadree(vz); vz.Params["Rogner la vue"] = "Oui"; vz.Params["Zone cadrée (m)"] = "10,0,0,5"; var z3 = ZoneCadree(vz);
                 note("zone cadrée : " + (z1 == null ? "aucune" : string.Join(",", z1)) + " (attendu 0,0,10,5) ; rogner Non -> " + (z2 == null ? "aucune" : "zone") + " (attendu aucune) ; zone inversée -> " + (z3 == null ? "aucune" : "zone") + " (attendu aucune)"); }
+              {   // zone de cadrage visible : Non par défaut, Oui = rectangle ; indépendant de « Rogner la vue » ; zone invalide = rien
+                var vc = new Item { Genre = "vue", Nom = "Cadre test" }; vc.Params["Zone cadrée (m)"] = "0,0,10,5";
+                var c0 = CadreVisible(vc); vc.Params["Zone de cadrage visible"] = "Oui"; var c1 = CadreVisible(vc);
+                vc.Params["Rogner la vue"] = "Non"; var c2 = CadreVisible(vc); vc.Params["Zone cadrée (m)"] = "10,0,0,5"; var c3 = CadreVisible(vc);
+                bool okc = c0 == null && c1 != null && string.Join(",", c1) == "0,0,10,5" && c2 != null && c3 == null;
+                note("zone de cadrage visible : défaut " + (c0 == null ? "masquée" : "visible") + ", Oui → " + (c1 == null ? "aucune" : string.Join(",", c1)) + ", sans rogner → " + (c2 == null ? "aucune" : "visible") + ", zone inversée → " + (c3 == null ? "aucune" : "visible") + (okc ? " OK" : " ECHEC"));
+              }
               note("nomenclature des pièces : " + tbl.Count + " lignes, dernière = " + string.Join(" / ", tbl[tbl.Count - 1]) + " ; pièce de l'objet posé dans la pièce : " + string.Join(" / ", tq.Select(r => string.Join("=", r)).Take(3))); } }
                             { CreerFamillesAuto(); var fp1 = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Nom == "Porte simple"); var fp2 = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Nom == "Fenêtre simple");
               Tracer("mur", 70, 70, 76, 70, ZTravail()); var mh = _projet.Objets.Last(); Tracer("mur", 80, 70, 80, 76, ZTravail()); var mv = _projet.Objets.Last();

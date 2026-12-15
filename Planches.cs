@@ -320,7 +320,18 @@ namespace DirectBim
             }).Where(x => x != null).ToList();
             double den = 100;
             { double dv = Schemas.DenomEchelle(v); if (dv > 0) den = dv; }
-            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes(), bul = BullesDetail(v) }));
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes(), bul = BullesDetail(v), cadre = CadreVisible(v) }));
+        }
+
+        /// <summary>Rectangle de la zone de cadrage (x min, y min, x max, y max) à tracer dans la vue : seulement si « Zone de cadrage visible » vaut Oui (Revit : « Crop Region Visible », défaut Non) ; indépendant de « Rogner la vue ».</summary>
+        internal static double[] CadreVisible(Item v)
+        {
+            if (v == null || v.Valeur("Zone de cadrage visible", "Non") != "Oui") return null;
+            string[] p = v.Valeur("Zone cadrée (m)", "").Split(',');
+            if (p.Length != 4) return null;
+            var z = new double[4];
+            for (int i = 0; i < 4; i++) z[i] = P(p[i]);
+            return z[2] > z[0] && z[3] > z[1] ? z : null;
         }
 
         static string ValeurEtiquette(Objet o, string param)
