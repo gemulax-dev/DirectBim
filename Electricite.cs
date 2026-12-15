@@ -177,7 +177,8 @@ namespace DirectBim
             int ph = Math.Max(1, Math.Min(3, (int)Num(c.Valeur("Nombre de pôles", "1"))));
             string tn = c.Valeur("Conducteurs de neutre").Trim(), tt = c.Valeur("Conducteurs de terre").Trim();
             int n = tn.Length == 0 ? 1 : Math.Max(0, (int)Num(tn)), t = tt.Length == 0 ? 1 : Math.Max(0, (int)Num(tt));
-            string sph = ph.ToString(), tot = (ph + n + t).ToString();
+            int lignes = Math.Max(1, Math.Min(10, (int)Num(c.Valeur("Lignes en parallèle", "1"))));   // # of Runs : les conducteurs du circuit sont répétés par ligne (SUPPOSITION)
+            string sph = ph.ToString(), tot = ((ph + n + t) * lignes).ToString();
             if (c.Valeur("Conducteurs de phase") != sph || c.Valeur("Nombre de conducteurs") != tot) { c.Params["Conducteurs de phase"] = sph; c.Params["Nombre de conducteurs"] = tot; DiffuserItem(c); }
         }
 
@@ -225,8 +226,8 @@ namespace DirectBim
                 if (a > 0 && lg > 0)
                 {
                     double sec = Num(c.Valeur("Section (mm²)"));
-                    if (sec <= 0) { sec = SectionsCuivre.FirstOrDefault(s => ChuteTension(lg, s, a) / u * 100 <= 3); if (sec <= 0) sec = SectionsCuivre[SectionsCuivre.Length - 1]; }
-                    retenue = sec.ToString("0.#", Inv2); vd = ChuteTension(lg, sec, a); pc = vd / u * 100;
+                    if (sec <= 0) { sec = SectionsCuivre.FirstOrDefault(s => ChuteTension(lg, s, a / Lignes(c)) / u * 100 <= 3); if (sec <= 0) sec = SectionsCuivre[SectionsCuivre.Length - 1]; }
+                    retenue = sec.ToString("0.#", Inv2); vd = ChuteTension(lg, sec, a / Lignes(c)); pc = vd / u * 100;
                 }
                 string slg = Math.Round(lg, 1).ToString("0.#", Inv2), svd = Math.Round(vd, 2).ToString("0.##", Inv2), spc = Math.Round(pc, 2).ToString("0.##", Inv2);
                 if (c.Valeur("Longueur (m)") != slg || c.Valeur("Section retenue (mm²)") != retenue || c.Valeur("Chute de tension (V)") != svd || c.Valeur("Chute de tension (%)") != spc)
@@ -335,6 +336,11 @@ namespace DirectBim
         /// <summary>Chute de tension (V) = L x R x I (aide Autodesk « About Wire Sizing » : L longueur aller, R résistance du conducteur par unité de longueur, I courant).
         /// R = résistivité / section ; résistivité du cuivre 0,0225 ohm.mm²/m : valeur de départ à moi (Revit la lit dans les tables du type de fil).</summary>
         static double ChuteTension(double longueur, double section, double courant) { return longueur * (0.0225 / section) * courant; }
+
+        /// <summary>Lignes en parallèle d'un circuit : source Autodesk « About Circuit Properties » (# of Runs : nombre de conducteurs en parallèle alimentant le circuit).
+        /// SUPPOSITIONS (l'aide ne les donne pas) : le courant se partage également entre les lignes, donc la chute de tension et le choix de la section se calculent sur courant / lignes ;
+        /// « Nombre de conducteurs » = (phase + neutre + terre) x lignes ; borné à 1 - 10.</summary>
+        static double Lignes(Item c) { return Math.Max(1, Math.Min(10, Math.Floor(Num(c.Valeur("Lignes en parallèle", "1"))))); }
 
         /// <summary>Longueur du circuit (m) = somme des distances le long de X, Y et Z (aide Autodesk « About Circuit Properties » : Length). Le parcours (tableau, puis
         /// toujours l'appareil le plus proche non relié) est une SUPPOSITION : l'aide ne décrit pas l'ordre des appareils.</summary>

@@ -273,6 +273,7 @@ namespace DirectBim
                         new Def("Protection", "Contrôle", "", null, true),
                         new Def("Câblage", "Longueur (m)", "", null, true),
                         new Def("Câblage", "Section (mm²)", ""),
+                        new Def("Câblage", "Lignes en parallèle", "1"),
                         new Def("Câblage", "Conducteurs de phase", "", null, true),
                         new Def("Câblage", "Conducteurs de neutre", ""),
                         new Def("Câblage", "Conducteurs de terre", ""),

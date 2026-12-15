@@ -905,6 +905,16 @@ namespace DirectBim
                                     cir.Params["Nombre de pôles"] = pAv; cir.Params["Conducteurs de neutre"] = nAv; cir.Params["Conducteurs de terre"] = tAv; RecalculerCircuits();
                                     note("conducteurs du circuit : 2 pôles, neutre/terre vides -> " + k1 + " (attendu 2/4 : " + (k1 == "2/4") + ") ; neutre 0, terre 2 -> " + k2 + " (attendu 2/4 : " + (k2 == "2/4") + ")");
                                 } catch (Exception ex) { note("ECHEC bloc conducteurs du circuit : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // lignes en parallèle : la chute de tension est divisée, le nombre de conducteurs multiplié
+                                    string lAv = cir.Valeur("Lignes en parallèle"), sAv = cir.Valeur("Section (mm²)");
+                                    cir.Params["Section (mm²)"] = "1,5"; cir.Params["Lignes en parallèle"] = "1"; RecalculerCircuits();
+                                    double v1 = Num(cir.Valeur("Chute de tension (V)")); string t1 = cir.Valeur("Nombre de conducteurs");
+                                    cir.Params["Lignes en parallèle"] = "2"; RecalculerCircuits();
+                                    double v2 = Num(cir.Valeur("Chute de tension (V)")); string t2 = cir.Valeur("Nombre de conducteurs");
+                                    cir.Params["Lignes en parallèle"] = lAv; cir.Params["Section (mm²)"] = sAv; RecalculerCircuits();
+                                    bool okV = v1 > 0 && Math.Abs(v2 - v1 / 2) <= 0.02, okT = int.Parse(t2) == 2 * int.Parse(t1);
+                                    note("lignes en parallèle : chute " + v1 + " -> " + v2 + " V (attendu moitié : " + okV + ") ; conducteurs " + t1 + " -> " + t2 + " (attendu double : " + okT + ")");
+                                } catch (Exception ex) { note("ECHEC bloc lignes en parallèle : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
                                     RecalculerCircuits(); double avant = Num(tabR.Params.ContainsKey("Charge apparente totale (VA)") ? tabR.Params["Charge apparente totale (VA)"] : "0");
