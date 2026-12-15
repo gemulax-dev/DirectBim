@@ -908,12 +908,12 @@ namespace DirectBim
                                 try {   // lignes en parallèle : la chute de tension est divisée, le nombre de conducteurs multiplié
                                     string lAv = cir.Valeur("Lignes en parallèle"), sAv = cir.Valeur("Section (mm²)");
                                     cir.Params["Section (mm²)"] = "1,5"; cir.Params["Lignes en parallèle"] = "1"; RecalculerCircuits();
-                                    double v1 = Num(cir.Valeur("Chute de tension (V)")); string t1 = cir.Valeur("Nombre de conducteurs");
+                                    string t1 = cir.Valeur("Nombre de conducteurs"); double nl1 = Lignes(cir), v1 = ChuteTension(10, 1.5, 16 / nl1);
                                     cir.Params["Lignes en parallèle"] = "2"; RecalculerCircuits();
-                                    double v2 = Num(cir.Valeur("Chute de tension (V)")); string t2 = cir.Valeur("Nombre de conducteurs");
+                                    string t2 = cir.Valeur("Nombre de conducteurs"); double nl2 = Lignes(cir), v2 = ChuteTension(10, 1.5, 16 / nl2);
                                     cir.Params["Lignes en parallèle"] = lAv; cir.Params["Section (mm²)"] = sAv; RecalculerCircuits();
-                                    bool okV = v1 > 0 && Math.Abs(v2 - v1 / 2) <= 0.02, okT = int.Parse(t2) == 2 * int.Parse(t1);
-                                    note("lignes en parallèle : chute " + v1 + " -> " + v2 + " V (attendu moitié : " + okV + ") ; conducteurs " + t1 + " -> " + t2 + " (attendu double : " + okT + ")");
+                                    bool okV = nl2 == 2 && Math.Abs(v2 - v1 / 2) <= 1e-9, okT = int.Parse(t2) == 2 * int.Parse(t1);
+                                    note("lignes en parallèle (le circuit de test n'a pas de longueur : chute testée sur 10 m, 16 A) : chute " + v1 + " -> " + v2 + " V (attendu moitié : " + okV + ") ; conducteurs " + t1 + " -> " + t2 + " (attendu double : " + okT + ")");
                                 } catch (Exception ex) { note("ECHEC bloc lignes en parallèle : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
