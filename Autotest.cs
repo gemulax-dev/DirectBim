@@ -898,6 +898,14 @@ namespace DirectBim
                                     note("charge par phase L1-L2-L3 : " + q1 + " / " + q2 + " / " + q3 + " VA (attendu " + Math.Round(vaQ / 3, 1) + " chacune) : " + (Math.Abs(q1 + q2 + q3 - vaQ) < 0.31 && Math.Abs(q1 - q2) < 0.11 ? "OK" : "ECART"));
                                     cir.Params["Phase"] = phAv; cir.Params["Nombre de pôles"] = polAv; RecalculerCircuits();
                                 } catch (Exception ex) { note("ECHEC bloc charge par phase du circuit : " + ex.GetType().Name + " " + ex.Message); }
+                                try {   // état du facteur de puissance : Retard (défaut) / Avance, libellé sans effet sur le calcul
+                                    var dEtat = Schemas.Pour("circuit").FirstOrDefault(d => d.Cle == "État du facteur de puissance");
+                                    bool defOk = dEtat != null && dEtat.Defaut == "Retard" && dEtat.Choix != null && dEtat.Choix.SequenceEqual(new[] { "Retard", "Avance" });
+                                    cir.Params["Facteur de puissance"] = "0,8"; cir.Params["État du facteur de puissance"] = "Retard"; RecalculerCircuits(); string wR = cir.Valeur("Puissance active (W)");
+                                    cir.Params["État du facteur de puissance"] = "Avance"; RecalculerCircuits(); string wA = cir.Valeur("Puissance active (W)");
+                                    cir.Params["Facteur de puissance"] = ""; cir.Params.Remove("État du facteur de puissance"); RecalculerCircuits();
+                                    note("état du facteur de puissance : défaut " + (dEtat == null ? "absent" : dEtat.Defaut) + ", puissance active Retard " + wR + " W / Avance " + wA + " W : " + (defOk && wR == wA ? "OK" : "ECART"));
+                                } catch (Exception ex) { note("ECHEC bloc état du facteur de puissance : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // cadre du circuit : calibre au-dessus du cadre = contrôle « Calibre supérieur au cadre »
                                     string calAvant = cir.Valeur("Calibre (A)"), cadAvant = cir.Valeur("Cadre (A)"), cal0 = Num(calAvant) > 0 ? calAvant : "16";
                                     cir.Params["Calibre (A)"] = (Num(cal0) + 100).ToString("0", Inv2); cir.Params["Cadre (A)"] = cal0; RecalculerCircuits();

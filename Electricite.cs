@@ -153,7 +153,7 @@ namespace DirectBim
 
         /// <summary>Puissance active (W) et courant actif (A) d'un circuit. Source Autodesk « About Circuit Properties » : Puissance active (True Power) = tension x courant actif x facteur de puissance ;
         /// facteur de puissance = puissance active / puissance apparente. SUPPOSITIONS : facteur de départ 1 (valeur absente de l'aide), borné à 0..1 ; courant actif = puissance active / tension (tension x racine de 3 en triphasé,
-        /// l'aide ne le précise pas pour le courant actif) ; « Retard / Avance » (état du facteur de puissance de Revit) non repris.</summary>
+        /// l'aide ne le précise pas pour le courant actif) ; « Retard / Avance » = paramètre « État du facteur de puissance » (aide : « Lagging or Leading, depending on whether the load is inductive or capacitive », habituellement retard) ; SUPPOSITION : simple libellé, sans effet sur le calcul (l'aide n'en donne pas).</summary>
         static void PuissanceActive(Item c, double va, double u, out string sw, out string sia)
         {
             string t = c.Valeur("Facteur de puissance", "").Trim();

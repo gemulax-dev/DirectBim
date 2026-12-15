@@ -266,6 +266,7 @@ namespace DirectBim
                         new Def("Charges", "Charge apparente L2 (VA)", "", null, true),
                         new Def("Charges", "Charge apparente L3 (VA)", "", null, true),
                         new Def("Charges", "Facteur de puissance", ""),
+                        new Def("Charges", "État du facteur de puissance", "Retard", new[] { "Retard", "Avance" }),
                         new Def("Charges", "Puissance active (W)", "", null, true),
                         new Def("Charges", "Courant actif (A)", "", null, true),
                         new Def("Charges", "Classification de charge", ""),
