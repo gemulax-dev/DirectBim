@@ -923,7 +923,7 @@ namespace DirectBim
                                     cir.Params["Matériau du conducteur"] = "Cuivre"; double rCu = Resistivite(cir), vCu = ChuteTension(10, 1.5, 16, rCu);
                                     cir.Params["Matériau du conducteur"] = "Aluminium"; double rAl = Resistivite(cir), vAl = ChuteTension(10, 1.5, 16, rAl);
                                     cir.Params["Matériau du conducteur"] = mAv; RecalculerCircuits();
-                                    note("matériau du conducteur : chute sur 10 m, 1,5 mm², 16 A : cuivre " + Math.Round(vCu, 3) + " V, aluminium " + Math.Round(vAl, 3) + " V (attendu 0,24 puis 0,384 : " + (Math.Abs(vCu - 0.24) < 1e-9 && Math.Abs(vAl - 0.384) < 1e-9) + ")");
+                                    note("matériau du conducteur : chute sur 10 m, 1,5 mm², 16 A : cuivre " + Math.Round(vCu, 3) + " V, aluminium " + Math.Round(vAl, 3) + " V (attendu 2,4 puis 3,84 : " + (Math.Abs(vCu - 2.4) < 1e-9 && Math.Abs(vAl - 3.84) < 1e-9) + ")");
                                 } catch (Exception ex) { note("ECHEC bloc matériau du conducteur : " + ex.GetType().Name + " " + ex.Message); }
                                 try {   // réserves : emplacement sans appareil, compté dans les totaux seulement si le tableau le demande
                                     var tabR = new Objet { Nom = "TGBT", X = 0, Y = 0, Z = 0 }; tabR.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(tabR);
