@@ -254,3 +254,5 @@ Dupliquer la planche : `DupliquerPlancheItem(Item, mode)` (Planches.cs, bouton �
 
 IFC, fils : chaque IfcCableSegment reçoit `Qto_CableSegmentBaseQuantities` (Length, CrossSectionArea, OuterSurfaceArea ; section ronde de diamètre = largeur du fil) dans `Ifc.cs` ; étape Autotest « ifc quantités fil ».
 - **Charge par phase d'un circuit (Electricite.cs)** : `ChargesPhasesCircuit` / `MajChargesPhases` écrivent « Charge apparente L1 / L2 / L3 (VA) » (schéma `circuit`, Elements.cs) à chaque `RecalculerCircuits` / `RecalculerReserve`.
+
+Zone de cadrage visible : paramètre de vue « Zone de cadrage visible » ; `CadreVisible(vue)` (Planches.cs) renvoie le rectangle de « Zone cadrée (m) » si Oui, envoyé dans le message `annots` (`cadre`) et tracé par `prims2d` (trait fin) : plan, planche et PDF.
