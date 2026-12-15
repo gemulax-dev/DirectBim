@@ -610,6 +610,9 @@ namespace DirectBim
                                     var t0 = new FenetreListe(_projet, lc2).Tableau();
                                     lc2.Params["Mise en page des circuits"] = "Deux colonnes, circuits en travers"; var u1 = new FenetreListe(_projet, lc2).Tableau();
                                     lc2.Params["Mise en page des circuits"] = "Deux colonnes, circuits en bas"; var u2 = new FenetreListe(_projet, lc2).Tableau();
+                                    cs[0].Params["Notes du circuit"] = "Prise cuisine"; lc2.Params["Colonnes"] = "Numéro de circuit,Notes du circuit"; lc2.Params.Remove("Mise en page des circuits");
+                                    var tn = new FenetreListe(_projet, lc2).Tableau(); bool okN = tn.Count == 5 && tn[1][1] == "Prise cuisine";
+                                    note("notes du circuit en tableau de répartition : « " + (tn.Count > 1 ? tn[1][1] : "?") + " » (attendu Prise cuisine : " + okN + ")");
                                     foreach (var ci in cs) _projet.Items.Remove(ci);
                                     Func<System.Collections.Generic.List<string[]>, string> txt = tt => string.Join(" / ", tt.Skip(1).Select(r => string.Join(",", r)));
                                     string a1 = txt(u1), a2 = txt(u2);
