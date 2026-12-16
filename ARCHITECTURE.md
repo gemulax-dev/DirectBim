@@ -247,7 +247,7 @@ Bulles de détail : `TracerDetail` / `BullesDetail` (Planches.cs) ; message JS `
 
 **Murs, contrainte supérieure** (`Murs.cs`) : paramètres « Contrainte supérieure » (absent = Non connectée, sinon nom du niveau) et « Décalage supérieur (m) » ; `AppliquerContrainteSupMur` recalcule hauteur et Z (pied fixe) ; `RecalerMursContraints` est appelé à la modification d'un niveau (`FenetreArbre.cs`). Autotest : lignes « mur : contrainte supérieure… ».
 
-`Jeux.cs` : jeux de planches enregistrés (genre `jeu`, paramètre « Planches » = numéros ou noms séparés par « ; », l'ordre du texte = ordre des pages). `PlanchesDuJeu(items, jeu)` résout les entrées (numéro puis nom, inconnues et doublons ignorés) ; `ExporterJeuPdf(chemin, jeu)` l'utilise ; bouton « Nouveau jeu » (`NouveauJeu`). Étape Autotest « jeux de planches ».
+`Jeux.cs` : jeux de planches enregistrés (genre `jeu`, paramètre « Planches » = numéros ou noms séparés par « ; », l'ordre du texte = ordre des pages). `PlanchesDuJeu(items, jeu)` résout les entrées (numéro puis nom, inconnues et doublons ignorés) ; `ExporterJeuPdf(chemin, jeu)` l'utilise ; bouton « Nouveau jeu » (`NouveauJeu`). Étape Autotest « jeux de planches ». Le jeu porte aussi « Masquer les repères non référencés » (Non/Oui) : pendant `ExporterJeuPdf`, `MasquerReperesNonRef` (Planches.cs) fait ignorer à `Reperes()` les coupes dont la vue n'est sur aucune planche (`PlancheDe`).
 
 Jeux communs IFC (Ifc.cs, bloc « jeu de propriétés standard ») : Pset_WallCommon, SlabCommon, DoorCommon, WindowCommon, BeamCommon, ColumnCommon, RailingCommon (Reference, Height, IsExternal), RoofCommon (Reference, IsExternal, LoadBearing, FireRating). Pas encore : Pset_CoveringCommon, StairCommon.
 
