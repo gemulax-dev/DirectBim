@@ -262,3 +262,4 @@ Zone de cadrage visible : paramètre de vue « Zone de cadrage visible » ; `Cad
 
 - Jeu de planches : « Remplacer la demi-teinte par des lignes fines » → `Fenetre.DemiEnLignesFines` / `StyleTrait` (Planches.cs), appliqué aux traits `demi` du PDF.
 - Jeu de planches : « Masquer les limites de cadrage » → `Fenetre.MasquerCadres` (Planches.cs), lu par `CadreVisible` : la zone de cadrage visible n'est pas envoyée au tracé pendant `ExporterJeuPdf` (drapeau remis à faux en `finally`).
+- Jeu de planches : « Liens de vue en bleu » → `PdfMini.LiensBleus` (instance, fixé à la création du PDF dans `ExporterJeuPdf`) : les annotations /Link reçoivent `/Border [0 0 0.5] /C [0 0 1]`.
