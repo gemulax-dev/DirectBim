@@ -1738,6 +1738,30 @@ function traitStyle(P, a, b, sty, den) {
   }
 }
 
+// sous-couche (Revit « Underlay ») : emprises des murs, sols, chemins de câbles et conduits d'un autre niveau, en demi-teinte (trait gris fin, fond clair) ; vers le haut : contours des plafonds.
+// s = { z0, z1, haut } : sont repris les objets dont la hauteur recoupe [z0, z1[ et qui ne sont pas déjà dessinés par la plage de la vue [zlo, zhi]
+function primsSous(P, objets, s, zlo, zhi) {
+  if (!s) return;
+  for (const o of objets) {
+    const plaf = o.cat === 'Plafonds' && !o.c;
+    if (plaf ? !s.haut : (o.cat !== 'Murs' && o.cat !== 'Sols' && !(estReseau(o.cat) && o.c))) continue;
+    let pts, z0, z1;
+    if (o.c) {
+      const dx = o.x2 - o.x, dy = o.y2 - o.y, Lr = Math.hypot(dx, dy), L = Lr || 1, nx = -dy / L * o.w / 2, ny = dx / L * o.w / 2;
+      if (Lr < 1e-4) pts = [[o.x - o.h / 2, o.y - o.w / 2], [o.x + o.h / 2, o.y - o.w / 2], [o.x + o.h / 2, o.y + o.w / 2], [o.x - o.h / 2, o.y + o.w / 2]];
+      else pts = [[o.x + nx, o.y + ny], [o.x2 + nx, o.y2 + ny], [o.x2 - nx, o.y2 - ny], [o.x - nx, o.y - ny]];
+      z0 = Math.min(o.z, o.z2) - o.h / 2; z1 = Math.max(o.z, o.z2) + o.h / 2;
+    } else {
+      pts = [[o.x - o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y - o.ly / 2], [o.x + o.lx / 2, o.y + o.ly / 2], [o.x - o.lx / 2, o.y + o.ly / 2]];
+      z0 = o.z; z1 = o.z + o.lz;
+    }
+    if (z1 < s.z0 || z0 >= s.z1) continue;      // hors de la plage de la sous-couche
+    if (z1 >= zlo && z0 <= zhi) continue;       // déjà dessiné en trait normal par la plage de la vue
+    if (!plaf) P.polys.push({ k: 'sous', pts });
+    for (let i = 0; i < 4; i++) P.lines.push({ a: pts[i], b: pts[(i + 1) % 4], pen: PLUME.dessous, demi: true });
+  }
+}
+
 function prims2d() {
   const P = { polys: [], lines: [], texts: [], liens: [], den: annots.den || 100 };
   if (mode !== 'plan' || planM.sec || !lastScene) return P;
@@ -1817,6 +1841,7 @@ function prims2d() {
       }
     }
   }
+  primsSous(P, lastScene.objets, planM.sous, zlo, zhi);
   // familles : l'emprise de chaque partie, coupée ou en dessous
   for (const o of lastScene.objets) {
     if (!o.parts || !o.parts.length || o.cat === 'Portes' || o.cat === 'Fenêtres') continue;
@@ -1957,7 +1982,7 @@ function drawPlan2D() {
   const P = prims2d();
   if (!P.polys.length && !P.lines.length && !P.texts.length) return;
   const zc = planM.z + planM.cut, den = P.den;
-  const fills = { mur: [0x17171a, 520, []], sol: [0xffffff, 518, []], bas: [0xe9ecf0, 510, []], fam: [0xf8f8fa, 525, []] };
+  const fills = { sous: [0xf3f4f6, 508, []], mur: [0x17171a, 520, []], sol: [0xffffff, 518, []], bas: [0xe9ecf0, 510, []], fam: [0xf8f8fa, 525, []] };
   const coul = new Map();   // plan de couleurs : une maille par couleur, à moitié transparente
   for (const q of P.polys) {
     if (q.k === 'coul') { const a = coul.get(q.col) || coul.set(q.col, []).get(q.col), p = q.pts; for (let i = 1; i < p.length - 1; i++) a.push(p[0][0], p[0][1], 0, p[i][0], p[i][1], 0, p[i + 1][0], p[i + 1][1], 0); continue; }
@@ -1976,12 +2001,17 @@ function drawPlan2D() {
     m.position.z = zc - 0.01; m.renderOrder = ro; gDess.add(m);
   }
   // traits : rubans dont la largeur est la plume (mm papier) × dénominateur
-  const rub = [];
+  const rub = [], rubD = [];   // rubD : traits de la sous-couche (demi-teinte)
   for (const l of P.lines) {
     const dx = l.b[0] - l.a[0], dy = l.b[1] - l.a[1], L = Math.hypot(dx, dy); if (L < 1e-9) continue;
     const w = l.pen * den / 1000 / 2, ux = dx / L * w, uy = dy / L * w, nx = -uy, ny = ux;
     const a0 = [l.a[0] - ux + nx, l.a[1] - uy + ny], a1 = [l.a[0] - ux - nx, l.a[1] - uy - ny], b0 = [l.b[0] + ux + nx, l.b[1] + uy + ny], b1 = [l.b[0] + ux - nx, l.b[1] + uy - ny];
-    rub.push(a0[0], a0[1], 0, a1[0], a1[1], 0, b0[0], b0[1], 0, a1[0], a1[1], 0, b1[0], b1[1], 0, b0[0], b0[1], 0);
+    (l.demi ? rubD : rub).push(a0[0], a0[1], 0, a1[0], a1[1], 0, b0[0], b0[1], 0, a1[0], a1[1], 0, b1[0], b1[1], 0, b0[0], b0[1], 0);
+  }
+  if (rubD.length) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(rubD, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xa9adb5, depthTest: false, side: THREE.DoubleSide }));
+    m.position.z = zc - 0.006; m.renderOrder = 527; gDess.add(m);
   }
   if (rub.length) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(rub, 3));

@@ -285,7 +285,7 @@ namespace DirectBim
             {
                 Def def = d;
                 string valeur = def.Lecture ? Calcule(it, def) : it.Valeur(def.Cle, def.Defaut);
-                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Cle == "Niveau" ? Niveaux() : def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v =>
+                l.Add(new Ligne { Section = def.Section, Titre = def.Cle, Valeur = valeur, Choix = def.Cle == "Niveau" ? Niveaux() : def.Cle == "Niveau de base de la sous-couche" || def.Cle == "Niveau supérieur de la sous-couche" ? new[] { "Aucun" }.Concat(Niveaux()).ToArray() : def.Choix, Lecture = def.Lecture, Multi = def.Multi, Appliquer = def.Lecture ? (Action<string>)null : (v =>
                 {
                     if (it.Genre == "planche" && def.Cle == "Numéro" && Schemas.NumeroPlancheUtilise(_projet.Items, it, v))
                     { MessageBox.Show("Le numéro de planche « " + v + " » est déjà utilisé : choisis-en un autre.", "Planche"); return; }
@@ -508,7 +508,7 @@ namespace DirectBim
                 string niv = it.Valeur("Niveau");
                 Item lv = _projet.Items.FirstOrDefault(x => x.Genre == "niveau" && x.Nom == niv);
                 if (lv == null) { _etat.Text = "Ce plan n'a pas de niveau : choisis-en un dans « Niveau »."; return; }
-                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it), it.Valeur("Schéma de couleurs", "Aucun"), it.Valeur("Sens de vue", "Vers le bas") == "Vers le haut");
+                EnvoyerPlan(P(lv.Valeur("Altitude (m)", "0")) + Decalage(lv), P(it.Valeur("Hauteur de coupe (m)", "3.5")), P(it.Valeur("Profondeur de vue (m)", "4.5")), CodeStyle(it.Valeur("Style d'affichage"), "cachee"), it.Nom, ZoneCadree(it), it.Valeur("Schéma de couleurs", "Aucun"), it.Valeur("Sens de vue", "Vers le bas") == "Vers le haut", SousCouche(it));
                 int nm = it.Valeur("Catégories masquées").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Length;
                 _etat.Text = "Plan : " + it.Nom + (nm > 0 ? " · " + nm + " catégorie(s) masquée(s) par la vue" : "");
             }

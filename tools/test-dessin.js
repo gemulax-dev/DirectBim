@@ -39,3 +39,22 @@ for (const [nom, cas] of Object.entries(ref.cas)) {
   console.log('nuage Revit ' + nom + ' : ' + trouves + ' / ' + cas.arcs.length + ' arcs identiques (' + mi.length + ' produits)' + (bon ? '' : ' ECHEC'));
 }
 if (!ok3) process.exit(1);
+
+// sous-couche : emprises en demi-teinte d'un autre niveau (primsSous)
+{
+  const ss = new Function(src.slice(src.indexOf('const PLUME'), src.indexOf('function hachurer')) + '; const estReseau = c => c === "Chemins de câbles" || c === "Conduits";\n' + src.slice(src.indexOf('function primsSous'), src.indexOf('function prims2d')) + '; return primsSous;')();
+  const mur = (z, c) => ({ cat: 'Murs', c: true, x: 0, y: 0, x2: 4, y2: 0, w: 0.2, z, z2: z, h: 3, lx: 0, ly: 0, lz: 0 });
+  const o1 = { cat: 'Murs', c: true, x: 0, y: 0, x2: 4, y2: 0, w: 0.2, z: 1.5, z2: 1.5, h: 3 };      // niveau 0 : de 0 à 3 m
+  const o2 = { cat: 'Sols', c: false, x: 2, y: 2, lx: 4, ly: 4, z: 3, lz: 0.2 };                        // niveau 1 : de 3 à 3,2 m
+  const o3 = { cat: 'Plafonds', c: false, x: 2, y: 2, lx: 4, ly: 4, z: 2.7, lz: 0.1 };                  // plafond du niveau 0
+  const o4 = { cat: 'Portes', c: false, x: 1, y: 0, lx: 1, ly: 0.2, z: 0, lz: 2.1 };
+  const run = (objs, s, zlo, zhi) => { const P = { polys: [], lines: [] }; ss(P, objs, s, zlo, zhi); return P; };
+  const a = run([o1, o2, o3, o4], { z0: 0, z1: 3, haut: false }, 3.5, 7.5);    // plan du niveau 1, sous-couche niveau 0 vers le bas
+  const b = run([o1, o2, o3, o4], { z0: 0, z1: 3, haut: true }, 3.5, 7.5);     // vers le haut : plafond en plus
+  const c = run([o1, o2], null, 3, 7.5);
+  const d = run([o1], { z0: 0, z1: 3, haut: false }, -1, 1.5);               // mur déjà dans la plage de la vue : pas de doublon
+  const ok4 = a.polys.length === 1 && a.polys[0].k === 'sous' && a.lines.length === 4 && a.lines.every(l => l.demi && l.pen === 0.13)
+    && b.lines.length === 8 && b.polys.length === 1 && c.polys.length === 0 && c.lines.length === 0 && d.polys.length === 0;
+  console.log(ok4 ? 'sous-couche OK' : 'sous-couche ECHEC ' + JSON.stringify([a.polys.length, a.lines.length, b.polys.length, b.lines.length, c.lines.length, d.lines.length]));
+  if (!ok4) process.exit(1);
+}

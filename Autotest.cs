@@ -541,6 +541,20 @@ namespace DirectBim
                 bool okc = c0 == null && c1 != null && string.Join(",", c1) == "0,0,10,5" && c2 != null && c3 == null;
                 note("zone de cadrage visible : défaut " + (c0 == null ? "masquée" : "visible") + ", Oui → " + (c1 == null ? "aucune" : string.Join(",", c1)) + ", sans rogner → " + (c2 == null ? "aucune" : "visible") + ", zone inversée → " + (c3 == null ? "aucune" : "visible") + (okc ? " OK" : " ECHEC"));
               }
+              {   // sous-couche : plage entre le niveau de base et le niveau supérieur (ou le niveau juste au-dessus, ou sans limite) ; Aucun = pas de sous-couche
+                var nA = new Item { Genre = "niveau", Nom = "SC-A" }; nA.Params["Altitude (m)"] = "100"; var nB = new Item { Genre = "niveau", Nom = "SC-B" }; nB.Params["Altitude (m)"] = "103";
+                var nC = new Item { Genre = "niveau", Nom = "SC-C" }; nC.Params["Altitude (m)"] = "106"; _projet.Items.Add(nA); _projet.Items.Add(nB); _projet.Items.Add(nC);
+                var vs = new Item { Genre = "vue", Nom = "Sous-couche test" }; var s0 = PlageSousCouche(vs);
+                vs.Params["Niveau de base de la sous-couche"] = "SC-A"; var s1 = PlageSousCouche(vs);
+                vs.Params["Niveau supérieur de la sous-couche"] = "SC-C"; var s2 = PlageSousCouche(vs);
+                vs.Params["Niveau supérieur de la sous-couche"] = "SC-A"; var s3 = PlageSousCouche(vs);
+                vs.Params["Niveau de base de la sous-couche"] = "SC-C"; vs.Params["Niveau supérieur de la sous-couche"] = "Aucun"; var s4 = PlageSousCouche(vs);
+                vs.Params["Niveau de base de la sous-couche"] = "Inconnu"; var s5 = PlageSousCouche(vs);
+                bool oks = s0 == null && s1 != null && s1[0] == 100 && s1[1] == 103 && s2 != null && s2[1] == 106 && s3 != null && s3[1] == 103 && s4 != null && s4[0] == 106 && s4[1] >= 1e5 && s5 == null
+                    && Schemas.Pour("vue").Any(d => d.Cle == "Orientation de la sous-couche" && d.Defaut == "Regarder vers le bas") && SousCouche(vs) == null;
+                _projet.Items.Remove(nA); _projet.Items.Remove(nB); _projet.Items.Remove(nC);
+                note("sous-couche : Aucun → " + (s0 == null ? "aucune" : "plage") + ", base A → " + (s1 == null ? "?" : s1[0] + " à " + s1[1]) + " (100 à 103), supérieur C → " + (s2 == null ? "?" : s2[1].ToString()) + " (106), supérieur sous la base → " + (s3 == null ? "?" : s3[1].ToString()) + " (103), sans niveau au-dessus → " + (s4 == null ? "?" : s4[1] >= 1e5 ? "illimitée" : s4[1].ToString()) + ", niveau inconnu → " + (s5 == null ? "aucune" : "plage") + (oks ? " OK" : " ECHEC"));
+              }
               note("nomenclature des pièces : " + tbl.Count + " lignes, dernière = " + string.Join(" / ", tbl[tbl.Count - 1]) + " ; pièce de l'objet posé dans la pièce : " + string.Join(" / ", tq.Select(r => string.Join("=", r)).Take(3))); } }
                             { CreerFamillesAuto(); var fp1 = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Nom == "Porte simple"); var fp2 = _projet.Items.FirstOrDefault(i => i.Genre == "famille" && i.Nom == "Fenêtre simple");
               Tracer("mur", 70, 70, 76, 70, ZTravail()); var mh = _projet.Objets.Last(); Tracer("mur", 80, 70, 80, 76, ZTravail()); var mv = _projet.Objets.Last();

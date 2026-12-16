@@ -38,7 +38,7 @@ namespace DirectBim
         public void Rectangle(double x, double y, double l, double h, double ep) { _c.Append(N(ep * MM) + " w " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re S\n"); }
         public void ClipDebut(double x, double y, double l, double h) { _c.Append("q " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re W n\n"); }
         public void ClipFin() { _c.Append("Q\n"); }
-        public void Ligne(double x1, double y1, double x2, double y2, double ep) { _c.Append(N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S\n"); }
+        public void Ligne(double x1, double y1, double x2, double y2, double ep, double gris = -1) { _c.Append((gris >= 0 ? N(gris) + " G " : "") + N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S" + (gris >= 0 ? " 0 G" : "") + "\n"); }
         /// <summary>Polygone coloré à moitié transparent (plan de couleurs des pièces) : la maquette reste lisible dessous.</summary>
         public void PolygoneCouleur(IList<double[]> p, double r, double g, double b)
         {

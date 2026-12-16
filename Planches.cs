@@ -1031,17 +1031,19 @@ namespace DirectBim
                     string hx = q.GetProperty("col").GetString().TrimStart('#'); if (hx.Length != 6) continue;
                     pdf.PolygoneCouleur(q.GetProperty("pts").EnumerateArray().Select(pt).ToList(), Convert.ToInt32(hx.Substring(0, 2), 16) / 255.0, Convert.ToInt32(hx.Substring(2, 2), 16) / 255.0, Convert.ToInt32(hx.Substring(4, 2), 16) / 255.0);
                 }
-                foreach (var order in new[] { "bas", "fam", "sol", "mur" })
+                foreach (var order in new[] { "sous", "bas", "fam", "sol", "mur" })
                     foreach (var q in R.GetProperty("polys").EnumerateArray())
                     {
                         if (q.GetProperty("k").GetString() != order) continue;
                         var pts = q.GetProperty("pts").EnumerateArray().Select(pt).ToList();
-                        pdf.Polygone(pts, order == "mur" ? 0.09 : order == "sol" ? 1 : order == "fam" ? 0.97 : 0.91);
+                        pdf.Polygone(pts, order == "mur" ? 0.09 : order == "sol" ? 1 : order == "fam" ? 0.97 : order == "sous" ? 0.95 : 0.91);
                     }
                 foreach (var l in R.GetProperty("lines").EnumerateArray())
                 {
                     var a = pt(l.GetProperty("a")); var b = pt(l.GetProperty("b"));
-                    pdf.Ligne(a[0], a[1], b[0], b[1], l.GetProperty("pen").GetDouble());
+                    System.Text.Json.JsonElement dm;
+                    bool demi = l.TryGetProperty("demi", out dm) && dm.ValueKind == System.Text.Json.JsonValueKind.True;   // sous-couche : demi-teinte (gris), comme dans la vue
+                    pdf.Ligne(a[0], a[1], b[0], b[1], l.GetProperty("pen").GetDouble(), demi ? 0.66 : -1);
                 }
                 foreach (var t in R.GetProperty("texts").EnumerateArray())
                 {
@@ -1079,12 +1081,14 @@ namespace DirectBim
                 {
                     string k = q.GetProperty("k").GetString();
                     if (k == "coul") continue;
-                    dxf.PolyligneFermee(k == "mur" ? "MURS" : k == "sol" ? "SOLS" : k == "fam" ? "FAMILLES" : "ARRIERE-PLAN", k == "mur" ? 7 : 8, q.GetProperty("pts").EnumerateArray().Select(pt).ToList());
+                    dxf.PolyligneFermee(k == "mur" ? "MURS" : k == "sol" ? "SOLS" : k == "fam" ? "FAMILLES" : k == "sous" ? "SOUS-COUCHE" : "ARRIERE-PLAN", k == "mur" ? 7 : 8, q.GetProperty("pts").EnumerateArray().Select(pt).ToList());
                 }
                 foreach (var l in R.GetProperty("lines").EnumerateArray())
                 {
                     var a = pt(l.GetProperty("a")); var b = pt(l.GetProperty("b"));
-                    dxf.Ligne("TRAITS", 7, a[0], a[1], b[0], b[1]);
+                    System.Text.Json.JsonElement dm;
+                    bool demi = l.TryGetProperty("demi", out dm) && dm.ValueKind == System.Text.Json.JsonValueKind.True;
+                    if (demi) dxf.Ligne("SOUS-COUCHE", 8, a[0], a[1], b[0], b[1]); else dxf.Ligne("TRAITS", 7, a[0], a[1], b[0], b[1]);
                 }
                 foreach (var t in R.GetProperty("texts").EnumerateArray())
                     { double[] tp = pxy(t.GetProperty("x").GetDouble(), t.GetProperty("y").GetDouble()); dxf.TexteCentre("TEXTES", 7, tp[0], tp[1], t.GetProperty("h").GetDouble() * ks * 0.9, t.GetProperty("rot").GetDouble() + angle, t.GetProperty("txt").GetString()); }
