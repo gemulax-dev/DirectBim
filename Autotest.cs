@@ -178,6 +178,11 @@ namespace DirectBim
                             int tous = Reperes().Count; MasquerReperesNonRef = true; int ref1 = Reperes().Count; int attendu = _projet.Items.Count(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe" && PlancheDe(x) != null); MasquerReperesNonRef = false;
                             note("repères non référencés masqués : " + tous + " -> " + ref1 + " (attendu " + attendu + ")" + (ref1 == attendu && ref1 <= tous && Reperes().Count == tous ? " OK" : " ECHEC"));
                         }
+                        {   // demi-teinte remplacée par des lignes fines : gris 0,66 par défaut ; noir fin quand l'option est active ; trait normal inchangé
+                            DemiEnLignesFines = false; var n0 = StyleTrait(true, 0.25); var t0 = StyleTrait(false, 0.25); DemiEnLignesFines = true; var n1 = StyleTrait(true, 0.25); var t1 = StyleTrait(false, 0.25); DemiEnLignesFines = false;
+                            bool okd = n0[1] == 0.66 && n0[0] == 0.25 && n1[1] == -1 && n1[0] == 0.09 && t0[1] == -1 && t1[0] == 0.25;
+                            note("demi-teinte en lignes fines : défaut gris " + n0[1] + ", option " + n1[0] + " mm noir, trait normal inchangé " + (okd ? "OK" : "ECHEC"));
+                        }
                         {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
                             var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
                             var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);

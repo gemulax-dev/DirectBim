@@ -274,6 +274,17 @@ namespace DirectBim
         /// <summary>Export PDF en cours avec « Masquer les repères non référencés » : un repère dont la vue n'est sur aucune planche n'est pas tracé (Revit : option « Hide unreferenced view tags » de l'export PDF ; SUPPOSITION : « non référencé » = vue absente de toute planche, l'aide lue ne le définit pas).</summary>
         internal bool MasquerReperesNonRef;
 
+        /// <summary>Export PDF en cours avec « Remplacer la demi-teinte par des lignes fines » (Revit : PDFExportOptions.ReplaceHalftoneWithThinLines, « Whether to replace halftone with thin lines » : seule phrase de l'aide).
+        /// SUPPOSITION : un trait en demi-teinte (sous-couche) est alors tracé noir au trait le plus fin (0,09 mm, plume des murs minces) au lieu du gris ; l'aide ne donne ni épaisseur ni couleur.</summary>
+        internal static bool DemiEnLignesFines;
+
+        /// <summary>Plume et gris d'un trait : (plume en mm, gris ou -1 = noir). Un trait en demi-teinte devient noir fin quand l'option est active.</summary>
+        internal static double[] StyleTrait(bool demi, double plume)
+        {
+            if (!demi) return new[] { plume, -1 };
+            return DemiEnLignesFines ? new[] { Math.Min(plume, 0.09), -1 } : new[] { plume, 0.66 };
+        }
+
         List<object> Reperes()
         {
             var r = new List<object>();
@@ -470,6 +481,7 @@ namespace DirectBim
         {
             PdfMini pdf = null; int n = 0;
             MasquerReperesNonRef = jeu != null && jeu.Valeur("Masquer les repères non référencés", "Non") == "Oui";
+            DemiEnLignesFines = jeu != null && jeu.Valeur("Remplacer la demi-teinte par des lignes fines", "Non") == "Oui";
             try {
             var aExporter = jeu != null ? PlanchesDuJeu(_projet.Items, jeu) : _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList();
             foreach (Item p in aExporter)
@@ -488,7 +500,7 @@ namespace DirectBim
             }
             if (pdf != null) File.WriteAllBytes(chemin, pdf.Octets());
             return n;
-            } finally { MasquerReperesNonRef = false; EnvoyerAnnots(); }
+            } finally { MasquerReperesNonRef = false; DemiEnLignesFines = false; EnvoyerAnnots(); }
         }
 
         /// <summary>
@@ -1050,7 +1062,8 @@ namespace DirectBim
                     var a = pt(l.GetProperty("a")); var b = pt(l.GetProperty("b"));
                     System.Text.Json.JsonElement dm;
                     bool demi = l.TryGetProperty("demi", out dm) && dm.ValueKind == System.Text.Json.JsonValueKind.True;   // sous-couche : demi-teinte (gris), comme dans la vue
-                    pdf.Ligne(a[0], a[1], b[0], b[1], l.GetProperty("pen").GetDouble(), demi ? 0.66 : -1);
+                    var sl = Fenetre.StyleTrait(demi, l.GetProperty("pen").GetDouble());
+                    pdf.Ligne(a[0], a[1], b[0], b[1], sl[0], sl[1]);
                 }
                 foreach (var t in R.GetProperty("texts").EnumerateArray())
                 {
