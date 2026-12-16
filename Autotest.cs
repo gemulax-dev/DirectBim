@@ -920,6 +920,16 @@ namespace DirectBim
                                         tabT.Params["Montage"] = "Encastré"; RecalculerCircuits();
                                         note("paramètres généraux du tableau TGBT : présents " + pg + ", valeur conservée '" + tabT.Params["Montage"] + "' : " + (pg && tabT.Params["Montage"] == "Encastré" ? "OK" : "ECHEC"));
                                         tabT.Params["Montage"] = "";
+                                        {   // notes d'en-tête / de pied affichées dans le tableau de répartition d'un seul tableau
+                                            tabT.Params["Notes d'en-tête"] = "NOTE HAUT 1\nNOTE HAUT 2"; tabT.Params["Notes de pied"] = "NOTE BAS";
+                                            var ln = new Item { Genre = "liste", Nom = "Répartition notes test" }; ln.Params["Source"] = "Circuits"; ln.Params["Colonnes"] = "Tableau,Numéro de circuit"; ln.Params["Filtre (clé=valeur)"] = "Tableau=TGBT";
+                                            var tn = new FenetreListe(_projet, ln).Tableau(); int nC = _projet.Items.Count(i => i.Genre == "circuit" && i.Valeur("Tableau") == "TGBT");
+                                            bool okN = tn.Count == 1 + nC + 3 && tn[1][0] == "NOTE HAUT 1" && tn[2][0] == "NOTE HAUT 2" && tn[tn.Count - 1][0] == "NOTE BAS";
+                                            ln.Params.Remove("Filtre (clé=valeur)"); var tn2 = new FenetreListe(_projet, ln).Tableau();
+                                            bool okM = !tn2.Any(r => r[0] == "NOTE BAS") || _projet.Items.Where(i => i.Genre == "circuit").Select(i => i.Valeur("Tableau")).Distinct().Count() == 1;
+                                            note("notes du tableau dans la répartition : " + tn.Count + " ligne(s) pour " + nC + " circuit(s) (attendu " + (1 + nC + 3) + ") ; sans filtre multi-tableaux : pas de notes " + okM + " : " + (okN && okM ? "OK" : "ECHEC"));
+                                            tabT.Params["Notes d'en-tête"] = ""; tabT.Params["Notes de pied"] = "";
+                                        }
                                     }
                                     {   // alimentation entre tableaux (« Supply From » d'Autodesk ; cumul de l'aval = supposition) : TD0 alimente TGBT, puis boucle, puis amont inconnu
                                         var td0 = new Objet { Nom = "TD0", X = 5, Y = 0, Z = 0 }; td0.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(td0);

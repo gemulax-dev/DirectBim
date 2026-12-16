@@ -1064,6 +1064,19 @@ namespace DirectBim
             // Revit : « Blank row before data » (Appearance) : une ligne vide entre l'en-tête et les données, dans la vue et sur la planche
             if (_liste.Valeur("Ligne vide avant les données", "Non") == "Oui" && _lignes.Count > 0)
                 _lignes.Insert(0, new LigneListe { O = _lignes[0].O, Total = true, V = _colonnes.Select(c => "").ToArray() });
+            // tableau de répartition d'un seul tableau : « Notes d'en-tête » / « Notes de pied » du tableau (aide Autodesk « About Panel Properties » : Schedule Header / Footer Notes)
+            // en lignes de texte au-dessus et au-dessous ; SUPPOSITION : texte dans la première colonne, une ligne par saut de ligne, seulement si les circuits listés dépendent d'un seul tableau
+            if (source == "Circuits" && _lignes.Any(l => !l.Total))
+            {
+                var nomsT = _lignes.Where(l => !l.Total).Select(l => Val(l.O, "Tableau")).Distinct().ToList();
+                var tab = nomsT.Count == 1 ? _projet.Objets.FirstOrDefault(o => o.Nom == nomsT[0] && !o.EstCdc && o.Params.ContainsKey("Catégorie") && string.Equals(o.Params["Catégorie"], "Équipements électriques", StringComparison.CurrentCultureIgnoreCase)) : null;
+                if (tab != null)
+                {
+                    Func<string, List<LigneListe>> notes = cle => (tab.Params.ContainsKey(cle) ? tab.Params[cle] : "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0)
+                        .Select(x => new LigneListe { O = _lignes[0].O, Total = true, V = _colonnes.Select((c, i) => i == 0 ? x : "").ToArray() }).ToList();
+                    _lignes.InsertRange(0, notes("Notes d'en-tête")); _lignes.AddRange(notes("Notes de pied"));
+                }
+            }
             _vue.Columns.Clear();
             var alignes = AlignementsColonnes(); var grp = GroupesEntetes(_liste, _colonnes.Select(c0 => Titre(_liste, c0)).ToArray());
             for (int i = 0; i < _colonnes.Count; i++)
