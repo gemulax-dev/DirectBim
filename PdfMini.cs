@@ -18,6 +18,8 @@ namespace DirectBim
         const double MM = 72.0 / 25.4;
         /// <summary>Couleur à l'impression (aide Autodesk « Print Setup Dialog », option Colors) : 0 = Couleur, 1 = Niveaux de gris (tout en gris), 2 = Lignes noires (traits et textes noirs, aplats et images en gris). Lu au moment de dessiner.</summary>
         public int Couleur;
+        /// <summary>Liens de vue en bleu (Revit : PDFExportOptions.ViewLinksInBlue, « Sets view links to blue »). SUPPOSITION : chaque zone cliquable des repères de coupe reçoit un cadre bleu de 0,5 pt (/Border + /C), sans cadre sinon.</summary>
+        public bool LiensBleus;
         public static double Gris(double r, double g, double b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
         readonly List<KeyValuePair<int, string>> _signets = new List<KeyValuePair<int, string>>();
         /// <summary>Ajoute un signet (table des matières du PDF) qui mène à la page en cours.</summary>
@@ -111,7 +113,7 @@ namespace DirectBim
                 foreach (var a in annots)
                 {
                     debut(a.Item1);
-                    e("<< /Type /Annot /Subtype /Link /Rect [" + N(a.Item2.X * MM) + " " + N(a.Item2.Y * MM) + " " + N((a.Item2.X + a.Item2.L) * MM) + " " + N((a.Item2.Y + a.Item2.H) * MM) + "] /Border [0 0 0] /Dest [" + a.Item3 + " 0 R /Fit] >>\nendobj\n");
+                    e("<< /Type /Annot /Subtype /Link /Rect [" + N(a.Item2.X * MM) + " " + N(a.Item2.Y * MM) + " " + N((a.Item2.X + a.Item2.L) * MM) + " " + N((a.Item2.Y + a.Item2.H) * MM) + "] " + (LiensBleus ? "/Border [0 0 0.5] /C [0 0 1]" : "/Border [0 0 0]") + " /Dest [" + a.Item3 + " 0 R /Fit] >>\nendobj\n");
                 }
                 cur += 2 + nIm + annots.Count;
             }

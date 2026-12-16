@@ -188,6 +188,12 @@ namespace DirectBim
                             MasquerCadres = false; var a0 = CadreVisible(vz); MasquerCadres = true; var a1 = CadreVisible(vz); MasquerCadres = false; var a2 = CadreVisible(vz);
                             note("limites de cadrage masquées : visible " + (a0 != null) + ", option " + (a1 == null ? "masquée" : "visible") + ", retour " + (a2 != null) + (a0 != null && a1 == null && a2 != null ? " OK" : " ECHEC"));
                         }
+                        {   // liens de vue en bleu : la zone cliquable d'un repère reçoit un cadre bleu seulement avec l'option
+                            Func<bool, string> mk = bl => { var pm = new PdfMini(100, 100) { LiensBleus = bl }; pm.NomPage("A1"); pm.NouvellePage(100, 100); pm.NomPage("A2"); pm.Lien(10, 10, 5, 5, "A1"); return System.Text.Encoding.Latin1.GetString(pm.Octets()); };
+                            string s0 = mk(false), s1 = mk(true);
+                            bool okl = s0.Contains("/Subtype /Link") && !s0.Contains("/C [0 0 1]") && s1.Contains("/Subtype /Link") && s1.Contains("/C [0 0 1]");
+                            note("liens de vue en bleu : défaut sans cadre, option cadre bleu " + (okl ? "OK" : "ECHEC"));
+                        }
                         {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
                             var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
                             var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);
