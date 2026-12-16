@@ -194,6 +194,14 @@ namespace DirectBim
                             bool okl = s0.Contains("/Subtype /Link") && !s0.Contains("/C [0 0 1]") && s1.Contains("/Subtype /Link") && s1.Contains("/C [0 0 1]");
                             note("liens de vue en bleu : défaut sans cadre, option cadre bleu " + (okl ? "OK" : "ECHEC"));
                         }
+                        {   // plafond automatique : un plafond sur l'emprise du contour, à 2,70 m, Catégorie Plafonds, annulable
+                            int n0c = _projet.Objets.Count;
+                            CreerPlafondAuto(new System.Collections.Generic.List<double[]> { new[] { 150.0, 100.0 }, new[] { 155.8, 100.0 }, new[] { 155.8, 103.8 }, new[] { 150.0, 103.8 } }, 22.04, ZTravail());
+                            var pf = _projet.Objets.Last(); double zt = ZTravail();
+                            bool okp = _projet.Objets.Count == n0c + 1 && pf.Params["Catégorie"] == "Plafonds" && Math.Abs(pf.LX - 5.8) < 1e-6 && Math.Abs(pf.LY - 3.8) < 1e-6 && Math.Abs(pf.Z + pf.LZ - (zt + 2.7)) < 1e-6 && pf.Params["Contour"].Split(';').Length == 4;
+                            Defaire(); bool oka = _projet.Objets.Count == n0c;
+                            note("plafond automatique : " + Math.Round(pf.LX, 2) + " x " + Math.Round(pf.LY, 2) + " m, dessus à " + Math.Round(pf.Z + pf.LZ - zt, 2) + " m du plan de travail, annulé " + oka + (okp && oka ? " OK" : " ECHEC"));
+                        }
                         {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
                             var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
                             var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);

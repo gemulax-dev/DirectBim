@@ -110,6 +110,13 @@ namespace DirectBim
                             CreerPiece(ct, r.GetProperty("aire").GetDouble(), r.GetProperty("z").GetDouble());
                             break;
                         }
+                        case "plafondAuto":
+                        {
+                            var ct = new List<double[]>();
+                            foreach (var pt in r.GetProperty("contour").EnumerateArray()) ct.Add(new[] { pt[0].GetDouble(), pt[1].GetDouble() });
+                            CreerPlafondAuto(ct, r.GetProperty("aire").GetDouble(), r.GetProperty("z").GetDouble());
+                            break;
+                        }
                         case "altitude":
                             PoserAltitude(r.GetProperty("id").GetString(), r.GetProperty("x").GetDouble(), r.GetProperty("y").GetDouble());
                             break;

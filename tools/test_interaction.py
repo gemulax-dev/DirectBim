@@ -213,6 +213,9 @@ with sync_playwright() as p:
         clic(13, 12); pc = derniers('piece')
         print('pièce :', [(m['aire'], len(m['contour'])) for m in pc], 'OK' if pc and abs(pc[0]['aire'] - 22.04) < 0.4 and 4 <= len(pc[0]['contour']) <= 8 else 'ECHEC')
         pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
+        send({"t": "outil", "k": "plafondAuto", "z": -7.5}); pg.wait_for_timeout(300); clic(13, 12); pa = derniers('plafondAuto')
+        print('plafond automatique :', [(m['aire'], len(m['contour'])) for m in pa], 'OK' if pa and abs(pa[0]['aire'] - 22.04) < 0.4 and not derniers('piece') else 'ECHEC')
+        pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.evaluate("window.__log.length=0")
         send({"t": "outil", "k": "piece", "z": -7.5}); pg.wait_for_timeout(300); clic(20, 12)   # hors des murs : non fermée
         print('pièce non fermée :', pg.evaluate("document.getElementById('info').textContent"), 'OK' if not derniers('piece') else 'ECHEC')
         pg.keyboard.press('Escape'); pg.keyboard.press('Escape')

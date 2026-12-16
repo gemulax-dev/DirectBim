@@ -250,7 +250,7 @@ namespace DirectBim
                 }
             }
             Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "outil", k, z = ZTravail() }));
-            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "conduit" ? "Conduit" : k == "poutre" ? "Poutre" : k == "escalier" ? "Escalier" : k == "garde" ? "Garde-corps" : k == "fil" ? "Fil" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "fractionnerG" ? "Fractionner avec espace" : k == "reseau" ? "Réseau" : k == "reproduire" ? "Reproduire le type" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
+            _etat.Text = (k == "separateur" ? "Séparateur de pièces" : k == "ligne" ? "Ligne" : k == "rect" ? "Rectangle" : k == "cercle" ? "Cercle" : k == "piece" ? "Pièce" : k == "plafondAuto" ? "Plafond automatique" : k == "grille" ? "Quadrillage" : k == "etiquette" ? "Étiquette" : k == "conduit" ? "Conduit" : k == "poutre" ? "Poutre" : k == "escalier" ? "Escalier" : k == "garde" ? "Garde-corps" : k == "fil" ? "Fil" : k == "mesure" ? "Mesurer" : k == "miroir" ? "Miroir" : k == "aligner" ? "Aligner" : k == "decaler" ? "Décalage" : k == "coin1" ? "Couper/Prolonger un élément" : k == "coin" ? "Couper/Prolonger" : k == "fractionner" ? "Fractionner" : k == "fractionnerG" ? "Fractionner avec espace" : k == "reseau" ? "Réseau" : k == "reproduire" ? "Reproduire le type" : k == "deplacer" ? "Déplacer" : k == "mur" ? "Mur" : k == "dalle" ? "Dalle" : k == "plafond" ? "Plafond" : k == "toit" ? "Toit" : k == "cote" ? "Cote" : k == "texte" ? "Texte" : "Chemin de câbles") + " : clique dans la vue. Échap termine.";
         }
 
         /// <summary>Repères de coupe à dessiner dans les plans : une ligne A → B par vue Coupe (lue dans « Plan de coupe »), avec son numéro.</summary>
@@ -422,6 +422,25 @@ namespace DirectBim
             Historiser("Pièce", new List<Pas> { new Pas { Id = o2.Id, Avant = null, Apres = Cloner(o2) } });
             FinModification(true, true);
             _etat.Text = "Pièce " + n + " : " + aire.ToString("0.##", Inv).Replace('.', ',') + " m², périmètre " + per.ToString("0.##", Inv).Replace('.', ',') + " m. Renomme-la dans ses propriétés.";
+        }
+
+        /// <summary>Plafond automatique (comme « Automatic Ceiling » de Revit) : un clic à l'intérieur de murs qui forment une boucle fermée pose un plafond dans ces limites ; les séparateurs de pièces sont ignorés.
+        /// Source Autodesk : aide « Create a Ceiling » (Automatic Ceiling actif par défaut). SUPPOSITIONS : même altitude (2,70 m au-dessus du niveau) et même épaisseur (2 cm) que le plafond tracé à la main ; le moteur n'a pas de volume à contour libre :
+        /// le plafond est un parallélépipède sur l'emprise du contour (exact pour une pièce rectangulaire), le contour réel est gardé dans le paramètre « Contour ».</summary>
+        void CreerPlafondAuto(List<double[]> contour, double aire, double z)
+        {
+            if (contour.Count < 3) { _etat.Text = "Plafond : contour invalide."; return; }
+            double x0 = contour.Min(c => c[0]), x1 = contour.Max(c => c[0]), y0 = contour.Min(c => c[1]), y1 = contour.Max(c => c[1]), ep = 0.02;
+            string niveau = _ongletActif != null ? _ongletActif.Valeur("Niveau") : "";
+            var o = new Objet { Dossier = _dossierSel, Type = "equipement", Nom = "Plafond", X = (x0 + x1) / 2, Y = (y0 + y1) / 2, Z = z + 2.7 - ep, LX = x1 - x0, LY = y1 - y0, LZ = ep, Couleur = "#E9ECF0" };
+            o.Params["Catégorie"] = "Plafonds"; o.Params["Famille"] = "Plafond"; o.Params["Épaisseur (m)"] = ep.ToString("0.##", Inv); o.Params["Surface (m²)"] = aire.ToString("0.##", Inv);
+            o.Params["Contour"] = string.Join(";", contour.Select(c => c[0].ToString("0.###", Inv) + "," + c[1].ToString("0.###", Inv)));
+            if (niveau.Length > 0) o.Params["Niveau"] = niveau;
+            AssurerAncre(o); _projet.Objets.Add(o); Diffuser(o);
+            _selIds.Clear(); _selIds.Add(o.Id);
+            Historiser("Plafond automatique", new List<Pas> { new Pas { Id = o.Id, Avant = null, Apres = Cloner(o) } });
+            FinModification(true, true);
+            _etat.Text = "Plafond automatique : " + aire.ToString("0.##", Inv).Replace('.', ',') + " m².";
         }
 
         /// <summary>Quadrillage : ligne de repère nommée, visible dans tous les plans. Nom suivant = incrément du dernier (1→2, A→B), à renommer au besoin.</summary>
