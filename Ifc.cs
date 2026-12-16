@@ -338,11 +338,20 @@ namespace DirectBim
                 }
                 if (cl == "IFCCABLECARRIERSEGMENT" && catO == "Conduits")
                 {
-                    // quantités de base d'un conduit (Qto_ConduitSegmentBaseQuantities : l'existence du jeu est confirmée par la recherche buildingSMART IFC 4.3 ; la page n'a pas pu être lue ici).
-                    // SUPPOSITION : seule la quantité « Length » (IfcQuantityLength, longueur sur l'axe 3D) est écrite ; les autres noms de quantités ne sont pas devinés. Chemins de câbles : aucun jeu (non trouvé).
-                    int qLc = e("IFCQUANTITYLENGTH(" + T("Length") + ",$,$," + R(lz) + ",$)");
-                    int eqL = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_ConduitSegmentBaseQuantities") + ",$,$,(" + ref_(qLc) + "))");
+                    // conduit : Qto_ConduitSegmentBaseQuantities (page buildingSMART IFC 4.3 « IfcCableCarrierSegment » lue : InnerDiameter, OuterDiameter ; pas de « Length » dans ce jeu, corrigé).
+                    // OuterDiameter = diamètre du conduit (lx, section ronde) ; InnerDiameter non écrit : pas d'épaisseur de paroi dans le modèle. SUPPOSITION : type IfcQuantityLength (page du jeu non lue).
+                    int qOd = e("IFCQUANTITYLENGTH(" + T("OuterDiameter") + ",$,$," + R(lx) + ",$)");
+                    int eqL = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_ConduitSegmentBaseQuantities") + ",$,$,(" + ref_(qOd) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqL) + ")");
+                }
+                if (cl == "IFCCABLECARRIERSEGMENT" && catO != "Conduits")
+                {
+                    // chemin de câbles : Qto_CableCarrierSegmentBaseQuantities (page « IfcCableCarrierSegment » IFC 4.3 lue : GrossWeight, Length, CrossSectionArea, OuterSurfaceArea ; GrossWeight non écrit : pas de masse linéique).
+                    // Length = longueur sur l'axe (lz), CrossSectionArea = largeur x hauteur (lx x ly). SUPPOSITIONS (page du jeu non lue) : types Length / Area, OuterSurfaceArea = périmètre x longueur sans les bouts (comme le jeu des fils).
+                    var qk = new List<int> { e("IFCQUANTITYLENGTH(" + T("Length") + ",$,$," + R(lz) + ",$)"), e("IFCQUANTITYAREA(" + T("CrossSectionArea") + ",$,$," + R(lx * ly) + ",$)"),
+                        e("IFCQUANTITYAREA(" + T("OuterSurfaceArea") + ",$,$," + R(2 * (lx + ly) * lz) + ",$)") };
+                    int eqK = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_CableCarrierSegmentBaseQuantities") + ",$,$,(" + string.Join(",", qk.Select(ref_)) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqK) + ")");
                 }
                 if (cl == "IFCRAILING")
                 {
