@@ -93,3 +93,5 @@ En-tête / Pied / Ligne vide : source Autodesk « About Sorting Fields in a Sche
 
 ## Facteur de puissance des circuits (2026-12-14)
 - Source Autodesk « About Circuit Properties » : Puissance active (True Power) = tension × courant actif × facteur de puissance ; facteur = puissance active / puissance apparente ; état Retard / Avance. Suppositions : facteur de départ 1 (la page n'en donne pas), courant actif ÷√3 en triphasé (page muette), pas de grandeurs actives par phase, pas de facteur par appareil. À enregistrer dans Revit : valeur par défaut du facteur de puissance d'un appareil / circuit et courant actif d'un circuit triphasé.
+
+- **Notes d'en-tête / de pied du tableau (2026-12-17)**. Source Autodesk « About Panel Properties » (Schedule Header / Footer Notes). Suppositions : lignes de texte dans la première colonne de la répartition, au-dessus / au-dessous ; seulement pour un tableau unique. À enregistrer : tableau de répartition Revit avec ces notes (position, mise en forme).
