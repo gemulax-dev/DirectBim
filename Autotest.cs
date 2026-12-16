@@ -183,6 +183,11 @@ namespace DirectBim
                             bool okd = n0[1] == 0.66 && n0[0] == 0.25 && n1[1] == -1 && n1[0] == 0.09 && t0[1] == -1 && t1[0] == 0.25;
                             note("demi-teinte en lignes fines : défaut gris " + n0[1] + ", option " + n1[0] + " mm noir, trait normal inchangé " + (okd ? "OK" : "ECHEC"));
                         }
+                        {   // masquer les limites de cadrage : la zone de cadrage visible n'est pas tracée à l'export quand l'option est active
+                            var vz = new Item { Genre = "vue", Nom = "essai cadrage" }; vz.Params["Zone cadrée (m)"] = "0,0,5,5"; vz.Params["Zone de cadrage visible"] = "Oui";
+                            MasquerCadres = false; var a0 = CadreVisible(vz); MasquerCadres = true; var a1 = CadreVisible(vz); MasquerCadres = false; var a2 = CadreVisible(vz);
+                            note("limites de cadrage masquées : visible " + (a0 != null) + ", option " + (a1 == null ? "masquée" : "visible") + ", retour " + (a2 != null) + (a0 != null && a1 == null && a2 != null ? " OK" : " ECHEC"));
+                        }
                         {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
                             var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
                             var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);

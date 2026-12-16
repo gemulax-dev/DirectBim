@@ -278,6 +278,9 @@ namespace DirectBim
         /// SUPPOSITION : un trait en demi-teinte (sous-couche) est alors tracé noir au trait le plus fin (0,09 mm, plume des murs minces) au lieu du gris ; l'aide ne donne ni épaisseur ni couleur.</summary>
         internal static bool DemiEnLignesFines;
 
+        /// <summary>Export PDF en cours avec « Masquer les limites de cadrage » (Revit : PDFExportOptions.HideCropBoundaries, « Whether to hide crop boundaries » : seule phrase de l'aide). SUPPOSITION : la zone de cadrage visible n'est alors pas tracée dans le PDF, même si la vue la montre à l'écran.</summary>
+        internal static bool MasquerCadres;
+
         /// <summary>Plume et gris d'un trait : (plume en mm, gris ou -1 = noir). Un trait en demi-teinte devient noir fin quand l'option est active.</summary>
         internal static double[] StyleTrait(bool demi, double plume)
         {
@@ -341,7 +344,7 @@ namespace DirectBim
         /// <summary>Rectangle de la zone de cadrage (x min, y min, x max, y max) à tracer dans la vue : seulement si « Zone de cadrage visible » vaut Oui (Revit : « Crop Region Visible », défaut Non) ; indépendant de « Rogner la vue ».</summary>
         internal static double[] CadreVisible(Item v)
         {
-            if (v == null || v.Valeur("Zone de cadrage visible", "Non") != "Oui") return null;
+            if (v == null || MasquerCadres || v.Valeur("Zone de cadrage visible", "Non") != "Oui") return null;
             string[] p = v.Valeur("Zone cadrée (m)", "").Split(',');
             if (p.Length != 4) return null;
             var z = new double[4];
@@ -482,6 +485,7 @@ namespace DirectBim
             PdfMini pdf = null; int n = 0;
             MasquerReperesNonRef = jeu != null && jeu.Valeur("Masquer les repères non référencés", "Non") == "Oui";
             DemiEnLignesFines = jeu != null && jeu.Valeur("Remplacer la demi-teinte par des lignes fines", "Non") == "Oui";
+            MasquerCadres = jeu != null && jeu.Valeur("Masquer les limites de cadrage", "Non") == "Oui";
             try {
             var aExporter = jeu != null ? PlanchesDuJeu(_projet.Items, jeu) : _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList();
             foreach (Item p in aExporter)
@@ -500,7 +504,7 @@ namespace DirectBim
             }
             if (pdf != null) File.WriteAllBytes(chemin, pdf.Octets());
             return n;
-            } finally { MasquerReperesNonRef = false; DemiEnLignesFines = false; EnvoyerAnnots(); }
+            } finally { MasquerReperesNonRef = false; DemiEnLignesFines = false; MasquerCadres = false; EnvoyerAnnots(); }
         }
 
         /// <summary>
