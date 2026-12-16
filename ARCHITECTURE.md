@@ -261,3 +261,4 @@ IFC, conduits : chaque conduit (IfcCableCarrierSegment CONDUITSEGMENT) reçoit `
 Zone de cadrage visible : paramètre de vue « Zone de cadrage visible » ; `CadreVisible(vue)` (Planches.cs) renvoie le rectangle de « Zone cadrée (m) » si Oui, envoyé dans le message `annots` (`cadre`) et tracé par `prims2d` (trait fin) : plan, planche et PDF.
 
 - Jeu de planches : « Remplacer la demi-teinte par des lignes fines » → `Fenetre.DemiEnLignesFines` / `StyleTrait` (Planches.cs), appliqué aux traits `demi` du PDF.
+- Jeu de planches : « Masquer les limites de cadrage » → `Fenetre.MasquerCadres` (Planches.cs), lu par `CadreVisible` : la zone de cadrage visible n'est pas envoyée au tracé pendant `ExporterJeuPdf` (drapeau remis à faux en `finally`).
