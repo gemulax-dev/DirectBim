@@ -70,6 +70,7 @@ Voir `REVIT_MAP.md` : tous les domaines de Revit 2027 à couvrir et le principe 
 
 ## Ce que DirectBIM fait autrement que Revit (Idees.cs)
 - **Recherche unique** (Ctrl+K ou bouton Rechercher) : vues, listes, planches, niveaux, commentaires, objets (nom, famille, type, catégorie, niveau, Id Revit).
+- **Afficher le modèle** : paramètre de vue (Normal / Ne pas afficher) lu par `FiltreVisibilite` (Idees.cs) ; « Ne pas afficher » rend tout objet invisible dans la vue ouverte.
 - **Lentilles** (genre `lentille`) : catégories visibles/masquées, enregistrées dans le projet et appliquées à n'importe quelle vue. Les catégories masquées par une vue Revit (`Catégories masquées`) sont appliquées à l'ouverture de la vue. Le filtre est appliqué à l'envoi de la scène (`FiltreVisibilite`).
 - **Commentaires épinglés** (genre `commentaire`, synchronisés comme tous les éléments) : une épingle dans la 3D et les plans (`pins`), qui suit son objet.
 - **Historique d'un objet** : relit `events.jsonl` (chaque événement `objet` porte l'état complet et l'heure `T`), barre de temps, « Revenir à cet état » (annulable).
