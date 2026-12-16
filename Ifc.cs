@@ -336,6 +336,14 @@ namespace DirectBim
                     int eqW = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_CableSegmentBaseQuantities") + ",$,$,(" + string.Join(",", qw.Select(ref_)) + "))");
                     rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqW) + ")");
                 }
+                if (cl == "IFCCABLECARRIERSEGMENT" && catO == "Conduits")
+                {
+                    // quantités de base d'un conduit (Qto_ConduitSegmentBaseQuantities : l'existence du jeu est confirmée par la recherche buildingSMART IFC 4.3 ; la page n'a pas pu être lue ici).
+                    // SUPPOSITION : seule la quantité « Length » (IfcQuantityLength, longueur sur l'axe 3D) est écrite ; les autres noms de quantités ne sont pas devinés. Chemins de câbles : aucun jeu (non trouvé).
+                    int qLc = e("IFCQUANTITYLENGTH(" + T("Length") + ",$,$," + R(lz) + ",$)");
+                    int eqL = e("IFCELEMENTQUANTITY('" + Guid22() + "',$," + T("Qto_ConduitSegmentBaseQuantities") + ",$,$,(" + ref_(qLc) + "))");
+                    rel.Add("IFCRELDEFINESBYPROPERTIES('" + Guid22() + "',$,$,$,(" + ref_(el) + ")," + ref_(eqL) + ")");
+                }
                 if (cl == "IFCRAILING")
                 {
                     // quantités de base IFC4 d'un garde-corps (Qto_RailingBaseQuantities : Length, IfcQuantityLength) ; page buildingSMART NON lisible ici = SUPPOSITION (nom et liste de ma connaissance)
