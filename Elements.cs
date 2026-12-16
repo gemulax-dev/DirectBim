@@ -104,6 +104,7 @@ namespace DirectBim
                     {
                         new Def("Graphiques", "Type de vue", "3D", new[] { "3D", "Plan", "Plan de plafond", "Coupe", "Élévation", "Détail", "Dessin", "Légende" }),
                         new Def("Graphiques", "Dossier d'arborescence", ""),
+                        new Def("Graphiques", "Afficher le modèle", "Normal", new[] { "Normal", "Ne pas afficher" }),
                         new Def("Graphiques", "Style d'affichage", "Ombré avec arêtes", new[] { "Filaire", "Lignes cachées", "Ombré", "Ombré avec arêtes" }),
                         new Def("Graphiques", "Échelle de la vue", "1:100", Schemas.Echelles),
                         new Def("Graphiques", "Rapport de l'échelle personnalisée", ""),

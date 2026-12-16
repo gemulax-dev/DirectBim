@@ -203,6 +203,13 @@ namespace DirectBim
                             int n1 = NiveauxCoupe(cv).Length; cv.Params["Afficher les niveaux"] = "Non"; int n0 = NiveauxCoupe(cv).Length; cv.Params["Afficher les niveaux"] = av;
                             note("niveaux dans la coupe : " + n1 + " sur " + nn + " niveau(x), « Non » → " + n0 + (nn > 0 && n1 == nn && n0 == 0 ? " OK" : " ECHEC"));
                         }
+                        {   // afficher le modèle : « Ne pas afficher » masque tous les objets de la vue ouverte, « Normal » rien
+                            var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe");
+                            var ancien = _ongletActif; var osm = _projet.Objets.Where(o => !Parasite(o)).Take(50).ToList();
+                            _ongletActif = cv; cv.Params["Afficher le modèle"] = "Ne pas afficher"; int vm = osm.Count(FiltreVisibilite());
+                            cv.Params["Afficher le modèle"] = "Normal"; int vn = osm.Count(FiltreVisibilite()); cv.Params.Remove("Afficher le modèle"); _ongletActif = ancien;
+                            note("afficher le modèle : « Ne pas afficher » → " + vm + " objet(s) visible(s), « Normal » → " + vn + " sur " + osm.Count + (osm.Count > 0 && vm == 0 && vn == osm.Count ? " OK" : " ECHEC"));
+                        }
                         phase = 24; depuis = DateTime.Now;
                     }
                     else if (phase == 24 && sec > 8) { marque("12-coupe-native"); phase = 25; depuis = DateTime.Now; }

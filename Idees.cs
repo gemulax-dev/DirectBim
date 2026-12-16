@@ -147,6 +147,8 @@ namespace DirectBim
         /// <summary>Fonction qui dit si un objet est visible : catégories masquées par la vue ouverte et par la lentille active.</summary>
         Func<Objet, bool> FiltreVisibilite()
         {
+            // Revit « Display Model » (aide Autodesk « View Properties ») : « Ne pas afficher » masque le modèle de la vue ; les annotations restent.
+            if (_ongletActif != null && _ongletActif.Valeur("Afficher le modèle", "Normal") == "Ne pas afficher") return o => false;
             var masquees = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
             HashSet<string> seules = null;
             Action<string> ajouterMasquees = t => { foreach (string c in (t ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) masquees.Add(c.Trim()); };
