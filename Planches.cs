@@ -271,11 +271,15 @@ namespace DirectBim
             return _projet.Items.FirstOrDefault(p => p.Genre == "planche" && p.Valeur(ClePlacements).Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries).Any(e => e.Trim().StartsWith(vue.Id + "|")));
         }
 
+        /// <summary>Export PDF en cours avec « Masquer les repères non référencés » : un repère dont la vue n'est sur aucune planche n'est pas tracé (Revit : option « Hide unreferenced view tags » de l'export PDF ; SUPPOSITION : « non référencé » = vue absente de toute planche, l'aide lue ne le définit pas).</summary>
+        internal bool MasquerReperesNonRef;
+
         List<object> Reperes()
         {
             var r = new List<object>();
             foreach (var v in _projet.Items.Where(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"))
             {
+                if (MasquerReperesNonRef && PlancheDe(v) == null) continue;
                 string cle = v.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe"));
                 string[] g = cle == null ? new string[0] : v.Params[cle].Split(';');
                 if (g.Length != 7) continue;
@@ -465,6 +469,8 @@ namespace DirectBim
         internal async Task<int> ExporterJeuPdf(string chemin, Item jeu = null)
         {
             PdfMini pdf = null; int n = 0;
+            MasquerReperesNonRef = jeu != null && jeu.Valeur("Masquer les repères non référencés", "Non") == "Oui";
+            try {
             var aExporter = jeu != null ? PlanchesDuJeu(_projet.Items, jeu) : _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList();
             foreach (Item p in aExporter)
             {
@@ -482,6 +488,7 @@ namespace DirectBim
             }
             if (pdf != null) File.WriteAllBytes(chemin, pdf.Octets());
             return n;
+            } finally { MasquerReperesNonRef = false; EnvoyerAnnots(); }
         }
 
         /// <summary>

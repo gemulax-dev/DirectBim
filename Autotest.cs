@@ -174,6 +174,10 @@ namespace DirectBim
                         TracerCoupe(cx - 25, cy - 4, cx + 25, cy - 4, -7.5);
                         note("coupe native : " + _projet.Items.Count(x => x.Genre == "vue" && x.Nom.StartsWith("Coupe ")) + " créée(s)");
                         { var rp = Reperes(); note("repères de coupe : " + rp.Count + (rp.Count >= 1 ? " OK" : " ECHEC")); }
+                        {   // masquer les repères non référencés : seuls les repères dont la vue est sur une planche restent
+                            int tous = Reperes().Count; MasquerReperesNonRef = true; int ref1 = Reperes().Count; int attendu = _projet.Items.Count(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe" && PlancheDe(x) != null); MasquerReperesNonRef = false;
+                            note("repères non référencés masqués : " + tous + " -> " + ref1 + " (attendu " + attendu + ")" + (ref1 == attendu && ref1 <= tous && Reperes().Count == tous ? " OK" : " ECHEC"));
+                        }
                         {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
                             var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
                             var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);

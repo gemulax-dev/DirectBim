@@ -297,6 +297,7 @@ namespace DirectBim
                     return new List<Def>
                     {
                         new Def(Ident, "Planches", ""),
+                        new Def(Ident, "Masquer les repères non référencés", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "revision":
