@@ -866,6 +866,13 @@ namespace DirectBim
                                         bool okC = c0 == "" && c1 == "Arrivée insuffisante" && c2 == "OK" && (Num(po) > 1 ? c3 == "Trop de disjoncteurs" : c3 == "OK") && tabT.Params["Contrôle"] == "";
                                         note("contrôle du tableau TGBT : sans limite '" + c0 + "', arrivée 0,5 A '" + c1 + "', arrivée large '" + c2 + "', max 1 pôle avec " + po + " pôles utilisés '" + c3 + "', retour sans limite '" + tabT.Params["Contrôle"] + "' : " + (okC ? "OK" : "ECHEC"));
                                     }
+                                    {   // disjoncteur général (« MCB Rating » d'Autodesk), pouvoir de coupure et modifications ; contrôle = supposition
+                                        bool pr = tabT.Params.ContainsKey("Disjoncteur général (A)") && tabT.Params.ContainsKey("Pouvoir de coupure (kA)") && tabT.Params.ContainsKey("Modifications");
+                                        tabT.Params["Disjoncteur général (A)"] = "0.5"; RecalculerCircuits(); string mcb1 = tabT.Params["Contrôle"];
+                                        tabT.Params["Disjoncteur général (A)"] = "100000"; RecalculerCircuits(); string mcb2 = tabT.Params["Contrôle"];
+                                        tabT.Params["Disjoncteur général (A)"] = ""; RecalculerCircuits(); string mcb3 = tabT.Params["Contrôle"];
+                                        note("disjoncteur général du tableau TGBT : paramètres présents " + pr + ", 0,5 A '" + mcb1 + "', large '" + mcb2 + "', retour sans limite '" + mcb3 + "' : " + (pr && mcb1 == "Disjoncteur général insuffisant" && mcb2 == "OK" && mcb3 == "" ? "OK" : "ECHEC"));
+                                    }
                                     {   // alimentation entre tableaux (« Supply From » d'Autodesk ; cumul de l'aval = supposition) : TD0 alimente TGBT, puis boucle, puis amont inconnu
                                         var td0 = new Objet { Nom = "TD0", X = 5, Y = 0, Z = 0 }; td0.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(td0);
                                         tabT.Params["Alimenté par"] = "TD0"; RecalculerCircuits();
