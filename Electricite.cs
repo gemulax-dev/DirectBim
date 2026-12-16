@@ -317,7 +317,8 @@ namespace DirectBim
                 }
                 {   // arrivée et nombre de disjoncteurs : noms Autodesk « Mains » (calibre de l'arrivée du tableau) et « Max #1 Pole Breakers » (nombre de disjoncteurs unipolaires) cités par l'aide « Panel Properties » ;
                     // l'aide ne dit PAS comment Revit compare ces valeurs : le contrôle ci-dessous (courant total connecté > arrivée ; pôles de TOUS les circuits, réserves comprises, > maximum) est une SUPPOSITION de DirectBIM
-                    foreach (string cle in new[] { "Arrivée (A)", "Disjoncteurs unipolaires max", "Disjoncteur général (A)", "Pouvoir de coupure (kA)", "Modifications" }) if (!t.Params.ContainsKey(cle)) { t.Params[cle] = ""; change = true; }
+                    // « Mounting » (Surface ou Recessed), « Enclosure », « Schedule Header Notes » / « Schedule Footer Notes » : paramètres de tableau cités par l'aide Autodesk « About Panel Properties » (texte libre ici)
+                    foreach (string cle in new[] { "Arrivée (A)", "Disjoncteurs unipolaires max", "Disjoncteur général (A)", "Pouvoir de coupure (kA)", "Modifications", "Montage", "Boîtier", "Notes d'en-tête", "Notes de pied" }) if (!t.Params.ContainsKey(cle)) { t.Params[cle] = ""; change = true; }
                     var tous = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == t.Nom).ToList();
                     string spo = tous.Sum(c => c.Valeur("Nombre de pôles", "1") == "3" ? 3 : c.Valeur("Nombre de pôles", "1") == "2" ? 2 : 1).ToString();
                     double arr = Num(t.Params["Arrivée (A)"]), mx = Num(t.Params["Disjoncteurs unipolaires max"]), mcb = Num(t.Params["Disjoncteur général (A)"]);

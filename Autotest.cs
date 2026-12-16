@@ -915,6 +915,12 @@ namespace DirectBim
                                         tabT.Params["Disjoncteur général (A)"] = ""; RecalculerCircuits(); string mcb3 = tabT.Params["Contrôle"];
                                         note("disjoncteur général du tableau TGBT : paramètres présents " + pr + ", 0,5 A '" + mcb1 + "', large '" + mcb2 + "', retour sans limite '" + mcb3 + "' : " + (pr && mcb1 == "Disjoncteur général insuffisant" && mcb2 == "OK" && mcb3 == "" ? "OK" : "ECHEC"));
                                     }
+                                    {   // paramètres généraux du tableau (aide Autodesk « About Panel Properties » : Mounting, Enclosure, Schedule Header / Footer Notes)
+                                        bool pg = new[] { "Montage", "Boîtier", "Notes d'en-tête", "Notes de pied" }.All(k => tabT.Params.ContainsKey(k));
+                                        tabT.Params["Montage"] = "Encastré"; RecalculerCircuits();
+                                        note("paramètres généraux du tableau TGBT : présents " + pg + ", valeur conservée '" + tabT.Params["Montage"] + "' : " + (pg && tabT.Params["Montage"] == "Encastré" ? "OK" : "ECHEC"));
+                                        tabT.Params["Montage"] = "";
+                                    }
                                     {   // alimentation entre tableaux (« Supply From » d'Autodesk ; cumul de l'aval = supposition) : TD0 alimente TGBT, puis boucle, puis amont inconnu
                                         var td0 = new Objet { Nom = "TD0", X = 5, Y = 0, Z = 0 }; td0.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(td0);
                                         tabT.Params["Alimenté par"] = "TD0"; RecalculerCircuits();
