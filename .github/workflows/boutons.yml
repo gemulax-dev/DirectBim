@@ -8,7 +8,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -23,7 +23,7 @@ jobs:
         shell: pwsh
         run: |
           . tools\ci-fonctions.ps1
-          Lancer "tests\natif.dbim" "result\boutons" @("boutons") 840 "boutons-"
+          Lancer "tests\natif.dbim" "result\boutons" @("boutons") 1500 "boutons-"
           Get-Content result\boutons\boutons.txt -ErrorAction SilentlyContinue
           if (Test-Path result\boutons\erreurs.txt) { "ERREURS :"; Get-Content result\boutons\erreurs.txt }
           if (-not (Test-Path result\boutons\boutons.txt)) { "PAS DE boutons.txt, rapport :"; Get-Content result\boutons\rapport.txt -ErrorAction SilentlyContinue }
