@@ -20,6 +20,10 @@ namespace DirectBim
         public int Couleur;
         /// <summary>Liens de vue en bleu (Revit : PDFExportOptions.ViewLinksInBlue, « Sets view links to blue »). SUPPOSITION : chaque zone cliquable des repères de coupe reçoit un cadre bleu de 0,5 pt (/Border + /C), sans cadre sinon.</summary>
         public bool LiensBleus;
+        /// <summary>Masquer les lignes coïncidentes (Revit : PrintParameters.MaskCoincidentLines, « Indicates whether to mask coincident lines when printing » ; CAD : « Preserve coincident lines » désactivé = lignes superposées supprimées). SUPPOSITION : deux segments aux mêmes extrémités (sens indifférent, au 0,01 mm) sur la même page = un seul tracé, le premier ; épaisseur et gris ignorés.</summary>
+        public bool MasquerCoincidentes;
+        readonly HashSet<string> _vus = new HashSet<string>();
+        public int Masquees;
         public static double Gris(double r, double g, double b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
         readonly List<KeyValuePair<int, string>> _signets = new List<KeyValuePair<int, string>>();
         /// <summary>Ajoute un signet (table des matières du PDF) qui mène à la page en cours.</summary>
@@ -30,7 +34,7 @@ namespace DirectBim
         public void NouvellePage(double lmm, double hmm)
         {
             _pages.Add(new Page { L = _l, H = _h, Flux = _c.ToString(), Imgs = _imgs, Dims = _dims, Liens = _liens, Nom = _nom });
-            _l = lmm * MM; _h = hmm * MM; _c = new StringBuilder(); _imgs = new List<byte[]>(); _dims = new List<int[]>(); _liens = new List<ZoneLien>(); _nom = "";
+            _l = lmm * MM; _h = hmm * MM; _c = new StringBuilder(); _imgs = new List<byte[]>(); _dims = new List<int[]>(); _liens = new List<ZoneLien>(); _nom = ""; _vus.Clear();
         }
         /// <summary>Nom de la page en cours : cible possible des liens (le numéro de la planche).</summary>
         public void NomPage(string nom) { _nom = nom ?? ""; }
@@ -46,7 +50,15 @@ namespace DirectBim
         }
         public void ClipDebut(double x, double y, double l, double h) { _c.Append("q " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re W n\n"); }
         public void ClipFin() { _c.Append("Q\n"); }
-        public void Ligne(double x1, double y1, double x2, double y2, double ep, double gris = -1) { _c.Append((gris >= 0 ? N(gris) + " G " : "") + N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S" + (gris >= 0 ? " 0 G" : "") + "\n"); }
+        public void Ligne(double x1, double y1, double x2, double y2, double ep, double gris = -1)
+        {
+            if (MasquerCoincidentes)
+            {
+                string a = Math.Round(x1, 2).ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + Math.Round(y1, 2).ToString("R", System.Globalization.CultureInfo.InvariantCulture), b = Math.Round(x2, 2).ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + Math.Round(y2, 2).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                if (!_vus.Add(string.CompareOrdinal(a, b) <= 0 ? a + "|" + b : b + "|" + a)) { Masquees++; return; }
+            }
+            _c.Append((gris >= 0 ? N(gris) + " G " : "") + N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S" + (gris >= 0 ? " 0 G" : "") + "\n");
+        }
         /// <summary>Polygone coloré à moitié transparent (plan de couleurs des pièces) : la maquette reste lisible dessous.</summary>
         public void PolygoneCouleur(IList<double[]> p, double r, double g, double b)
         {

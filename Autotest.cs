@@ -195,6 +195,11 @@ namespace DirectBim
                             MasquerCadres = false; var a0 = CadreVisible(vz); MasquerCadres = true; var a1 = CadreVisible(vz); MasquerCadres = false; var a2 = CadreVisible(vz);
                             note("limites de cadrage masquées : visible " + (a0 != null) + ", option " + (a1 == null ? "masquée" : "visible") + ", retour " + (a2 != null) + (a0 != null && a1 == null && a2 != null ? " OK" : " ECHEC"));
                         }
+                        {   // masquer les lignes coïncidentes : deux segments superposés ne sont tracés qu'une fois avec l'option
+                            Func<bool, int> nb = mc => { var pm = new PdfMini(100, 100) { MasquerCoincidentes = mc }; pm.Ligne(10, 10, 50, 10, 0.25); pm.Ligne(50, 10, 10, 10, 0.5); pm.Ligne(10, 20, 50, 20, 0.25); pm.NouvellePage(100, 100); pm.Ligne(10, 10, 50, 10, 0.25); var t = System.Text.Encoding.Latin1.GetString(pm.Octets()); return System.Text.RegularExpressions.Regex.Matches(t, " l S").Count; };
+                            int c0 = nb(false), c1 = nb(true);
+                            note("lignes coïncidentes : sans option " + c0 + " traits, avec option " + c1 + (c0 == 4 && c1 == 3 ? " OK" : " ECHEC"));
+                        }
                         {   // liens de vue en bleu : la zone cliquable d'un repère reçoit un cadre bleu seulement avec l'option
                             Func<bool, string> mk = bl => { var pm = new PdfMini(100, 100) { LiensBleus = bl }; pm.NomPage("A1"); pm.NouvellePage(100, 100); pm.NomPage("A2"); pm.Lien(10, 10, 5, 5, "A1"); return System.Text.Encoding.Latin1.GetString(pm.Octets()); };
                             string s0 = mk(false), s1 = mk(true);

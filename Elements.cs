@@ -305,6 +305,7 @@ namespace DirectBim
                         new Def(Ident, "Remplacer la demi-teinte par des lignes fines", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Masquer les limites de cadrage", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Liens de vue en bleu", "Non", new[] { "Non", "Oui" }),
+                        new Def(Ident, "Masquer les lignes coïncidentes", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "revision":

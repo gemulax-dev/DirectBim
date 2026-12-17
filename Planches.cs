@@ -518,7 +518,7 @@ namespace DirectBim
                 {
                     var w = new FenetrePlanche(this, p); await w.Actualiser();
                     double[] f = FormatPlanche(p);
-                    if (pdf == null) pdf = new PdfMini(f[0], f[1]) { LiensBleus = jeu != null && jeu.Valeur("Liens de vue en bleu", "Non") == "Oui" }; else pdf.NouvellePage(f[0], f[1]);
+                    if (pdf == null) pdf = new PdfMini(f[0], f[1]) { LiensBleus = jeu != null && jeu.Valeur("Liens de vue en bleu", "Non") == "Oui", MasquerCoincidentes = jeu != null && jeu.Valeur("Masquer les lignes coïncidentes", "Non") == "Oui" }; else pdf.NouvellePage(f[0], f[1]);
                     pdf.NomPage(p.Valeur("Numéro").Length > 0 ? p.Valeur("Numéro") : p.Nom);   // même clé que « fol » des repères de coupe
                     string num = p.Valeur("Numéro", "").Trim();
                     pdf.Signet(num.Length > 0 ? num + " - " + p.Nom : p.Nom);   // signet par planche (supposition : l'aide Autodesk consultée ne décrit pas de signets)
