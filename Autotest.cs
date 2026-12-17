@@ -1206,6 +1206,7 @@ namespace DirectBim
                                 var ifcK = Ifc.Exporter(mp, "classes");
                                 Func<string, int> ck = k => System.Text.RegularExpressions.Regex.Matches(ifcK, k).Count;
                                 note("ifc classes : IFCSLAB FLOOR " + ck("IFCSLAB\\([^\\n]*\\.FLOOR\\.") + ", IFCCOVERING CEILING " + ck("IFCCOVERING\\([^\\n]*\\.CEILING\\.") + ", IFCROOF FLAT_ROOF " + ck("IFCROOF\\([^\\n]*\\.FLAT_ROOF\\.") + ", IFCCOLUMN COLUMN " + ck("IFCCOLUMN\\([^\\n]*\\.COLUMN\\.") + " (attendu 1 de chaque)");
+                                note("ifc plafond : Pset_CoveringCommon " + ck("'Pset_CoveringCommon'") + " (attendu 1), IsExternal " + ck("'IsExternal'") + " (attendu 4 : sol, plafond, toit, poteau)");
                             }
                             {
                                 var mt = new Projet { Nom = "ifc-types" };
