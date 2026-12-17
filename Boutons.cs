@@ -157,9 +157,9 @@ namespace DirectBim
                 while (true)
                 {
                     System.Threading.Thread.Sleep(3000);
-                    if (Environment.TickCount64 - _pasB > 20000)
+                    if (Environment.TickCount64 - _pasB > 120000)
                     {
-                        try { File.WriteAllText(Path.Combine(sortie, "bloque.txt"), "BLOQUÉ depuis plus de 20 s à l'étape : " + _etapeB + "\n" + string.Join("\n", _lignesBoutons.ToArray())); } catch { }
+                        try { File.WriteAllText(Path.Combine(sortie, "bloque.txt"), "BLOQUÉ depuis plus de 120 s à l'étape : " + _etapeB + "\n" + string.Join("\n", _lignesBoutons.ToArray())); } catch { }
                         Environment.Exit(3);
                     }
                 }
