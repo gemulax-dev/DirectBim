@@ -221,7 +221,7 @@ Titre et en-têtes : paramètres « Afficher le titre » / « Afficher les en-t�
 
 Export PDF d'une vue seule : `ExporterVuePdf(vue, chemin)` (Planches.cs) fabrique une planche temporaire A3 (hors projet) qui place la vue en plein format ; dessinée avec `FenetrePlanche.SansCartouche = true` (ni cadre, cartouche, révisions ni titre). Bouton « Exporter la vue » (ruban, Fichier) ; Autotest phase 60.
 
-- Coupes : `LireCoupe(texte, décalage, découpage)` (FenetreArbre.cs) lit « Plan de coupe » ; le paramètre « Découpage lointain » (« Ne pas couper » étend la profondeur au modèle) et le paramètre de vue « Décalage de coupe lointaine (m) » remplace la profondeur.
+- Coupes : `LireCoupe(texte, décalage, découpage)` (FenetreArbre.cs) lit « Plan de coupe » ; le paramètre « Découpage lointain » (« Couper sans ligne » par défaut, « Couper avec ligne » : champ `l` du message `plan` ; « Ne pas couper » étend la profondeur au modèle ; dans `primsSec()` un objet qui traverse le plan lointain est tronqué et, avec `l`, sa section est tracée en trait fin ; `hull()` tolère le bruit flottant) et le paramètre de vue « Décalage de coupe lointaine (m) » remplace la profondeur.
 
 Phases du tableau : `RecalculerTableaux` (Electricite.cs) écrit « Charge L1/L2/L3 (VA) » et « Courant L1/L2/L3 (A) » sur l'objet tableau via `ChargesParPhase(circuits, tension, triphasé)` (méthode des couches de l'aide Autodesk « Current Calculations »). Étape Autotest : « phases du tableau » et « courants par phase ».
 
