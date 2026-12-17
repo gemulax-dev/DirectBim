@@ -48,12 +48,11 @@ namespace DirectBim
         }
 
         /// <summary>Ferme la boîte : fermeture normale, sinon « Non » (Oui / Non) puis « Annuler ». Jamais « Oui ».</summary>
-        public static void Fermer(IntPtr h)
+        public static void Fermer(IntPtr h, int essai, bool fichier)
         {
-            PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);          // WM_CLOSE
-            PostMessage(h, 0x0111, (IntPtr)7, IntPtr.Zero);            // WM_COMMAND IDNO
-            PostMessage(h, 0x0111, (IntPtr)2, IntPtr.Zero);            // WM_COMMAND IDCANCEL
-            PostMessage(h, 0x0111, (IntPtr)1, IntPtr.Zero);            // WM_COMMAND IDOK (boîte à un seul bouton)
+            PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);                                        // WM_CLOSE
+            if (essai >= 1) { PostMessage(h, 0x0111, (IntPtr)7, IntPtr.Zero); PostMessage(h, 0x0111, (IntPtr)2, IntPtr.Zero); }   // IDNO puis IDCANCEL
+            if (essai >= 3 && !fichier) PostMessage(h, 0x0111, (IntPtr)1, IntPtr.Zero);              // IDOK : seulement pour une MessageBox à un bouton, JAMAIS pour ouvrir / enregistrer (ce serait valider)
         }
 
         /// <summary>Vrai clic gauche de la souris à un point de l'écran (pixels).</summary>
@@ -76,6 +75,7 @@ namespace DirectBim
         readonly HashSet<Window> _fenTraitees = new HashSet<Window>();
         readonly HashSet<string> _fenExplorees = new HashSet<string>();
         readonly HashSet<IntPtr> _natifsVus = new HashSet<IntPtr>();
+        readonly Dictionary<IntPtr, int> _essaisNatifs = new Dictionary<IntPtr, int>();
         TabControl _rubanCtl;
         List<string> _lignesBoutons = new List<string>();
         bool _explorer;
@@ -115,7 +115,8 @@ namespace DirectBim
             foreach (var d in NatifBoutons.Dialogues())
             {
                 if (_natifsVus.Add(d.Item1)) _dlgVus.Add("boîte système : " + d.Item2);
-                NatifBoutons.Fermer(d.Item1);
+                int essai; _essaisNatifs.TryGetValue(d.Item1, out essai); _essaisNatifs[d.Item1] = essai + 1;
+                NatifBoutons.Fermer(d.Item1, essai, d.Item2.Contains("Namespace Tree Control") || d.Item2.Contains("&name"));
             }
             foreach (Window w in Application.Current.Windows.Cast<Window>().ToList())
             {
