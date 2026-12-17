@@ -1,0 +1,303 @@
+21:36:34  projet ouvert : 150 objets
+21:36:42  boutons du ruban : 111
+21:36:43  -> clic : Accueil / Nouveau
+21:36:45  OK | Accueil | Nouveau | ouvre : fenêtre : Window « Nouveau projet »
+21:36:45  rechargement du projet de départ
+21:36:45  -> clic : Accueil / Ouvrir
+21:36:47  OK | Accueil | Ouvrir | ouvre : boîte fichier : 
+21:36:47  -> clic : Accueil / Enregistrer
+21:36:49  OK | Accueil | Enregistrer | état modifié : Enregistré : D:\a\DirectBim\DirectBim\tests\natif.dbim
+21:36:49  -> clic : Accueil / Exporter IFC
+21:36:51  OK | Accueil | Exporter IFC | ouvre : boîte fichier : 
+21:36:51  -> clic : Accueil / Importer DXF
+21:36:53  OK | Accueil | Importer DXF | ouvre : boîte fichier : 
+21:36:53  -> clic : Accueil / Exporter planches
+21:36:55  OK | Accueil | Exporter planches | ouvre : boîte fichier : Dossier d'export des planches (PDF)
+21:36:55  -> clic : Accueil / Jeu en un PDF
+21:36:57  OK | Accueil | Jeu en un PDF | ouvre : boîte fichier : 
+21:36:58  -> clic : Accueil / Nouveau jeu
+21:36:59  OK | Accueil | Nouveau jeu | ouvre : saisie : Jeu de planches : nom ; fenêtre : Window « 1 »
+21:37:00  -> clic : Accueil / Exporter la vue
+21:37:01  OK | Accueil | Exporter la vue | état modifié : Exporter la vue : ouvre d'abord une vue.
+21:37:02  INCLIQUABLE | Accueil | Rien à annuler | bouton grisé
+21:37:02  INCLIQUABLE | Accueil | Rien à rétablir | bouton grisé
+21:37:03  -> clic : Accueil / Copier
+21:37:04  OK | Accueil | Copier | état modifié : 1 objet(s) copié(s) · Ctrl+V pour coller.
+21:37:05  -> clic : Accueil / Coller
+21:37:06  OK | Accueil | Coller | état modifié : Vue 3D
+21:37:07  -> clic : Accueil / Dupliquer
+21:37:08  OK | Accueil | Dupliquer | état modifié : 1 objet(s) copié(s) · Ctrl+V pour coller.
+21:37:09  -> clic : Accueil / Coller aux niveaux
+21:37:10  OK | Accueil | Coller aux niveaux | ouvre : choix : Coller aligné sur le niveau
+21:37:11  -> clic : Accueil / Limite
+21:37:13  OK | Accueil | Limite | état modifié : Couper/Prolonger un élément : clique dans la vue. Échap termine.
+21:37:13  -> clic : Accueil / Déplacer
+21:37:15  OK | Accueil | Déplacer | état modifié : Déplacer : clique dans la vue. Échap termine.
+21:37:15  -> clic : Accueil / Tourner
+21:37:17  OK | Accueil | Tourner | état modifié : Vue 3D
+21:37:17  -> clic : Accueil / Ligne
+21:37:19  OK | Accueil | Ligne | état modifié : Ligne : clique dans la vue. Échap termine.
+21:37:19  -> clic : Accueil / Style de ligne
+21:37:21  OK | Accueil | Style de ligne | ouvre : choix : Style de ligne
+21:37:21  -> clic : Accueil / Rectangle
+21:37:23  OK | Accueil | Rectangle | état modifié : Rectangle : clique dans la vue. Échap termine.
+21:37:23  -> clic : Accueil / Cercle
+21:37:25  OK | Accueil | Cercle | état modifié : Cercle : clique dans la vue. Échap termine.
+21:37:25  -> clic : Accueil / Mesurer
+21:37:27  OK | Accueil | Mesurer | état modifié : Mesurer : clique dans la vue. Échap termine.
+21:37:28  -> clic : Accueil / Similaires
+21:37:29  OK | Accueil | Similaires | état modifié : 23 objet(s) similaire(s) sélectionné(s).
+21:37:30  -> clic : Accueil / Filtrer
+21:37:31  OK | Accueil | Filtrer | ouvre : choix : Garder la catégorie
+21:37:32  -> clic : Accueil / Miroir
+21:37:33  OK | Accueil | Miroir | état modifié : Miroir : clique dans la vue. Échap termine.
+21:37:34  -> clic : Accueil / Aligner
+21:37:35  OK | Accueil | Aligner | état modifié : Aligner : clique dans la vue. Échap termine.
+21:37:36  -> clic : Accueil / Décalage
+21:37:37  OK | Accueil | Décalage | état modifié : Décalage : clique dans la vue. Échap termine.
+21:37:38  -> clic : Accueil / Coin
+21:37:40  OK | Accueil | Coin | état modifié : Couper/Prolonger : clique dans la vue. Échap termine.
+21:37:40  -> clic : Accueil / Fractionner
+21:37:42  OK | Accueil | Fractionner | état modifié : Fractionner : clique dans la vue. Échap termine.
+21:37:42  -> clic : Accueil / Fractionner avec espace
+21:37:44  OK | Accueil | Fractionner avec espace | état modifié : Fractionner avec espace : clique dans la vue. Échap termine.
+21:37:44  -> clic : Accueil / Réseau
+21:37:46  OK | Accueil | Réseau | état modifié : Réseau : clique dans la vue. Échap termine.
+21:37:46  -> clic : Accueil / Réseau radial
+21:37:48  OK | Accueil | Réseau radial | état modifié : Réseau radial : clique dans la vue. Échap termine.
+21:37:48  -> clic : Accueil / Échelle
+21:37:50  OK | Accueil | Échelle | état modifié : Échelle : clique dans la vue. Échap termine.
+21:37:50  -> clic : Accueil / Pivoter
+21:37:52  OK | Accueil | Pivoter | état modifié : Pivoter : clique dans la vue. Échap termine.
+21:37:52  -> clic : Accueil / Reproduire le type
+21:37:54  OK | Accueil | Reproduire le type | état modifié : Reproduire le type : clique dans la vue. Échap termine.
+21:37:54  -> clic : Accueil / Quadrillage
+21:37:56  OK | Accueil | Quadrillage | état modifié : Quadrillage : clique dans la vue. Échap termine.
+21:37:57  -> clic : Accueil / Pièce
+21:37:58  OK | Accueil | Pièce | état modifié : Pièce : clique dans la vue. Échap termine.
+21:37:59  -> clic : Accueil / Plafond automatique
+21:38:00  OK | Accueil | Plafond automatique | état modifié : Plafond automatique : clique dans la vue. Échap termine.
+21:38:01  -> clic : Accueil / Sol automatique
+21:38:02  OK | Accueil | Sol automatique | état modifié : Sol automatique : clique dans la vue. Échap termine.
+21:38:03  -> clic : Accueil / Département
+21:38:04  OK | Accueil | Département | état modifié : Département : sélectionne d'abord des pièces.
+21:38:05  -> clic : Accueil / Finitions
+21:38:06  OK | Accueil | Finitions | état modifié : Finitions : sélectionne d'abord des pièces.
+21:38:07  -> clic : Accueil / Plan de couleurs
+21:38:08  OK | Accueil | Plan de couleurs | état modifié : Plan de couleurs : ouvre d'abord un plan.
+21:38:09  -> clic : Accueil / Séparateur de pièces
+21:38:11  OK | Accueil | Séparateur de pièces | état modifié : Séparateur de pièces : clique dans la vue. Échap termine.
+21:38:11  -> clic : Accueil / Épingler
+21:38:13  OK | Accueil | Épingler | état modifié : 1 objet(s) épinglé(s).
+21:38:13  -> clic : Accueil / Supprimer
+21:38:15  OK | Accueil | Supprimer | état modifié : Objet épinglé : désépingle-le pour le supprimer.
+21:38:15  -> clic : Accueil / Circuit
+21:38:17  OK | Accueil | Circuit | ouvre : saisie : Nom du tableau
+21:38:17  -> clic : Accueil / Réserve
+21:38:19  OK | Accueil | Réserve | ouvre : choix : Tableau de cette réserve
+21:38:19  -> clic : Accueil / Rééquilibrer
+21:38:21  OK | Accueil | Rééquilibrer | état modifié : Tableau 1 : déjà aussi équilibré que possible (écart 0 VA).
+21:38:21  -> clic : Accueil / Tableau
+21:38:23  OK | Accueil | Tableau | état modifié : Tableau 1 : déjà aussi équilibré que possible (écart 0 VA).
+21:38:23  -> clic : Accueil / Bilan phases
+21:38:25  OK | Accueil | Bilan phases | état modifié : Vue 3D
+21:38:25  -> clic : Accueil / Au circuit
+21:38:27  OK | Accueil | Au circuit | état modifié : Vue 3D
+21:38:28  -> clic : Accueil / Hors circuit
+21:38:29  OK | Accueil | Hors circuit | état modifié : Vue 3D
+21:38:30  -> clic : Accueil / Circuit ?
+21:38:31  OK | Accueil | Circuit ? | état modifié : Sélectionne un appareil relié à un circuit.
+21:38:32  -> clic : Accueil / Fil
+21:38:33  OK | Accueil | Fil | état modifié : Fil : clique dans la vue. Échap termine.
+21:38:34  -> clic : Accueil / Rechercher
+21:38:35  OK | Accueil | Rechercher | ouvre : fenêtre : Window «  »
+21:38:36  -> clic : Accueil / Commenter
+21:38:37  OK | Accueil | Commenter | ouvre : fenêtre : Window «  »
+21:38:38  -> clic : Accueil / Historique
+21:38:40  OK | Accueil | Historique | ouvre : saisie : Commentaire
+21:38:40  -> clic : Accueil / Mur
+21:38:42  OK | Accueil | Mur | état modifié : Mur : clique dans la vue. Échap termine.
+21:38:42  -> clic : Accueil / Poutre
+21:38:44  OK | Accueil | Poutre | état modifié : Mur : clique dans la vue. Échap termine.
+21:38:44  -> clic : Accueil / Section poutre
+21:38:46  OK | Accueil | Section poutre | état modifié : Poutre : clique dans la vue. Échap termine.
+21:38:46  -> clic : Accueil / Escalier
+21:38:48  OK | Accueil | Escalier | ouvre : saisie : Section de la poutre : largeur x hauteur en mm, actuellement 200 x 400
+21:38:48  -> clic : Accueil / Réglages escalier
+21:38:50  OK | Accueil | Réglages escalier | état modifié : Escalier : clique dans la vue. Échap termine.
+21:38:50  -> clic : Accueil / Garde-corps
+21:38:52  OK | Accueil | Garde-corps | ouvre : saisie : Escalier : largeur ; giron ; contremarche maximale en mm, actuellement 1000 ; 280 ; 180
+21:38:52  -> clic : Accueil / Réglages garde-corps
+21:38:54  OK | Accueil | Réglages garde-corps | ouvre : saisie : Garde-corps : hauteur ; épaisseur en mm, actuellement 1000 ; 50
+21:38:55  -> clic : Accueil / Poteau
+21:38:56  OK | Accueil | Poteau | état modifié : Pose : Poteau 300 x 300 · Espace tourne · Échap termine.
+21:38:57  -> clic : Accueil / Section poteau
+21:38:58  OK | Accueil | Section poteau | ouvre : saisie : Section du poteau : largeur x profondeur en mm, actuellement 300 x 300
+21:38:59  -> clic : Accueil / Semelle
+21:39:00  OK | Accueil | Semelle | état modifié : Pose : Semelle 1200 x 1200 x 500 · Espace tourne · Échap termine.
+21:39:01  -> clic : Accueil / Réglages semelle
+21:39:02  OK | Accueil | Réglages semelle | ouvre : saisie : Semelle : largeur x profondeur x épaisseur en mm, actuellement 1200 x 1200 x 500
+21:39:03  -> clic : Accueil / Type de mur
+21:39:04  OK | Accueil | Type de mur | ouvre : choix : Type de mur (épaisseur) ; saisie : Hauteur des murs en m, actuellement 2.8
+21:39:05  -> clic : Accueil / Justification
+21:39:06  OK | Accueil | Justification | ouvre : choix : Ligne de justification du mur
+21:39:07  -> clic : Accueil / Plafond
+21:39:08  OK | Accueil | Plafond | état modifié : Plafond : clique dans la vue. Échap termine.
+21:39:09  -> clic : Accueil / Toit
+21:39:11  OK | Accueil | Toit | état modifié : Toit : clique dans la vue. Échap termine.
+21:39:11  -> clic : Accueil / Dalle
+21:39:13  OK | Accueil | Dalle | état modifié : Dalle : clique dans la vue. Échap termine.
+21:39:13  -> clic : Accueil / Famille
+21:39:15  OK | Accueil | Famille | état modifié : Vue 3D
+21:39:15  -> clic : Accueil / Équipement
+21:39:17  OK | Accueil | Équipement | état modifié : Vue 3D
+21:39:17  -> clic : Accueil / CDC
+21:39:19  OK | Accueil | CDC | état modifié : Vue 3D
+21:39:19  -> clic : Accueil / Tracer CDC
+21:39:21  OK | Accueil | Tracer CDC | état modifié : Chemin de câbles : clique dans la vue. Échap termine.
+21:39:21  -> clic : Accueil / Section CDC
+21:39:23  OK | Accueil | Section CDC | ouvre : choix : Section du chemin de câbles (largeur x hauteur, mm) ; saisie : Altitude du centre au-dessus du niveau (m), actuellement 2.5
+21:39:24  -> clic : Accueil / Conduit
+21:39:25  OK | Accueil | Conduit | état modifié : Conduit : clique dans la vue. Échap termine.
+21:39:26  -> clic : Accueil / Diamètre conduit
+21:39:27  OK | Accueil | Diamètre conduit | ouvre : choix : Diamètre du conduit (mm) ; saisie : Décalage : altitude du centre au-dessus du niveau (m), actuellement 2.5
+21:39:28  -> clic : Accueil / Parcours
+21:39:29  OK | Accueil | Parcours | état modifié : Parcours : sélectionne d'abord un chemin de câbles.
+21:39:30  -> clic : Accueil / Dossier
+21:39:31  OK | Accueil | Dossier | ouvre : saisie : Nom du dossier
+21:39:32  -> clic : Accueil / Cadrer
+21:39:33  OK | Accueil | Cadrer | état modifié : Vue 3D
+21:39:34  -> clic : Insérer / Lien DirectBIM
+21:39:36  OK | Insérer | Lien DirectBIM | ouvre : saisie : Lien : nom ; boîte fichier : Fichier à lier
+21:39:36  -> clic : Insérer / Bloc
+21:39:38  OK | Insérer | Bloc | ouvre : saisie : Bloc : nom
+21:39:38  -> clic : Vue / Lentilles
+21:39:40  OK | Vue | Lentilles | ouvre : fenêtre : Window « Lentilles »
+21:39:40  -> clic : Vue / Cote
+21:39:42  OK | Vue | Cote | état modifié : Cote : clique dans la vue. Échap termine.
+21:39:42  -> clic : Vue / Étiquette
+21:39:44  OK | Vue | Étiquette | état modifié : Étiquette : clique dans la vue. Échap termine.
+21:39:44  -> clic : Vue / Étiqueter tout
+21:39:46  OK | Vue | Étiqueter tout | état modifié : Étiqueter tout : ouvre un plan d'abord.
+21:39:46  -> clic : Vue / Altitude
+21:39:48  OK | Vue | Altitude | état modifié : Cote d'altitude : clique dans la vue. Échap termine.
+21:39:49  -> clic : Vue / Texte
+21:39:50  OK | Vue | Texte | état modifié : Texte : clique dans la vue. Échap termine.
+21:39:51  -> clic : Vue / Nuage de révision
+21:39:52  OK | Vue | Nuage de révision | état modifié : Nuage de révision : clique dans la vue. Échap termine.
+21:39:53  -> clic : Vue / Révision
+21:39:54  OK | Vue | Révision | ouvre : saisie : Description de la révision
+21:39:55  -> clic : Vue / Émettre
+21:39:56  OK | Vue | Émettre | état modifié : 2 révision(s) émise(s) : un nouveau nuage demandera une nouvelle révision.
+21:39:57  -> clic : Vue / Vue 3D
+21:39:58  OK | Vue | Vue 3D | ouvre : saisie : Vue : nom
+21:39:59  -> clic : Vue / Plan de niveau
+21:40:01  OK | Vue | Plan de niveau | ouvre : choix : Plan de quel niveau ?
+21:40:01  -> clic : Vue / Plan de plafond
+21:40:03  OK | Vue | Plan de plafond | ouvre : choix : Plan de plafond de quel niveau ?
+21:40:03  -> clic : Vue / Élévations
+21:40:05  OK | Vue | Élévations | état modifié : 4 élévation(s) créée(s) autour du modèle.
+21:40:05  -> clic : Vue / Retourner la coupe
+21:40:07  OK | Vue | Retourner la coupe | état modifié : Ouvre ou sélectionne une coupe à retourner.
+21:40:07  -> clic : Vue / Dupliquer la vue
+21:40:09  OK | Vue | Dupliquer la vue | état modifié : Ouvre ou sélectionne une vue à dupliquer.
+21:40:09  -> clic : Vue / Planche
+21:40:11  OK | Vue | Planche | ouvre : saisie : Planche : nom
+21:40:11  -> clic : Vue / Dupliquer la planche
+21:40:13  OK | Vue | Dupliquer la planche | état modifié : Sélectionne une planche à dupliquer.
+21:40:13  -> clic : Vue / Liste
+21:40:15  OK | Vue | Liste | ouvre : saisie : Liste : nom
+21:40:15  -> clic : Vue / Nomenclature…
+21:40:17  OK | Vue | Nomenclature… | ouvre : choix : Nomenclature
+21:40:18  -> clic : Vue / Légende
+21:40:19  OK | Vue | Légende | ouvre : saisie : Légende : nom
+21:40:20  -> clic : Gérer / Niveau
+21:40:21  OK | Gérer | Niveau | ouvre : saisie : Niveau : nom
+21:40:22  -> clic : Gérer / Ensemble
+21:40:23  OK | Gérer | Ensemble | ouvre : saisie : Ensemble : nom
+21:40:24  -> clic : Gérer / Infos projet
+21:40:25  OK | Gérer | Infos projet | état modifié : Vue 3D
+21:40:26  -> clic : Extensions / Extensions ▾
+21:40:27  OK | Extensions | Extensions ▾ | état modifié : Vue 3D
+21:40:28  -> clic : Extensions / Démo agents
+21:40:30  OK | Extensions | Démo agents | état modifié : Vue 3D
+21:40:30  outils à essayer dans la vue : 39
+21:40:30  -> outil : Accueil / Limite
+21:40:41  VUE SANS EFFET | Accueil | Limite | modifications annulables +0, objets +0, éléments +0 ; état avant « Couper/Prolonger un élément : clique dans la vue. Échap termine. », après « Couper/Prolonger un élément : clique dans la vue. Échap termine. »
+21:40:42  -> outil : Accueil / Déplacer
+21:40:53  POSE OK | Accueil | Déplacer | modifications annulables +1, objets +0, éléments +0 ; état avant « Déplacer : clique dans la vue. Échap termine. », après « Outil terminé. »
+21:40:53  -> outil : Accueil / Ligne
+21:41:04  POSE OK | Accueil | Ligne | modifications annulables +2, objets +2, éléments +0 ; état avant « Ligne : clique dans la vue. Échap termine. », après « Ligne : clique dans la vue. Échap termine. »
+21:41:05  -> outil : Accueil / Rectangle
+21:41:16  POSE OK | Accueil | Rectangle | modifications annulables +1, objets +4, éléments +0 ; état avant « Rectangle : clique dans la vue. Échap termine. », après « 4 objets sélectionnés · glisse une flèche pour les déplacer · Ctrl+C / Ctrl+V pour copier · Suppr pour supprimer. »
+21:41:16  -> outil : Accueil / Cercle
+21:41:27  POSE OK | Accueil | Cercle | modifications annulables +1, objets +48, éléments +0 ; état avant « Cercle : clique dans la vue. Échap termine. », après « 48 objets sélectionnés · glisse une flèche pour les déplacer · Ctrl+C / Ctrl+V pour copier · Suppr pour supprimer. »
+21:41:27  -> outil : Accueil / Mesurer
+21:41:38  VUE SANS EFFET | Accueil | Mesurer | modifications annulables +0, objets +0, éléments +0 ; état avant « Mesurer : clique dans la vue. Échap termine. », après « Mesurer : clique dans la vue. Échap termine. »
+21:41:39  -> outil : Accueil / Miroir
+21:41:50  POSE OK | Accueil | Miroir | modifications annulables +1, objets +1, éléments +0 ; état avant « Miroir : clique dans la vue. Échap termine. », après « Outil terminé. »
+21:41:50  -> outil : Accueil / Aligner
+21:42:01  VUE SANS EFFET | Accueil | Aligner | modifications annulables +0, objets +0, éléments +0 ; état avant « Aligner : clique dans la vue. Échap termine. », après « Aligner : clique dans la vue. Échap termine. »
+21:42:02  -> outil : Accueil / Décalage
+21:42:13  VUE SANS EFFET | Accueil | Décalage | modifications annulables +0, objets +0, éléments +0 ; état avant « Décalage : clique dans la vue. Échap termine. », après « Décalage : clique dans la vue. Échap termine. »
+21:42:13  -> outil : Accueil / Coin
+21:42:24  VUE SANS EFFET | Accueil | Coin | modifications annulables +0, objets +0, éléments +0 ; état avant « Couper/Prolonger : clique dans la vue. Échap termine. », après « Couper/Prolonger : clique dans la vue. Échap termine. »
+21:42:25  -> outil : Accueil / Fractionner
+21:42:36  VUE SANS EFFET | Accueil | Fractionner | modifications annulables +0, objets +0, éléments +0 ; état avant « Fractionner : clique dans la vue. Échap termine. », après « Fractionner : clique dans la vue. Échap termine. »
+21:42:36  -> outil : Accueil / Fractionner avec espace
+21:42:47  VUE SANS EFFET | Accueil | Fractionner avec espace | modifications annulables +0, objets +0, éléments +0 ; état avant « Fractionner avec espace : clique dans la vue. Échap termine. », après « Fractionner avec espace : clique dans la vue. Échap termine. »
+21:42:47  -> outil : Accueil / Réseau
+21:42:58  VUE SANS EFFET | Accueil | Réseau | modifications annulables +0, objets +0, éléments +0 ; état avant « Réseau : clique dans la vue. Échap termine. », après « Outil terminé. »
+21:42:59  -> outil : Accueil / Réseau radial
+21:43:10  VUE SANS EFFET | Accueil | Réseau radial | modifications annulables +0, objets +0, éléments +0 ; état avant « Réseau radial : clique dans la vue. Échap termine. », après « Outil terminé. »
+21:43:10  -> outil : Accueil / Échelle
+21:43:21  VUE SANS EFFET | Accueil | Échelle | modifications annulables +0, objets +0, éléments +0 ; état avant « Échelle : clique dans la vue. Échap termine. », après « Outil terminé. »
+21:43:22  -> outil : Accueil / Pivoter
+21:43:33  VUE SANS EFFET | Accueil | Pivoter | modifications annulables +0, objets +0, éléments +0 ; état avant « Pivoter : clique dans la vue. Échap termine. », après « Outil terminé. »
+21:43:33  -> outil : Accueil / Reproduire le type
+21:43:44  VUE SANS EFFET | Accueil | Reproduire le type | modifications annulables +0, objets +0, éléments +0 ; état avant « Reproduire le type : clique dans la vue. Échap termine. », après « Reproduire le type : clique dans la vue. Échap termine. »
+21:43:45  -> outil : Accueil / Quadrillage
+21:43:55  POSE OK | Accueil | Quadrillage | modifications annulables +1, objets +1, éléments +0 ; état avant « Quadrillage : clique dans la vue. Échap termine. », après « Quadrillage 1 créé : renomme-le dans ses propriétés si besoin. »
+21:43:56  -> outil : Accueil / Pièce
+21:44:07  VUE SANS EFFET | Accueil | Pièce | modifications annulables +0, objets +0, éléments +0 ; état avant « Pièce : clique dans la vue. Échap termine. », après « Pièce : clique dans la vue. Échap termine. »
+21:44:07  -> outil : Accueil / Plafond automatique
+21:44:18  VUE SANS EFFET | Accueil | Plafond automatique | modifications annulables +0, objets +0, éléments +0 ; état avant « Plafond automatique : clique dans la vue. Échap termine. », après « Plafond automatique : clique dans la vue. Échap termine. »
+21:44:19  -> outil : Accueil / Sol automatique
+21:44:30  VUE SANS EFFET | Accueil | Sol automatique | modifications annulables +0, objets +0, éléments +0 ; état avant « Sol automatique : clique dans la vue. Échap termine. », après « Sol automatique : clique dans la vue. Échap termine. »
+21:44:30  -> outil : Accueil / Séparateur de pièces
+21:44:41  POSE OK | Accueil | Séparateur de pièces | modifications annulables +2, objets +2, éléments +0 ; état avant « Séparateur de pièces : clique dans la vue. Échap termine. », après « Séparateur de pièces : clique dans la vue. Échap termine. »
+21:44:42  -> outil : Accueil / Fil
+21:44:53  POSE OK | Accueil | Fil | modifications annulables +2, objets +2, éléments +0 ; état avant « Fil : clique dans la vue. Échap termine. », après « Fil de 54.959 m, sans appareil raccordé. »
+21:44:53  -> outil : Accueil / Mur
+21:45:04  POSE OK | Accueil | Mur | modifications annulables +2, objets +2, éléments +0 ; état avant « Mur : clique dans la vue. Échap termine. », après « Mur : clique dans la vue. Échap termine. »
+21:45:05  -> outil : Accueil / Poutre
+21:45:16  POSE OK | Accueil | Poutre | modifications annulables +2, objets +2, éléments +0 ; état avant « Poutre : clique dans la vue. Échap termine. », après « Poutre 200 x 400 · justification Z : Haut · clic droit ou Échap pour finir. »
+21:45:16  -> outil : Accueil / Section poutre
+21:45:27  POSE OK | Accueil | Section poutre | modifications annulables +2, objets +2, éléments +0 ; état avant « Section non reconnue : écris par exemple 200 x 400 (en mm). », après « Poutre 200 x 400 · justification Z : Haut · clic droit ou Échap pour finir. »
+21:45:27  -> outil : Accueil / Réglages escalier
+21:45:38  POSE OK | Accueil | Réglages escalier | modifications annulables +2, objets +2, éléments +0 ; état avant « Escalier : écris par exemple 1000 ; 280 ; 180 (largeur ; giron ; contremarche maximale, en mm). », après « Poutre 200 x 400 · justification Z : Haut · clic droit ou Échap pour finir. »
+21:45:39  -> outil : Accueil / Poteau
+21:45:50  POSE OK | Accueil | Poteau | modifications annulables +3, objets +3, éléments +0 ; état avant « Pose : Poteau 300 x 300 · Espace tourne · Échap termine. », après « Pose : Poteau 300 x 300 · Espace tourne · Échap termine. »
+21:45:50  -> outil : Accueil / Semelle
+21:46:01  POSE OK | Accueil | Semelle | modifications annulables +3, objets +3, éléments +0 ; état avant « Pose : Semelle 1200 x 1200 x 500 · Espace tourne · Échap termine. », après « Pose : Semelle 1200 x 1200 x 500 · Espace tourne · Échap termine. »
+21:46:02  -> outil : Accueil / Plafond
+21:46:13  POSE OK | Accueil | Plafond | modifications annulables +1, objets +1, éléments +0 ; état avant « Plafond : clique dans la vue. Échap termine. », après « Plafond : clique dans la vue. Échap termine. »
+21:46:13  -> outil : Accueil / Toit
+21:46:24  POSE OK | Accueil | Toit | modifications annulables +1, objets +1, éléments +0 ; état avant « Toit : clique dans la vue. Échap termine. », après « Toit : clique dans la vue. Échap termine. »
+21:46:25  -> outil : Accueil / Dalle
+21:46:36  POSE OK | Accueil | Dalle | modifications annulables +1, objets +1, éléments +0 ; état avant « Dalle : clique dans la vue. Échap termine. », après « Dalle : clique dans la vue. Échap termine. »
+21:46:36  -> outil : Accueil / Tracer CDC
+21:46:47  POSE OK | Accueil | Tracer CDC | modifications annulables +2, objets +3, éléments +0 ; état avant « Chemin de câbles : clique dans la vue. Échap termine. », après « CDC 100 x 50 à 1 m · clic droit ou Échap pour finir le parcours. »
+21:46:47  -> outil : Accueil / Conduit
+21:46:58  POSE OK | Accueil | Conduit | modifications annulables +2, objets +2, éléments +0 ; état avant « Conduit : clique dans la vue. Échap termine. », après « Conduit Ø16 à 1 m · clic droit ou Échap pour finir le parcours. »
+21:46:59  -> outil : Vue / Cote
+21:47:10  POSE OK | Vue | Cote | modifications annulables +0, objets +0, éléments +1 ; état avant « Cote : clique dans la vue. Échap termine. », après « Cote : clique dans la vue. Échap termine. »
+21:47:10  -> outil : Vue / Étiquette
+21:47:21  POSE OK | Vue | Étiquette | modifications annulables +0, objets +0, éléments +1 ; état avant « Cote : clique dans la vue. Échap termine. », après « Cote : clique dans la vue. Échap termine. »
+21:47:22  -> outil : Vue / Altitude
+21:47:33  VUE SANS EFFET | Vue | Altitude | modifications annulables +0, objets +0, éléments +0 ; état avant « Cote d'altitude : clique dans la vue. Échap termine. », après « Cote d'altitude : clique dans la vue. Échap termine. »
+21:47:33  -> outil : Vue / Texte
+21:47:45  POSE OK | Vue | Texte | modifications annulables +0, objets +0, éléments +3 ; état avant « Texte : clique dans la vue. Échap termine. », après « Texte : clique dans la vue. Échap termine. »
+21:47:45  -> outil : Vue / Nuage de révision
+21:47:56  VUE SANS EFFET | Vue | Nuage de révision | modifications annulables +0, objets +0, éléments +0 ; état avant « Nuage de révision : toutes les révisions sont émises, crée une nouvelle révision (bouton Révision). », après « Nuage de révision : toutes les révisions sont émises, crée une nouvelle révision (bouton Révision). »
+21:47:57  FIN : INCLIQUABLE : 2
