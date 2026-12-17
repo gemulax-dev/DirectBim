@@ -161,6 +161,8 @@ namespace DirectBim
                     if (Environment.TickCount64 - _pasB > 120000)
                     {
                         try { File.WriteAllText(Path.Combine(sortie, "bloque.txt"), "BLOQUÉ depuis plus de 120 s à l'étape : " + _etapeB + "\n" + string.Join("\n", _lignesBoutons.ToArray())); } catch { }
+                        try { File.WriteAllText(Path.Combine(sortie, "etape-999-bloque.txt"), "x"); } catch { }
+                        System.Threading.Thread.Sleep(5000);   // laisse la CI prendre une capture de l'écran bloqué
                         Environment.Exit(3);
                     }
                 }
