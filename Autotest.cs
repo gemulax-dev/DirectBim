@@ -582,6 +582,21 @@ namespace DirectBim
                 var tmp = new Objet { Nom = "essai", X = sx, Y = sy, Z = pc.Z }; tmp.Params["Catégorie"] = "Appareillage"; _projet.Objets.Add(tmp);
                 var lq = new Item { Genre = "liste", Nom = "Par pièce test" }; lq.Params["Source"] = "Tous"; lq.Params["Filtres"] = "Catégorie|Equal|Appareillage"; lq.Params["Colonnes"] = "Pièce,Nom"; var tq = new FenetreListe(_projet, lq).Tableau(); _projet.Objets.Remove(tmp);
                 { var lv = new Item { Genre = "liste", Nom = "Volume pièce test" }; lv.Params["Source"] = "Tous"; lv.Params["Filtres"] = "Catégorie|Equal|Pièces"; lv.Params["Colonnes"] = "Numéro,Surface (m²),Hauteur (m),Volume (m³)"; var tv = new FenetreListe(_projet, lv).Tableau(); var rv = tv.Last(); pc.Params["Hauteur (m)"] = "3"; string v3 = FenetreListe.VolumePiece(pc); note("volume de pièce : " + string.Join(" / ", rv) + " (attendu 24 x 2,7 = 64,8) ; hauteur 3 m -> " + v3 + " (attendu 72)"); pc.Params["Hauteur (m)"] = "2.7"; }
+                {   // limites de la pièce : niveau + décalage de base, limite supérieure + décalage de limite (Pieces.cs)
+                    var nvs = _projet.Items.Where(i => i.Genre == "niveau").OrderBy(i => P(i.Valeur("Altitude (m)", "0"))).ToList();
+                    if (nvs.Count < 2) note("limites de pièce : moins de deux niveaux, non vérifié");
+                    else
+                    {
+                        string nvAv; pc.Params.TryGetValue("Niveau", out nvAv); pc.Params["Niveau"] = nvs[0].Nom; pc.Params[ParamLimiteSup] = nvs[1].Nom;
+                        double ecart = P(nvs[1].Valeur("Altitude (m)", "0")) - P(nvs[0].Valeur("Altitude (m)", "0"));
+                        double h1 = HauteurPiece(_projet, pc); pc.Params[ParamDecalageLimite] = "-0.3"; double h2 = HauteurPiece(_projet, pc); pc.Params[ParamDecalageBasePiece] = "0.1"; double h3 = HauteurPiece(_projet, pc);
+                        string v4 = FenetreListe.VolumePiece(pc, _projet), v5 = new FenetreListe(_projet, new Item { Genre = "liste", Nom = "x", Params = { { "Source", "Tous" }, { "Filtres", "Catégorie|Equal|Pièces" }, { "Colonnes", "Numéro,Hauteur non bornée (m)" } } }).Tableau().Last()[1];
+                        string ifcP = Ifc.Exporter(new Projet { Nom = "ifc-piece", Items = { nvs[0], nvs[1] }, Objets = { Cloner(pc) } }, "piece");
+                        bool okH = Math.Abs(h1 - ecart) < 1e-6 && Math.Abs(h2 - (ecart - 0.3)) < 1e-6 && Math.Abs(h3 - (ecart - 0.4)) < 1e-6 && ifcP.Contains("IFCEXTRUDEDAREASOLID") && ifcP.Contains(Math.Round(h3, 3).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+                        note("limites de pièce : hauteur = " + h1 + " (attendu " + ecart + "), décalage de limite -0,3 -> " + h2 + ", décalage de base 0,1 -> " + h3 + " (attendu " + Math.Round(ecart - 0.4, 3) + "), volume " + v4 + " (attendu " + Math.Round(24 * h3, 3) + "), colonne « Hauteur non bornée » = " + v5 + " : " + (okH && v5.Length > 0 ? "OK" : "ECHEC"));
+                        pc.Params.Remove(ParamLimiteSup); pc.Params.Remove(ParamDecalageLimite); pc.Params.Remove(ParamDecalageBasePiece); if (nvAv != null) pc.Params["Niveau"] = nvAv; else pc.Params.Remove("Niveau");
+                    }
+                }
                 { var vz = new Item { Genre = "vue", Nom = "Zone test" }; vz.Params["Zone cadrée (m)"] = "0,0,10,5"; var z1 = ZoneCadree(vz); vz.Params["Rogner la vue"] = "Non"; var z2 = ZoneCadree(vz); vz.Params["Rogner la vue"] = "Oui"; vz.Params["Zone cadrée (m)"] = "10,0,0,5"; var z3 = ZoneCadree(vz);
                 note("zone cadrée : " + (z1 == null ? "aucune" : string.Join(",", z1)) + " (attendu 0,0,10,5) ; rogner Non -> " + (z2 == null ? "aucune" : "zone") + " (attendu aucune) ; zone inversée -> " + (z3 == null ? "aucune" : "zone") + " (attendu aucune)"); }
               {   // zone de cadrage visible : Non par défaut, Oui = rectangle ; indépendant de « Rogner la vue » ; zone invalide = rien

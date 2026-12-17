@@ -215,6 +215,14 @@ namespace DirectBim
                 l.Add(new Ligne { Section = "Position", Titre = "Arrivée Y (m)", Valeur = N(o.Y2), Appliquer = v => o.Y2 = P(v) });
                 l.Add(new Ligne { Section = "Position", Titre = "Arrivée Z (m)", Valeur = N(o.Z2), Appliquer = v => o.Z2 = P(v) });
                 l.Add(new Ligne { Section = "Dimensions", Titre = "Largeur (m)", Valeur = N(o.Largeur), Appliquer = v => o.Largeur = P(v) });
+                if (o.Params.TryGetValue("Catégorie", out string catP) && catP == "Pièces" && !o.EstCdc)
+                {
+                    string supP; o.Params.TryGetValue(ParamLimiteSup, out supP);
+                    l.Add(new Ligne { Section = "Contraintes", Titre = ParamDecalageBasePiece, Valeur = N(DecalageBasePiece(o)), Appliquer = v => o.Params[ParamDecalageBasePiece] = N(P(v)) });
+                    l.Add(new Ligne { Section = "Contraintes", Titre = ParamLimiteSup, Valeur = string.IsNullOrEmpty(supP) ? "Aucune" : supP, Choix = new[] { "Aucune" }.Concat(Niveaux()).ToArray(), Appliquer = v => { if (v == "Aucune") o.Params.Remove(ParamLimiteSup); else o.Params[ParamLimiteSup] = v; } });
+                    l.Add(new Ligne { Section = "Contraintes", Titre = ParamDecalageLimite, Valeur = o.Params.ContainsKey(ParamDecalageLimite) ? o.Params[ParamDecalageLimite] : "0", Appliquer = v => o.Params[ParamDecalageLimite] = N(P(v)) });
+                    l.Add(new Ligne { Section = "Dimensions", Titre = "Hauteur non bornée (m)", Valeur = N(HauteurPiece(_projet, o)), Lecture = true });
+                }
                 if (EstMur(o))
                 {
                     l.Add(new Ligne { Section = "Position", Titre = "Décalage de base (m)", Valeur = N(DecalageBaseMur(o)), Appliquer = v => FixerDecalageBaseMur(o, P(v)) });
@@ -800,7 +808,8 @@ namespace DirectBim
                 case "Ensemble": { var b = _projet.Items.FirstOrDefault(x => x.Id == o.Ensemble); return b == null ? "" : b.Nom; }
                 case "Pièce": return PieceDe(o);   // comme le paramètre « Pièce » d'une instance de famille dans Revit : la pièce qui contient l'objet
                 case "Surface (m²)": if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur, 3)); return "";   // surface d'une face du mur (comme « Surface » d'un mur dans Revit)
-                case "Volume (m³)": if (!o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces") return VolumePiece(o); if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur * o.Largeur, 3)); return "";
+                case "Hauteur non bornée (m)": return !o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces" ? f(Fenetre.HauteurPiece(_projet, o)) : "";
+                case "Volume (m³)": if (!o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Pièces") return VolumePiece(o, _projet); if (o.EstCdc && o.Params.ContainsKey("Catégorie") && o.Params["Catégorie"] == "Murs") return f(Math.Round(Math.Sqrt((o.X2 - o.X) * (o.X2 - o.X) + (o.Y2 - o.Y) * (o.Y2 - o.Y)) * o.Hauteur * o.Largeur, 3)); return "";
                 case "Section (mm)": return Fenetre.SectionTexte(o);
                 case "Désignation": return Fenetre.Designation(o);
                 case "Longueur (m)": return o.EstCdc ? f(new Vector3D(o.X2 - o.X, o.Y2 - o.Y, o.Z2 - o.Z).Length) : "";
@@ -810,12 +819,12 @@ namespace DirectBim
         }
 
         /// <summary>Volume d'une pièce = surface × hauteur (paramètre « Hauteur (m) », 2,70 par défaut). Revit : volume borné par Niveau + Décalage de base et Limite supérieure + Décalage de limite ; ici une hauteur unique (supposition).</summary>
-        internal static string VolumePiece(Objet o)
+        internal static string VolumePiece(Objet o, Projet p = null)
         {
-            var ci = System.Globalization.CultureInfo.InvariantCulture; double a, h = 2.7;
+            var ci = System.Globalization.CultureInfo.InvariantCulture; double a;
             if (!o.Params.TryGetValue("Surface (m²)", out string sa) || !double.TryParse(sa.Replace(',', '.'), System.Globalization.NumberStyles.Float, ci, out a)) return "";
-            if (o.Params.TryGetValue("Hauteur (m)", out string sh)) double.TryParse(sh.Replace(',', '.'), System.Globalization.NumberStyles.Float, ci, out h);
-            return Math.Round(a * h, 3).ToString("0.###", ci);
+            double h = Fenetre.HauteurPiece(p, o);   // limites : niveau + décalage de base, limite supérieure + décalage de limite (Pieces.cs)
+            return Math.Round(a * Math.Max(h, 0), 3).ToString("0.###", ci);
         }
 
         /// <summary>Opérateurs de filtre (Revit : onglet Filtre, jusqu'à 8 filtres liés par ET). Noms français ou anglais acceptés ; la page d'aide Autodesk ne nomme pas les opérateurs : la liste vient de l'API Revit (ScheduleFilterType).</summary>
