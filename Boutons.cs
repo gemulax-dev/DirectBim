@@ -201,10 +201,10 @@ namespace DirectBim
             };
             Action charger = () =>
             {
-                _projet = Projet.Charger(dbim); _fichier = dbim; base0 = _projet; _sel = null; _selItem = null; _dossierSel = "";
-                CreerNiveauxAuto(); foreach (Objet oo in _projet.Objets) AssurerAncre(oo);
+                PasB("charger : Projet.Charger"); _projet = Projet.Charger(dbim); _fichier = dbim; base0 = _projet; _sel = null; _selItem = null; _dossierSel = "";
+                PasB("charger : niveaux et ancres"); CreerNiveauxAuto(); foreach (Objet oo in _projet.Objets) AssurerAncre(oo);
                 _annuler.Clear(); _refaire.Clear(); _selIds.Clear();
-                EnvoyerGeo(); EnvoyerScene(); RemplirArbre(); MajChamps(); Cadrer();
+                PasB("charger : EnvoyerGeo"); EnvoyerGeo(); PasB("charger : EnvoyerScene"); EnvoyerScene(); PasB("charger : RemplirArbre"); RemplirArbre(); PasB("charger : MajChamps"); MajChamps(); PasB("charger : Cadrer"); Cadrer();
             };
             t.Tick += (s, e) =>
             {
@@ -214,6 +214,7 @@ namespace DirectBim
                 {
                     double sec = (DateTime.Now - depuis).TotalSeconds;
                     if ((DateTime.Now - debut).TotalSeconds > 1400) { note("DELAI DEPASSE"); etat = 9; }
+                    if (etat == 0 && !_pret) PasB("attente de la page 3D (_pret faux)");
                     if (etat == 0 && _pret)
                     {
                         charger();
