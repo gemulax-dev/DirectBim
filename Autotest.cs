@@ -13,7 +13,7 @@ namespace DirectBim
         internal Action<string> NoteTest;
         FenetreListe _fl; string _testCible = ""; double cx0, cy0;
 
-        System.Threading.Tasks.Task<int> _tExp, _tJeu; System.Threading.Tasks.Task<bool> _tVue;
+        System.Threading.Tasks.Task<int> _tExp, _tJeu, _tSep; System.Collections.Generic.List<string> _testSepAttendu = new System.Collections.Generic.List<string>(); string _testSepDossier; System.Threading.Tasks.Task<bool> _tVue;
         public void Autotest(string dbim, string sortie, int saut = 0)
         {
             Directory.CreateDirectory(sortie);
@@ -382,6 +382,20 @@ namespace DirectBim
                         note("export d'une vue seule : " + (_tVue.IsCompleted ? _tVue.Result : false) + " (True), " + System.Text.RegularExpressions.Regex.Matches(tv, "/Type /Page /Parent").Count + " page(s) (1), cartouche absent " + !tv.Contains("Num\u00e9ro :") + " (True), " + (File.Exists(fv) ? new FileInfo(fv).Length : 0) + " octets, fin " + tv.TrimEnd().EndsWith("%%EOF") + " (True)");
                         { var mb = System.Text.RegularExpressions.Regex.Match(tv, @"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]"); bool pt = mb.Success && Math.Abs(P(mb.Groups[1].Value) - 210 * 72 / 25.4) < 1 && Math.Abs(P(mb.Groups[2].Value) - 297 * 72 / 25.4) < 1;
                           note("vue seule en A4 portrait : page " + (mb.Success ? mb.Groups[1].Value + " x " + mb.Groups[2].Value : "introuvable") + " pt (595 x 842) " + (pt ? "OK" : "ECHEC")); }
+                        {   // jeu « Combiner en un seul PDF » = Non : un PDF par planche du jeu, noms d'après « Nom du fichier PDF », options du jeu appliquées
+                            var js = new Item { Genre = GenreJeu, Nom = "Jeu séparé" }; js.Params["Combiner en un seul PDF"] = "Non";
+                            var ps = _projet.Items.Where(i => i.Genre == "planche").Take(2).ToList(); js.Params["Planches"] = string.Join(" ; ", ps.Select(x => x.Valeur("Numéro", "").Length > 0 ? x.Valeur("Numéro") : x.Nom));
+                            _testSepAttendu = ps.Select(x => NomFichierPlanche(x) + ".pdf").ToList(); _testSepDossier = Path.Combine(sortie, "jeu-separe");
+                            note("jeu en fichiers séparés : option " + JeuEnFichiersSepares(js) + " (True), par défaut " + JeuEnFichiersSepares(new Item { Genre = GenreJeu }) + " (False)");
+                            _tSep = ExporterToutesPlanches(_testSepDossier, js);
+                        }
+                        phase = 61; depuis = DateTime.Now;
+                    }
+                    else if (phase == 61 && (_tSep.IsCompleted || sec > 120))
+                    {
+                        var fsep = Directory.Exists(_testSepDossier) ? Directory.GetFiles(_testSepDossier, "*.pdf").Select(Path.GetFileName).OrderBy(x => x).ToList() : new System.Collections.Generic.List<string>();
+                        bool oks = _testSepAttendu.Count > 0 && fsep.SequenceEqual(_testSepAttendu.OrderBy(x => x)) && fsep.All(x => new FileInfo(Path.Combine(_testSepDossier, x)).Length > 500);
+                        note("jeu en fichiers séparés : " + (_tSep.IsCompleted ? _tSep.Result : -1) + " fichier(s) (" + _testSepAttendu.Count + "), " + string.Join(" / ", fsep) + " " + (oks ? "OK" : "ECHEC"));
                         note("FIN OK"); Fin(t);
                     }
                     else if (phase == 55 && sec > 1) { Envoyer("{\"t\":\"outil\",\"k\":\"\"}"); phase = 56; depuis = DateTime.Now; }

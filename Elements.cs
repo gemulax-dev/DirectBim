@@ -306,6 +306,7 @@ namespace DirectBim
                         new Def(Ident, "Masquer les limites de cadrage", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Liens de vue en bleu", "Non", new[] { "Non", "Oui" }),
                         new Def(Ident, "Masquer les lignes coïncidentes", "Non", new[] { "Non", "Oui" }),
+                        new Def(Ident, "Combiner en un seul PDF", "Oui", new[] { "Oui", "Non" }),
                         new Def(Ident, "Modifié par", "", null, true)
                     };
                 case "revision":

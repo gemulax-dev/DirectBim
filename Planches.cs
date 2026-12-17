@@ -483,11 +483,13 @@ namespace DirectBim
         }
 
         /// <summary>Exporte toutes les planches du projet en PDF dans un dossier (un fichier par planche, nommé d'après la planche) ; rend le nombre de fichiers écrits.</summary>
-        internal async Task<int> ExporterToutesPlanches(string dossier)
+        internal async Task<int> ExporterToutesPlanches(string dossier, Item jeu = null)
         {
             int n = 0; Directory.CreateDirectory(dossier);
             var vus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Item p in _projet.Items.Where(i => i.Genre == "planche").ToList())
+            AppliquerOptionsJeu(jeu);
+            try {
+            foreach (Item p in jeu != null ? PlanchesDuJeu(_projet.Items, jeu) : _projet.Items.Where(i => i.Genre == "planche").ToList())
             {
                 try
                 {
@@ -495,21 +497,31 @@ namespace DirectBim
                     if (nom.Length == 0) nom = "planche"; string base_ = nom; int k = 2; while (!vus.Add(nom)) nom = base_ + " (" + (k++) + ")";
                     string chemin = System.IO.Path.Combine(dossier, nom + ".pdf");
                     if (File.Exists(chemin)) File.Delete(chemin);
-                    var w = new FenetrePlanche(this, p); await w.Actualiser(); w.ExporterPour(chemin); w.Close();
+                    var w = new FenetrePlanche(this, p); await w.Actualiser(); w.ExporterPour(chemin, jeu); w.Close();
                     if (File.Exists(chemin)) n++;
                 }
                 catch (Exception ex) { _etat.Text = "Export de « " + p.Nom + " » impossible : " + ex.Message; }
             }
             return n;
+            } finally { MasquerReperesNonRef = false; DemiEnLignesFines = false; MasquerCadres = false; EnvoyerAnnots(); }
         }
+
+        /// <summary>Options d'un jeu de planches qui agissent sur le dessin (repères non référencés, demi-teinte, limites de cadrage).</summary>
+        void AppliquerOptionsJeu(Item jeu)
+        {
+            MasquerReperesNonRef = jeu != null && jeu.Valeur("Masquer les repères non référencés", "Non") == "Oui";
+            DemiEnLignesFines = jeu != null && jeu.Valeur("Remplacer la demi-teinte par des lignes fines", "Non") == "Oui";
+            MasquerCadres = jeu != null && jeu.Valeur("Masquer les limites de cadrage", "Non") == "Oui";
+        }
+
+        /// <summary>Jeu de planches « Combiner en un seul PDF » = Non : un fichier par planche dans un dossier.</summary>
+        internal static bool JeuEnFichiersSepares(Item jeu) { return jeu != null && jeu.Valeur("Combiner en un seul PDF", "Oui") == "Non"; }
 
         /// <summary>Jeu de planches en un seul PDF (une page par planche, dans l'ordre des numéros) ; rend le nombre de pages.</summary>
         internal async Task<int> ExporterJeuPdf(string chemin, Item jeu = null)
         {
             PdfMini pdf = null; int n = 0;
-            MasquerReperesNonRef = jeu != null && jeu.Valeur("Masquer les repères non référencés", "Non") == "Oui";
-            DemiEnLignesFines = jeu != null && jeu.Valeur("Remplacer la demi-teinte par des lignes fines", "Non") == "Oui";
-            MasquerCadres = jeu != null && jeu.Valeur("Masquer les limites de cadrage", "Non") == "Oui";
+            AppliquerOptionsJeu(jeu);
             try {
             var aExporter = jeu != null ? PlanchesDuJeu(_projet.Items, jeu) : _projet.Items.Where(i => i.Genre == "planche").OrderBy(i => i.Valeur("Numéro", ""), new Naturel()).ThenBy(i => i.Nom, new Naturel()).ToList();
             foreach (Item p in aExporter)
@@ -567,7 +579,6 @@ namespace DirectBim
         async void ExporterJeu()
         {
             if (!_projet.Items.Any(i => i.Genre == "planche")) { _etat.Text = "Aucune planche à exporter."; return; }
-            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _projet.Nom.Replace(':', '-').Replace('/', '-') + " - planches.pdf" }; if (d.ShowDialog() != true) return;
             Item jeu = null;
             var jeux = _projet.Items.Where(i => i.Genre == GenreJeu).OrderBy(i => i.Nom, new Naturel()).ToList();
             if (jeux.Count > 0)
@@ -576,6 +587,15 @@ namespace DirectBim
                 string choix = Choisir("Jeu de planches à exporter", new[] { tout }.Concat(jeux.Select(j => j.Nom)).ToArray()); if (string.IsNullOrEmpty(choix)) return;
                 jeu = jeux.FirstOrDefault(j => j.Nom == choix);
             }
+            if (JeuEnFichiersSepares(jeu))
+            {
+                var df = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'export du jeu de planches (un PDF par planche)" }; if (df.ShowDialog() != true) return;
+                _etat.Text = "Export du jeu de planches en cours…";
+                int nf = await ExporterToutesPlanches(df.FolderName, jeu);
+                _etat.Text = nf + " planche(s) exportée(s), un fichier chacune, dans " + df.FolderName;
+                return;
+            }
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _projet.Nom.Replace(':', '-').Replace('/', '-') + " - planches.pdf" }; if (d.ShowDialog() != true) return;
             _etat.Text = "Export du jeu de planches en cours…";
             int n = await ExporterJeuPdf(d.FileName, jeu);
             _etat.Text = n + " planche(s) dans un seul PDF : " + d.FileName;
@@ -1167,9 +1187,9 @@ namespace DirectBim
             return v.Equals("Niveaux de gris", StringComparison.OrdinalIgnoreCase) ? 1 : v.Equals("Lignes noires", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
         }
 
-        public void ExporterPour(string chemin) { ExporterPdf(chemin); }
+        public void ExporterPour(string chemin, Item jeu = null) { ExporterPdf(chemin, jeu); }
 
-        void ExporterPdf(string chemin)
+        void ExporterPdf(string chemin, Item jeu = null)
         {
             if (chemin == null)
             {
@@ -1179,7 +1199,7 @@ namespace DirectBim
             }
             try
             {
-                var pdf = new PdfMini(_fmt[0], _fmt[1]);
+                var pdf = new PdfMini(_fmt[0], _fmt[1]) { LiensBleus = jeu != null && jeu.Valeur("Liens de vue en bleu", "Non") == "Oui", MasquerCoincidentes = jeu != null && jeu.Valeur("Masquer les lignes coïncidentes", "Non") == "Oui" };
                 DessinerPdf(pdf);
                 File.WriteAllBytes(chemin, pdf.Octets());
                 _etat.Text = "PDF écrit : " + chemin;
