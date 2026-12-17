@@ -977,6 +977,20 @@ namespace DirectBim
                                         tabT.Params["Disjoncteur général (A)"] = ""; RecalculerCircuits(); string mcb3 = tabT.Params["Contrôle"];
                                         note("disjoncteur général du tableau TGBT : paramètres présents " + pr + ", 0,5 A '" + mcb1 + "', large '" + mcb2 + "', retour sans limite '" + mcb3 + "' : " + (pr && mcb1 == "Disjoncteur général insuffisant" && mcb2 == "OK" && mcb3 == "" ? "OK" : "ECHEC"));
                                     }
+                                    {   // nommage des circuits (aide Autodesk « Assign circuit names » : Standard, Panel Name, By Phase ; Prefixed supposé)
+                                        try {
+                                            bool pn = new[] { "Nommage des circuits", "Préfixe des circuits", "Séparateur de préfixe" }.All(k => tabT.Params.ContainsKey(k));
+                                            var cn = _projet.Items.First(i => i.Genre == "circuit" && i.Valeur("Tableau") == "TGBT"); string num = cn.Valeur("Numéro de circuit");
+                                            RecalculerCircuits(); string nStd = cn.Valeur("Nom du circuit");
+                                            tabT.Params["Nommage des circuits"] = "Nom du tableau"; RecalculerCircuits(); string nTab = cn.Valeur("Nom du circuit");
+                                            tabT.Params["Nommage des circuits"] = "Préfixé"; tabT.Params["Préfixe des circuits"] = "ZZ"; RecalculerCircuits(); string nPre = cn.Valeur("Nom du circuit");
+                                            tabT.Params["Nommage des circuits"] = "Par phase"; RecalculerCircuits(); string nPh = cn.Valeur("Nom du circuit");
+                                            tabT.Params["Nommage des circuits"] = "Standard"; tabT.Params["Préfixe des circuits"] = ""; RecalculerCircuits();
+                                            bool okNm = pn && nStd == num && nTab == "TGBT-C" + num && nPre == "ZZ-" + num && nPh.Length >= 2 && "ABC".Contains(nPh[0])
+                                                && NomCircuit("Par phase", "T", 7, "", "-", "L2", 3) == "B3" && NomCircuit("Préfixé", "T", 4, "P", ".", "L1", 1) == "P.4";
+                                            note("nommage des circuits : standard '" + nStd + "', tableau '" + nTab + "', préfixé '" + nPre + "', par phase '" + nPh + "' : " + (okNm ? "OK" : "ECHEC"));
+                                        } catch (Exception ex) { note("ECHEC bloc nommage des circuits : " + ex.GetType().Name + " " + ex.Message); }
+                                    }
                                     {   // paramètres généraux du tableau (aide Autodesk « About Panel Properties » : Mounting, Enclosure, Schedule Header / Footer Notes)
                                         bool pg = new[] { "Montage", "Boîtier", "Notes d'en-tête", "Notes de pied" }.All(k => tabT.Params.ContainsKey(k));
                                         tabT.Params["Montage"] = "Encastré"; RecalculerCircuits();

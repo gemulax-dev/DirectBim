@@ -239,6 +239,7 @@ namespace DirectBim
         {
             var circuits = _projet.Items.Where(i => i.Genre == "circuit").ToList();
             if (circuits.Count == 0) return;
+            NommerCircuits(circuits);
             foreach (Item r in circuits.Where(EstReserve).ToList()) RecalculerReserve(r);
             circuits = circuits.Where(c => !EstReserve(c)).ToList();
             if (circuits.Count == 0) { RecalculerTableaux(); return; }
@@ -318,6 +319,7 @@ namespace DirectBim
                 {   // arrivée et nombre de disjoncteurs : noms Autodesk « Mains » (calibre de l'arrivée du tableau) et « Max #1 Pole Breakers » (nombre de disjoncteurs unipolaires) cités par l'aide « Panel Properties » ;
                     // l'aide ne dit PAS comment Revit compare ces valeurs : le contrôle ci-dessous (courant total connecté > arrivée ; pôles de TOUS les circuits, réserves comprises, > maximum) est une SUPPOSITION de DirectBIM
                     // « Mounting » (Surface ou Recessed), « Enclosure », « Schedule Header Notes » / « Schedule Footer Notes » : paramètres de tableau cités par l'aide Autodesk « About Panel Properties » (texte libre ici)
+                    foreach (string cle in new[] { "Nommage des circuits", "Préfixe des circuits", "Séparateur de préfixe" }) if (!t.Params.ContainsKey(cle)) { t.Params[cle] = cle == "Nommage des circuits" ? "Standard" : cle == "Séparateur de préfixe" ? "-" : ""; change = true; }
                     foreach (string cle in new[] { "Arrivée (A)", "Disjoncteurs unipolaires max", "Disjoncteur général (A)", "Pouvoir de coupure (kA)", "Modifications", "Montage", "Boîtier", "Notes d'en-tête", "Notes de pied" }) if (!t.Params.ContainsKey(cle)) { t.Params[cle] = ""; change = true; }
                     var tous = _projet.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == t.Nom).ToList();
                     string spo = tous.Sum(c => c.Valeur("Nombre de pôles", "1") == "3" ? 3 : c.Valeur("Nombre de pôles", "1") == "2" ? 2 : 1).ToString();
@@ -337,6 +339,43 @@ namespace DirectBim
                 if (change) Diffuser(t);
             }
             RecalculerAlimentation();
+        }
+
+        /// <summary>Nom affiché d'un circuit selon le « Nommage des circuits » du tableau. Source Autodesk « Assign circuit names » : cinq options (Prefixed, Standard, Panel Name, By Phase,
+        /// By Project Setting) ; exemples lus : Standard = 1, 2, 3 ; Panel Name = P1-C1, P1-C2 ; By Phase = A1, A2, B1 (lettres modifiables). La page ne décrit ni « Prefixed » ni « By Project Setting » :
+        /// « Par projet » n'est PAS reproduit. SUPPOSITIONS : « Préfixé » = préfixe + séparateur + numéro ; « Nom du tableau » = tableau + séparateur + « C » + numéro ; « Par phase » = lettre A / B / C
+        /// (L1 / L2 / L3 ; « ABC » pour trois phases) + rang du circuit dans sa phase (ordre des numéros) ; séparateur « - » par défaut.</summary>
+        public static string NomCircuit(string mode, string tableau, int numero, string prefixe, string separateur, string phase, int rangPhase)
+        {
+            string sep = separateur ?? "-";
+            switch ((mode ?? "").Trim())
+            {
+                case "Préfixé": return (prefixe ?? "") + sep + numero;
+                case "Nom du tableau": return tableau + sep + "C" + numero;
+                case "Par phase": return (phase == "L1" ? "A" : phase == "L2" ? "B" : phase == "L3" ? "C" : "ABC") + rangPhase;
+                default: return numero.ToString();
+            }
+        }
+
+        /// <summary>Calcule « Nom du circuit » (lecture seule) de chaque circuit et réserve d'après les paramètres « Nommage des circuits », « Préfixe des circuits » et « Séparateur de préfixe » de son tableau.</summary>
+        void NommerCircuits(List<Item> circuits)
+        {
+            var tableaux = _projet.Objets.Where(EstTableau).GroupBy(o => o.Nom).ToDictionary(g => g.Key, g => g.First());
+            foreach (var g in circuits.GroupBy(c => c.Valeur("Tableau")))
+            {
+                Objet t; tableaux.TryGetValue(g.Key, out t);
+                string mode = t != null && t.Params.ContainsKey("Nommage des circuits") ? t.Params["Nommage des circuits"] : "Standard";
+                string pre = t != null && t.Params.ContainsKey("Préfixe des circuits") ? t.Params["Préfixe des circuits"] : "";
+                string sep = t != null && t.Params.ContainsKey("Séparateur de préfixe") && t.Params["Séparateur de préfixe"] != "" ? t.Params["Séparateur de préfixe"] : "-";
+                var rang = new Dictionary<string, int>();
+                foreach (Item c in g.OrderBy(c => Num(c.Valeur("Numéro de circuit"))))
+                {
+                    string ph = c.Valeur("Nombre de pôles", "1") == "3" ? "L1-L2-L3" : c.Valeur("Phase", "L1");
+                    int r; rang.TryGetValue(ph, out r); rang[ph] = ++r;
+                    string nom = NomCircuit(mode, g.Key, (int)Num(c.Valeur("Numéro de circuit")), pre, sep, ph, r);
+                    if (c.Valeur("Nom du circuit") != nom) { c.Params["Nom du circuit"] = nom; DiffuserItem(c); }
+                }
+            }
         }
 
         /// <summary>Alimentation entre tableaux. Source Autodesk « About Electrical Analytical Component Parameters » : « Supply From » = le composant amont ; « Total Connected » = charge apparente connectée.
