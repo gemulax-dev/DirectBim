@@ -161,6 +161,8 @@ namespace DirectBim
                         new Def("Contenu", "Alignement des colonnes", ""),
                         new Def("Contenu", "En-têtes groupés", ""),
                         new Def("Contenu", "Format des colonnes", ""),
+                        new Def("Contenu", "Mise en forme conditionnelle", ""),
+                        new Def("Contenu", "Afficher la mise en forme sur les planches", "Non", new[] { "Non", "Oui" }),
                         new Def("Contenu", "Filtres", ""),
                         new Def("Contenu", "Filtre (clé=valeur)", ""),
                         new Def("Contenu", "Trier par", "Nom"),

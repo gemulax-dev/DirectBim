@@ -758,6 +758,16 @@ namespace DirectBim
                                     var ae = new[] { "Nom", "Dossier", "X" }; var av = FenetreListe.Alignements(la, ae);
                                     note("alignement des colonnes : " + string.Join(",", av) + " (attendu 1,2,0)");
                                 }
+                                {   // mise en forme conditionnelle (Revit : Formatting > Conditional Format)
+                                    var lc = new Item { Genre = "liste", Nom = "Conditionnelle test" };
+                                    lc.Params["Mise en forme conditionnelle"] = "B|>|10|#FF0000 ; B|entre|5|10|jaune ; A=B|<|0|vert ; A|a une valeur|bleu ; Z|=|1|rouge";
+                                    var tc = new System.Collections.Generic.List<string[]> { new[] { "A", "B" }, new[] { "x", "12" }, new[] { "y", "7" }, new[] { "", "-3" } };
+                                    var fc = FenetreListe.Fonds(lc, tc);
+                                    System.Func<int, string> d = i => string.Join(",", (fc[i] ?? new string[2]).Select(x => x ?? "-"));
+                                    note("mise en forme conditionnelle : " + d(1) + " | " + d(2) + " | " + d(3) + " (attendu #6495ED,#FF0000 | #6495ED,#FFFF00 | #00C800,-) ; sans règle " + (FenetreListe.Fonds(new Item { Genre = "liste" }, tc)[1] == null));
+                                    lc.Params["Afficher la mise en forme sur les planches"] = "Oui"; var fp = FenetreListe.FondsPlanche(lc, tc, 1, 4); var fq = FenetreListe.FondsPlanche(new Item { Genre = "liste" }, tc, 1, 4);
+                                    note("mise en forme sur planche : " + (fp != null && fp[0] == null && fp[1] != null && fp[1][1] == "#FF0000") + " (True) ; désactivée par défaut " + (fq == null) + " (True)");
+                                }
                                 {   // titres des colonnes (Revit : Heading d'un champ)
                                     var lh = new Item { Genre = "liste", Nom = "Titres test" }; lh.Params["Source"] = "Tous"; lh.Params["Colonnes"] = "Nom,Dossier"; lh.Params["Titres des colonnes"] = "Dossier=Emplacement ; Nom=";
                                     var th = new FenetreListe(_projet, lh).Tableau(); var ah = FenetreListe.Alignements(new Item { Genre = "liste", Params = { ["Titres des colonnes"] = "Dossier=Emplacement", ["Alignement des colonnes"] = "Dossier=Droite" } }, new[] { "Nom", "Emplacement" });

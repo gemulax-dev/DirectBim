@@ -38,6 +38,12 @@ namespace DirectBim
         public void Lien(double x, double y, double l, double h, string cible) { _liens.Add(new ZoneLien { X = x, Y = y, L = l, H = h, Cible = cible ?? "" }); }
         static string N(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
         public void Rectangle(double x, double y, double l, double h, double ep) { _c.Append(N(ep * MM) + " w " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re S\n"); }
+        /// <summary>Rectangle plein opaque (fond d'une cellule de nomenclature). Couleur 0..1 ; en niveaux de gris / lignes noires, converti en gris.</summary>
+        public void RectanglePlein(double x, double y, double l, double h, double r, double g, double b)
+        {
+            if (Couleur != 0) { double gr = Gris(r, g, b); r = gr; g = gr; b = gr; }
+            _c.Append("q " + N(r) + " " + N(g) + " " + N(b) + " rg " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re f Q\n");
+        }
         public void ClipDebut(double x, double y, double l, double h) { _c.Append("q " + N(x * MM) + " " + N(y * MM) + " " + N(l * MM) + " " + N(h * MM) + " re W n\n"); }
         public void ClipFin() { _c.Append("Q\n"); }
         public void Ligne(double x1, double y1, double x2, double y2, double ep, double gris = -1) { _c.Append((gris >= 0 ? N(gris) + " G " : "") + N(ep * MM) + " w " + N(x1 * MM) + " " + N(y1 * MM) + " m " + N(x2 * MM) + " " + N(y2 * MM) + " l S" + (gris >= 0 ? " 0 G" : "") + "\n"); }

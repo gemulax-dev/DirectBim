@@ -623,12 +623,23 @@ namespace DirectBim
         }
     }
 
+    /// <summary>« #RRGGBB » -> pinceau de fond (mise en forme conditionnelle des nomenclatures).</summary>
+    public class ConvFond : System.Windows.Data.IValueConverter
+    {
+        public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c)
+        {
+            string h = v as string; if (h == null || h.Length != 7) return System.Windows.Media.Brushes.Transparent;
+            try { return new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(h)); } catch { return System.Windows.Media.Brushes.Transparent; }
+        }
+        public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) { return null; }
+    }
+
     public class FenetreListe : Window
     {
         /// <summary>Une ligne du tableau : l'objet et ses valeurs affichées (modifiables).</summary>
         public class LigneListe
         {
-            public Objet O; public string[] V; public bool Total;
+            public Objet O; public string[] V; public bool Total; public string[] F = new string[0];
             public string this[int i] { get { return V[i]; } set { V[i] = value; } }
         }
 
@@ -700,6 +711,76 @@ namespace DirectBim
             return r;
         }
         public int[] AlignementsColonnes() { return Alignements(_liste, _colonnes.ToArray()); }
+        /// <summary>Couleur de fond : « #RRGGBB » ou nom (rouge, orange, jaune, vert, bleu, gris) ; retourne « #RRGGBB » en majuscules ou null.</summary>
+        public static string CouleurFond(string c)
+        {
+            c = (c ?? "").Trim().ToLowerInvariant();
+            switch (c)
+            {
+                case "rouge": return "#FF0000"; case "orange": return "#FFA500"; case "jaune": return "#FFFF00";
+                case "vert": return "#00C800"; case "bleu": return "#6495ED"; case "gris": return "#C8C8C8";
+            }
+            if (c.Length == 7 && c[0] == '#' && c.Substring(1).All(ch => Uri.IsHexDigit(ch))) return c.ToUpperInvariant();
+            return null;
+        }
+        static int IndexColonne(Item liste, string[] entetes, string nom)
+        {
+            nom = (nom ?? "").Trim();
+            for (int i = 0; i < entetes.Length; i++) if (entetes[i] == nom || Titre(liste, nom) == entetes[i]) return i;
+            return -1;
+        }
+        /// <summary>
+        /// Mise en forme conditionnelle (Revit : Formatting > Conditional Format, aide « Specify Conditional Formatting for a Schedule » : champ, test, valeur(s), couleur de fond ;
+        /// « Between » et « Not Between » ont deux valeurs). Paramètre « Mise en forme conditionnelle » = « Colonne|Test|Valeur|Couleur ; Colonne=ChampTesté|entre|Min|Max|Couleur ; Colonne|a une valeur|Couleur ».
+        /// Tests : ceux des filtres + « entre » / « pas entre » (bornes incluses : SUPPOSITION). Plusieurs règles par colonne : la première qui s'applique gagne (SUPPOSITION).
+        /// Retourne, pour chaque ligne de <paramref name="tb"/> (ligne 0 = en-têtes, sans couleur), la couleur « #RRGGBB » de chaque cellule ou null.
+        /// </summary>
+        public static string[][] Fonds(Item liste, List<string[]> tb)
+        {
+            var res = new string[tb.Count][];
+            string def = liste.Valeur("Mise en forme conditionnelle", "");
+            if (def.Trim().Length == 0 || tb.Count < 2) return res;
+            var regles = new List<string[]>(); var cols = new List<int[]>();
+            foreach (string d in def.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] p = d.Split('|'); if (p.Length < 3) continue;
+                string cn = p[0].Trim(), tn = cn; int eg = cn.IndexOf('='); if (eg > 0) { tn = cn.Substring(eg + 1).Trim(); cn = cn.Substring(0, eg).Trim(); }
+                int ic = IndexColonne(liste, tb[0], cn), it = IndexColonne(liste, tb[0], tn); if (ic < 0 || it < 0) continue;
+                string o = p[1].Trim().ToLowerInvariant(), op = o == "entre" || o == "between" ? "Between" : o == "pas entre" || o == "hors de" || o == "notbetween" ? "NotBetween" : OperateurFiltre(p[1]);
+                bool deux = op == "Between" || op == "NotBetween";
+                if (deux && p.Length < 5) continue;
+                string col = CouleurFond(p[p.Length - 1]); if (col == null) continue;
+                regles.Add(new[] { op, deux ? p[2].Trim() : p.Length >= 4 ? p[2].Trim() : "", deux ? p[3].Trim() : "", col }); cols.Add(new[] { ic, it });
+            }
+            if (regles.Count == 0) return res;
+            for (int i = 1; i < tb.Count; i++)
+            {
+                var ligne = new string[tb[0].Length];
+                for (int k = 0; k < regles.Count; k++)
+                {
+                    int ic = cols[k][0], it = cols[k][1]; if (ligne[ic] != null || it >= tb[i].Length) continue;
+                    string v = tb[i][it], op = regles[k][0]; bool ok;
+                    if (op == "Between" || op == "NotBetween")
+                    {
+                        double a, lo, hi; bool num = Formule.Nombre(v, out a) && Formule.Nombre(regles[k][1], out lo) && Formule.Nombre(regles[k][2], out hi);
+                        if (!num) continue; Formule.Nombre(regles[k][1], out lo); Formule.Nombre(regles[k][2], out hi);
+                        bool dedans = a >= Math.Min(lo, hi) && a <= Math.Max(lo, hi); ok = op == "Between" ? dedans : !dedans;
+                    }
+                    else ok = FiltreOk(v, op, regles[k][1]);
+                    if (ok) ligne[ic] = regles[k][3];
+                }
+                res[i] = ligne;
+            }
+            return res;
+        }
+        /// <summary>Fonds d'un tableau sur une planche (Revit : « Show conditional formatting on sheets », décoché par défaut) : <paramref name="ne"/> lignes d'en-têtes au début du tableau final, puis les lignes de <paramref name="brut"/> (en-têtes exclus). Null si l'option est désactivée.</summary>
+        public static string[][] FondsPlanche(Item liste, List<string[]> brut, int ne, int nFinal)
+        {
+            if (liste.Valeur("Afficher la mise en forme sur les planches", "Non") != "Oui") return null;
+            var f = Fonds(liste, brut); var r = new string[nFinal][];
+            for (int i = ne; i < nFinal; i++) { int k = i - ne + 1; if (k < f.Length) r[i] = f[k]; }
+            return r;
+        }
         /// <summary>
         /// Format de champ (Revit : Formatting > Field Format, aide « Formatting Units and Number Fields in a Schedule ») : paramètre « Format des colonnes » =
         /// « Colonne=Mode,Décimales,Symbole ; … ». Modes : Général (jusqu'à 6 décimales, zéros finaux retirés), Fixe (décimales imposées, zéros conservés),
@@ -1094,7 +1175,13 @@ namespace DirectBim
                 bool modifiable = !groupe && source != "Planches" && source != "Circuits" && (c == "Nom" || _lignes.Take(50).Any(l => l.O.Params.ContainsKey(c)));
                 var col = new DataGridTextColumn { Header = (grp != null && grp.Item2[i].Length > 0 ? grp.Item2[i] + "\n" : "") + Titre(_liste, c), Width = 140, Binding = new Binding("[" + i + "]") { Mode = BindingMode.TwoWay }, IsReadOnly = !modifiable };
                 if (alignes[i] > 0) { var st = new Style(typeof(TextBlock)); st.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, alignes[i] == 2 ? TextAlignment.Right : TextAlignment.Center)); col.ElementStyle = st; }
+                { var sc = new Style(typeof(DataGridCell)); sc.Setters.Add(new Setter(DataGridCell.BackgroundProperty, new Binding("F[" + i + "]") { Converter = new ConvFond() })); col.CellStyle = sc; }
                 _vue.Columns.Add(col);
+            }
+            {   // mise en forme conditionnelle : fond des cellules
+                var tbF = new List<string[]> { _colonnes.Select(c0 => Titre(_liste, c0)).ToArray() }; tbF.AddRange(_lignes.Select(l => l.V));
+                var ff = Fonds(_liste, tbF);
+                for (int i = 0; i < _lignes.Count; i++) _lignes[i].F = ff[i + 1] ?? new string[_colonnes.Count];
             }
             _vue.ItemsSource = _lignes;
             _compte.Text = groupe ? _lignes.Count(l => !l.Total) + " groupe(s), " + _lignes.Where(l => !l.Total).Sum(l => { int q; return int.TryParse(l.V[_colonnes.IndexOf("Quantité")], out q) ? q : 0; }) + " objet(s)" : _lignes.Count + " ligne(s)";
