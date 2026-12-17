@@ -441,6 +441,28 @@ namespace DirectBim
             return tot;
         }
 
+        /// <summary>
+        /// Résumé des charges d'un tableau par classification de charge (une ligne de texte par classification, puis le total) : charge connectée, facteur de demande, charge estimée
+        /// = « Load Summary » du tableau de répartition de Revit (titres des pages Autodesk « Panel schedule - Load summary automatic and some questions about classification and demand factors »
+        /// et « Formulas for Panel Schedule Load Summary » ; le CONTENU de ces pages n'a pas pu être lu : SUPPOSITION sur les colonnes, le texte et la place sous les circuits).
+        /// Les réserves ne comptent pas (comme les totaux du tableau par défaut).
+        /// </summary>
+        internal static List<string> ResumeClassifications(Projet p, string tableau)
+        {
+            var res = new List<string>();
+            var cs = p.Items.Where(i => i.Genre == "circuit" && i.Valeur("Tableau") == tableau && !EstReserve(i)).ToList();
+            Func<double, string> f = v => Math.Round(v, 1).ToString("0.#", Inv2);
+            double tc = 0, te = 0;
+            foreach (var g in cs.GroupBy(c => ClassificationDe(c)).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+            {
+                double co = g.Sum(c => Num(c.Valeur("Charge apparente (VA)"))), es = g.Sum(c => Num(c.Valeur("Charge estimée (VA)", c.Valeur("Charge apparente (VA)"))));
+                tc += co; te += es;
+                res.Add((g.Key.Length > 0 ? g.Key : "Sans classification") + " : connectée " + f(co) + " VA, facteur de demande " + f(co > 0 ? es / co * 100 : 100) + " %, estimée " + f(es) + " VA");
+            }
+            if (res.Count > 0) res.Add("Total : connectée " + f(tc) + " VA, facteur de demande " + f(tc > 0 ? te / tc * 100 : 100) + " %, estimée " + f(te) + " VA");
+            return res;
+        }
+
         /// <summary>Classification de charge d'un circuit : celle qu'on lui a donnée, sinon son type de système (Éclairage, Force, Autre).</summary>
         static string ClassificationDe(Item circuit)
         {

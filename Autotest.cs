@@ -992,6 +992,13 @@ namespace DirectBim
                                             note("notes du tableau dans la répartition : " + tn.Count + " ligne(s) pour " + nC + " circuit(s) (attendu " + (1 + nC + 3) + ") ; sans filtre multi-tableaux : pas de notes " + okM + " : " + (okN && okM ? "OK" : "ECHEC"));
                                             tabT.Params["Notes d'en-tête"] = ""; tabT.Params["Notes de pied"] = "";
                                         }
+                                        {   // résumé des charges par classification sous les circuits du tableau de répartition
+                                            var lr = new Item { Genre = "liste", Nom = "Résumé charges test" }; lr.Params["Source"] = "Circuits"; lr.Params["Colonnes"] = "Tableau,Numéro de circuit"; lr.Params["Filtre (clé=valeur)"] = "Tableau=TGBT";
+                                            var r0 = new FenetreListe(_projet, lr).Tableau(); lr.Params["Résumé des charges"] = "Oui"; var r1 = new FenetreListe(_projet, lr).Tableau();
+                                            var rs = ResumeClassifications(_projet, "TGBT");
+                                            bool okR = rs.Count >= 2 && r1.Count == r0.Count + rs.Count && rs[rs.Count - 1].StartsWith("Total : connectée " + tabT.Params["Charge apparente totale (VA)"] + " VA") && rs.All(x => r1.Any(r => r[0] == x));
+                                            note("résumé des charges du tableau TGBT : " + rs.Count + " ligne(s), tableau " + r0.Count + " -> " + r1.Count + " ligne(s), dernière « " + (rs.Count > 0 ? rs[rs.Count - 1] : "") + " » : " + (okR ? "OK" : "ECHEC"));
+                                        }
                                     }
                                     {   // alimentation entre tableaux (« Supply From » d'Autodesk ; cumul de l'aval = supposition) : TD0 alimente TGBT, puis boucle, puis amont inconnu
                                         var td0 = new Objet { Nom = "TD0", X = 5, Y = 0, Z = 0 }; td0.Params["Catégorie"] = "Équipements électriques"; _projet.Objets.Add(td0);

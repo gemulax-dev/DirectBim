@@ -1164,7 +1164,10 @@ namespace DirectBim
                 {
                     Func<string, List<LigneListe>> notes = cle => (tab.Params.ContainsKey(cle) ? tab.Params[cle] : "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0)
                         .Select(x => new LigneListe { O = _lignes[0].O, Total = true, V = _colonnes.Select((c, i) => i == 0 ? x : "").ToArray() }).ToList();
-                    _lignes.InsertRange(0, notes("Notes d'en-tête")); _lignes.AddRange(notes("Notes de pied"));
+                    _lignes.InsertRange(0, notes("Notes d'en-tête"));
+                    if (_liste.Valeur("Résumé des charges", "Non") == "Oui")   // résumé des charges par classification (Electricite.cs), sous les circuits et avant les notes de pied
+                        foreach (string r in Fenetre.ResumeClassifications(_projet, tab.Nom)) _lignes.Add(new LigneListe { O = _lignes[0].O, Total = true, V = _colonnes.Select((c, i) => i == 0 ? r : "").ToArray() });
+                    _lignes.AddRange(notes("Notes de pied"));
                 }
             }
             _vue.Columns.Clear();
