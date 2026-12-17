@@ -233,6 +233,9 @@ namespace DirectBim
                             dynamic s3 = LireCoupe(cv.Params[cp], "2,5", "Ne pas couper"), s4 = LireCoupe(cv.Params[cp], "", "Couper sans ligne");
                             okd = okd && (double)s3.p[0] <= -15 && (double)s3.p[1] == 0 && Math.Abs((double)s4.p[0] + 15) < 0.01;
                             note("découpage lointain : « Ne pas couper » → " + s3.p[0] + " (≥ 15 m), « Couper sans ligne » → " + s4.p[0] + (okd ? " OK" : " ECHEC"));
+                            dynamic s5 = LireCoupe(cv.Params[cp], "", "Couper avec ligne");
+                            bool okl = (bool)s5.l && !(bool)s4.l && !(bool)s3.l && Math.Abs((double)s5.p[0] + 15) < 0.01;
+                            note("découpage lointain : « Couper avec ligne » → trace " + s5.l + ", sans ligne → " + s4.l + (okl ? " OK" : " ECHEC"));
                             note("décalage de coupe lointaine : défaut " + s0.p[0] + ", 2,5 → " + s1.p[0] + ", texte invalide → " + s2.p[0] + (okd ? " OK" : " ECHEC"));
                         }
                         {   // niveaux dans les coupes : un par niveau du projet avec altitude, vide si « Afficher les niveaux » vaut Non

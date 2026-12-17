@@ -2088,11 +2088,11 @@ function primsSec() {
   if (!lastScene) return P;
   const prj = (x, y, z) => { const q = V3(x, y, z).sub(s.o); return [q.dot(s.r), q.dot(s.u), q.dot(s.d)]; };
   const hull = pts => {   // enveloppe convexe (chaîne monotone)
-    const a = pts.map(p => [p[0], p[1]]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const a = pts.map(p => [p[0], p[1]]).sort((p, q) => Math.abs(p[0] - q[0]) > 1e-9 ? p[0] - q[0] : p[1] - q[1]);   // tolérance : le bruit flottant sur x ne doit pas casser la chaîne monotone
     const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
     const bas = [], haut = [];
-    for (const p of a) { while (bas.length > 1 && cr(bas[bas.length - 2], bas[bas.length - 1], p) <= 1e-12) bas.pop(); bas.push(p); }
-    for (const p of a.slice().reverse()) { while (haut.length > 1 && cr(haut[haut.length - 2], haut[haut.length - 1], p) <= 1e-12) haut.pop(); haut.push(p); }
+    for (const p of a) { while (bas.length > 1 && cr(bas[bas.length - 2], bas[bas.length - 1], p) <= 1e-9) bas.pop(); bas.push(p); }
+    for (const p of a.slice().reverse()) { while (haut.length > 1 && cr(haut[haut.length - 2], haut[haut.length - 1], p) <= 1e-9) haut.pop(); haut.push(p); }
     bas.pop(); haut.pop(); return bas.concat(haut);
   };
   const coupe = (poly, ax, v, sgn) => {   // Sutherland-Hodgman contre x >= v (sgn 1) ou x <= v (sgn -1), sur l'axe ax
@@ -2136,7 +2136,22 @@ function primsSec() {
       }
       poly = sec.length >= 3 ? cadre(hull(sec)) : [];
       if (poly.length < 3) continue;
-    } else { poly = cadre(hull(q)); if (poly.length < 3) continue; }
+    } else {
+      let pts = q, trace = [];
+      if (d0 < pr[0] && d1 >= pr[0]) {   // l'objet traverse le plan de coupe lointain : on retire la part au-delà ; « avec ligne » trace la section laissée par ce plan
+        const sec = [];
+        for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) {
+          const a = q[i], b = q[j];
+          if ((a[2] < pr[0]) !== (b[2] < pr[0])) { const t = (pr[0] - a[2]) / (b[2] - a[2]); sec.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, pr[0]]); }
+        }
+        pts = q.filter(p => p[2] >= pr[0]).concat(sec);
+        if (planM.sec.l && sec.length >= 3) trace = cadre(hull(sec));
+        d0 = pr[0];
+      }
+      poly = cadre(hull(pts)); if (poly.length < 3) continue;
+      arr.push({ poly, d: d0, cut, o, estCdc, fam: it.fam, trace });
+      continue;
+    }
     arr.push({ poly, d: d0, cut, o, estCdc, fam: it.fam });
   }
   // niveaux : trait mixte horizontal sur toute la largeur de la vue + nom et altitude au bout (si le niveau est dans la hauteur de la vue)
@@ -2163,6 +2178,7 @@ function primsSec() {
     P.polys.push({ k, pts: a.poly });
     for (let i = 0; i < a.poly.length; i++) P.lines.push({ a: a.poly[i], b: a.poly[(i + 1) % a.poly.length], pen });
     if (k === 'sol') hachurer(a.poly, 0.0025 * den, P.lines);
+    if (a.trace && a.trace.length >= 3) for (let i = 0; i < a.trace.length; i++) P.lines.push({ a: a.trace[i], b: a.trace[(i + 1) % a.trace.length], pen: PLUME.dessous });
   }
   return P;
 }

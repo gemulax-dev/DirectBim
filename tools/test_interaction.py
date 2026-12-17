@@ -345,6 +345,16 @@ with sync_playwright() as p:
         longs = [l for l in axe if lg(l) > 0.5]; pts_ = [l for l in axe if lg(l) <= 0.5]
         ok_ax = len(longs) == 4 and len(pts_) == 3 and abs(lg(longs[0]) - 1.2) < 1e-6 and abs(lg(pts_[0]) - 0.05) < 1e-6 and abs(pts_[0]['a'][0] - 1.4) < 1e-6 and abs(max(l['b'][0] for l in axe) - 6) < 1e-6
         print('style de ligne : axe', len(longs), 'traits (4) et', len(pts_), 'points (3)', 'OK' if ok_ax else 'ECHEC')
+        # découpage lointain : un mur oblique traversant le plan lointain (y = 5) est tronqué ; « avec ligne » trace en plus sa section (4 traits)
+        ob = dict(id='sc9', src='sc9', c=True, x=-2, y=3, z=-6.1, x2=2, y2=7, z2=-6.1, lx=0, ly=0, lz=0, w=0.2, h=2.8, col='#C9CED6', cat='Murs', cx=0, cy=5, cz=-6.1, ax=0, ay=5, az=-6.1)
+        send({"t": "patch", "objets": [ob], "sel": []}); pg.wait_for_timeout(300)
+        res = {}
+        for lg_ in (False, True):
+            send({"t": "plan", "z": 0, "cut": 0, "depth": 1, "style": "cachee", "nom": "Coupe lointaine", "sec": dict(o=[0, 0, -7.5], r=[1, 0, 0], u=[0, 0, 1], d=[0, -1, 0], w=[-5, 5], h=[-0.5, 4], p=[-5, 0], l=lg_)}); pg.wait_for_timeout(500)
+            vf = json.loads(pg.evaluate("window.__vecteur()"))
+            ob_ = [q for q in vf['polys'] if q['k'] == 'bas' and -2.3 < min(p[0] for p in q['pts']) < -1.9]
+            res[lg_] = (len(vf['lines']), max(p[0] for q in ob_ for p in q['pts']) if ob_ else 99)
+        print('découpage lointain : mur oblique tronqué à x <=', round(res[False][1], 2), '(< 0,3), traits sans ligne', res[False][0], 'avec ligne', res[True][0], '(+4)', 'OK' if res[False][1] < 0.3 and res[True][1] < 0.3 and res[True][0] - res[False][0] == 4 else 'ECHEC')
     pg.screenshot(path='/tmp/t3/interaction.png')
     print('ERREURS_PAGE:', ERR if ERR else 'aucune')
     b.close()

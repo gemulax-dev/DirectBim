@@ -551,10 +551,10 @@ namespace DirectBim
             }
             // Revit : « Far Clip Offset » = distance de la ligne de coupe au plan de coupe lointaine ; vide = la profondeur du plan de coupe.
             double dec; if (!string.IsNullOrWhiteSpace(decalage) && double.TryParse(decalage.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dec) && dec > 0) v[6] = new[] { -dec, 0.0 };
-            // « Far Clipping » (aide Autodesk « Far Clip Plane ») : « Ne pas couper » = rien n'est retiré au-delà du plan lointain ; ici la profondeur s'étend à tout le modèle.
+            // « Far Clipping » : « Couper avec ligne » trace la section laissée par le plan lointain, « Couper sans ligne » non (source engipedia.com, « Revit Section Far Clip Options »). (aide Autodesk « Far Clip Plane ») : « Ne pas couper » = rien n'est retiré au-delà du plan lointain ; ici la profondeur s'étend à tout le modèle.
             if (decoupage == "Ne pas couper") v[6] = new[] { -Math.Max(15.0, EtendueModele(v[0])), 0.0 };
             if (v[4][1] <= v[4][0] || v[5][1] <= v[5][0] || v[6][1] <= v[6][0]) return null;
-            return new { o = v[0], r = v[1], u = v[2], d = v[3], w = v[4], h = v[5], p = v[6] };
+            return new { o = v[0], r = v[1], u = v[2], d = v[3], w = v[4], h = v[5], p = v[6], l = decoupage == "Couper avec ligne" };
         }
 
         /// <summary>Distance maximale, en mètres, entre un point et les objets du modèle (pour une coupe sans découpage lointain).</summary>
