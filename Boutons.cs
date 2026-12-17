@@ -21,13 +21,14 @@ namespace DirectBim
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, StringBuilder l, uint flags, uint ms, out IntPtr res);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 
         static string Classe(IntPtr h) { var sb = new StringBuilder(256); GetClassName(h, sb, 256); return sb.ToString(); }
-        static string Texte(IntPtr h) { var sb = new StringBuilder(1024); GetWindowText(h, sb, 1024); return sb.ToString(); }
+        // texte lu par WM_GETTEXT avec délai : ne bloque pas si la fenêtre (autre fil) est occupée ou en train de se fermer
+        static string Texte(IntPtr h) { var sb = new StringBuilder(1024); IntPtr r; SendMessageTimeout(h, 0x000D, (IntPtr)1024, sb, 0x0002, 150, out r); return sb.ToString(); }
 
         /// <summary>Boîtes de dialogue système (classe #32770) visibles de ce processus : titre et texte.</summary>
         public static List<Tuple<IntPtr, string>> Dialogues()
@@ -78,6 +79,8 @@ namespace DirectBim
         TabControl _rubanCtl;
         List<string> _lignesBoutons = new List<string>();
         bool _explorer;
+        volatile string _etapeB = ""; long _pasB;
+        void Pas(string s) { _etapeB = s; _pasB = Environment.TickCount64; }
 
         void DialogueVu(string s) { _dlgVus.Add(s); }
 
@@ -148,6 +151,20 @@ namespace DirectBim
             var garde = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             garde.Tick += (s, e) => { try { GardeDialogues(); } catch (Exception ex) { note("garde : " + ex.Message); } };
             garde.Start();
+            Pas("démarrage");
+            var veille = new System.Threading.Thread(() =>
+            {
+                while (true)
+                {
+                    System.Threading.Thread.Sleep(3000);
+                    if (Environment.TickCount64 - _pasB > 20000)
+                    {
+                        try { File.WriteAllText(Path.Combine(sortie, "bloque.txt"), "BLOQUÉ depuis plus de 20 s à l'étape : " + _etapeB + "\n" + string.Join("\n", _lignesBoutons.ToArray())); } catch { }
+                        Environment.Exit(3);
+                    }
+                }
+            }) { IsBackground = true };
+            veille.Start();
 
             int etat = 0, i = 0, reels = 0, repli = 0; bool occupe = false, attente = false, clicRecu = false;
             DateTime debut = DateTime.Now, depuis = DateTime.Now, clicA = DateTime.Now;
@@ -169,7 +186,7 @@ namespace DirectBim
             t.Tick += (s, e) =>
             {
                 if (occupe) return;
-                occupe = true;
+                occupe = true; Pas("tick");
                 try
                 {
                     double sec = (DateTime.Now - depuis).TotalSeconds;
@@ -200,7 +217,7 @@ namespace DirectBim
                                 try { cur.Item2.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, cur.Item2)); } catch (Exception ex) { _exAsync.Add(ex.GetType().Name + " " + ex.Message.Replace("\n", " ")); }
                                 clicA = DateTime.Now; return;
                             }
-                            string apres = Instantane(); bool change = apres != avant || _dlgVus.Count > 0;
+                            Pas("mesure après " + lib); string apres = Instantane(); bool change = apres != avant || _dlgVus.Count > 0;
                             string det = (_dlgVus.Count > 0 ? "ouvre : " + string.Join(" ; ", _dlgVus.Distinct()) : "") + (change && _dlgVus.Count == 0 ? "état modifié : " + _etat.Text.Replace("\n", " ") : "");
                             if (!clicRecu) det = "CLIC SOURIS NON REÇU (gestionnaire appelé à la main) ; " + det; else reels++;
                             string statut = _exAsync.Count > 0 ? "EXCEPTION" : !clicRecu ? "CLIC MORT" : change ? "OK" : "SANS EFFET";
@@ -213,13 +230,13 @@ namespace DirectBim
                         else
                         {
                             var cur = liste[i]; Button b = cur.Item2; string lib = cur.Item3;
-                            tab = Convert.ToString(cur.Item1.Header);
+                            tab = Convert.ToString(cur.Item1.Header); Pas("préparation de " + tab + " / " + lib);
                             if (_projet != base0 || _projet.Objets.Count == 0) { note("rechargement du projet de départ"); charger(); }
-                            ActiverOnglet(null);
+                            Pas("ActiverOnglet(null) avant " + lib); ActiverOnglet(null);
                             Objet o = _projet.Objets.FirstOrDefault(x => !Parasite(x));
-                            if (o != null) Selectionner(o);
+                            Pas("Selectionner avant " + lib); if (o != null) Selectionner(o);
                             _dlgVus.Clear(); _exAsync.Clear(); _natifsVus.Clear(); _fenTraitees.Clear(); repliFait = false; clicRecu = false;
-                            _rubanCtl.SelectedItem = cur.Item1; UpdateLayout(); b.BringIntoView(); UpdateLayout();
+                            Pas("mise en page avant " + lib); _rubanCtl.SelectedItem = cur.Item1; UpdateLayout(); b.BringIntoView(); UpdateLayout();
                             // un clic de souris atteint-il vraiment ce bouton ?
                             string probleme = "";
                             if (!b.IsEnabled) probleme = "bouton grisé";
@@ -240,7 +257,7 @@ namespace DirectBim
                             avant = Instantane();
                             Activate();
                             Point ecran = b.PointToScreen(new Point(b.ActualWidth / 2, b.ActualHeight / 2));
-                            note("-> clic : " + tab + " / " + lib);
+                            note("-> clic : " + tab + " / " + lib); Pas("clic sur " + lib);
                             NatifBoutons.Clic((int)ecran.X, (int)ecran.Y);
                             clicA = DateTime.Now; attente = true;
                         }
