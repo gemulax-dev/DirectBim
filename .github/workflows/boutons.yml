@@ -1,0 +1,45 @@
+name: boutons
+on:
+  push:
+    branches: [boutons]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publier (comme Installer.bat)
+        shell: pwsh
+        run: |
+          dotnet publish -c Release -r win-x64 --self-contained false -o out 2>&1 | Tee-Object publish.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Chaque bouton (vrais clics de souris)
+        shell: pwsh
+        run: |
+          . tools\ci-fonctions.ps1
+          Lancer "tests\natif.dbim" "result\boutons" @("boutons") 840 "boutons-"
+          Get-Content result\boutons\boutons.txt -ErrorAction SilentlyContinue
+          if (Test-Path result\boutons\erreurs.txt) { "ERREURS :"; Get-Content result\boutons\erreurs.txt }
+          if (-not (Test-Path result\boutons\boutons.txt)) { "PAS DE boutons.txt, rapport :"; Get-Content result\boutons\rapport.txt -ErrorAction SilentlyContinue }
+      - name: Renvoyer (branche boutons-resultats)
+        if: always()
+        shell: pwsh
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force result | Out-Null
+          Copy-Item publish.log result -ErrorAction SilentlyContinue
+          $tmp = Join-Path $env:RUNNER_TEMP "pub"
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          Copy-Item result\* $tmp -Recurse -ErrorAction SilentlyContinue
+          Push-Location $tmp
+          git init -q; git config user.name "ci"; git config user.email "ci@example.com"
+          git add -A -f; git commit -qm "boutons $env:GITHUB_RUN_ID"
+          git push -q -f "https://x-access-token:$($env:JETON)@github.com/$($env:GITHUB_REPOSITORY).git" HEAD:refs/heads/boutons-resultats
+          Pop-Location

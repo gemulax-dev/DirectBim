@@ -86,6 +86,7 @@ namespace DirectBim
                 groupe("Agents", new UIElement[] { gros("🤖", "Démo agents", Demo) })
             });
             foreach (var t in new[] { accueil, insertion, vue, gerer, extensions }) ruban.Items.Add(t);
+            _rubanCtl = ruban;
             return ruban;
         }
 

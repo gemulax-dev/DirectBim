@@ -42,6 +42,7 @@ namespace DirectBim
 
         void Envoyer(string json)
         {
+            _nbEnvois++;
             if (!_pret) { _attente.Add(json); return; }
             try { _web.CoreWebView2.PostWebMessageAsJson(json); } catch { }
         }

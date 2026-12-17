@@ -29,7 +29,8 @@ namespace DirectBim
                     choisi = choix.Choisi;
                 }
                 var principale = new Fenetre(choisi);
-                if (test) principale.Autotest(args[1], args[2], args.Length > 3 && args[3] == "natif" ? 23 : 0);
+                if (test && args.Length > 3 && args[3] == "boutons") principale.AutotestBoutons(args[1], args[2]);
+                else if (test) principale.Autotest(args[1], args[2], args.Length > 3 && args[3] == "natif" ? 23 : 0);
                 app.MainWindow = principale;
                 app.ShutdownMode = ShutdownMode.OnMainWindowClose;
                 app.Run(principale);

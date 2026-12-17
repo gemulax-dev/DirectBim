@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace DirectBim
+{
+    /// <summary>Fonctions Windows pour le test des boutons : vrai clic de souris et fermeture des boîtes de dialogue système (ouvrir, enregistrer, MessageBox).</summary>
+    static class NatifBoutons
+    {
+        delegate bool EnumProc(IntPtr h, IntPtr p);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr p);
+        [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr p);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+
+        static string Classe(IntPtr h) { var sb = new StringBuilder(256); GetClassName(h, sb, 256); return sb.ToString(); }
+        static string Texte(IntPtr h) { var sb = new StringBuilder(1024); GetWindowText(h, sb, 1024); return sb.ToString(); }
+
+        /// <summary>Boîtes de dialogue système (classe #32770) visibles de ce processus : titre et texte.</summary>
+        public static List<Tuple<IntPtr, string>> Dialogues()
+        {
+            var res = new List<Tuple<IntPtr, string>>();
+            uint moi = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+            EnumWindows((h, p) =>
+            {
+                uint pid; GetWindowThreadProcessId(h, out pid);
+                if (pid != moi || !IsWindowVisible(h) || Classe(h) != "#32770") return true;
+                var txt = new StringBuilder(Texte(h));
+                EnumChildWindows(h, (c, q) => { if (Classe(c) == "Static") { string s = Texte(c); if (s.Length > 0) txt.Append(" / ").Append(s); } return true; }, IntPtr.Zero);
+                res.Add(Tuple.Create(h, txt.ToString()));
+                return true;
+            }, IntPtr.Zero);
+            return res;
+        }
+
+        /// <summary>Ferme la boîte : fermeture normale, sinon « Non » (Oui / Non) puis « Annuler ». Jamais « Oui ».</summary>
+        public static void Fermer(IntPtr h)
+        {
+            PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);          // WM_CLOSE
+            PostMessage(h, 0x0111, (IntPtr)7, IntPtr.Zero);            // WM_COMMAND IDNO
+            PostMessage(h, 0x0111, (IntPtr)2, IntPtr.Zero);            // WM_COMMAND IDCANCEL
+            PostMessage(h, 0x0111, (IntPtr)1, IntPtr.Zero);            // WM_COMMAND IDOK (boîte à un seul bouton)
+        }
+
+        /// <summary>Vrai clic gauche de la souris à un point de l'écran (pixels).</summary>
+        public static void Clic(int x, int y)
+        {
+            SetCursorPos(x, y);
+            mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);   // bouton gauche enfoncé
+            mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);   // relâché
+        }
+    }
+
+    /// <summary>Passe « chaque bouton » (« DirectBIM.exe --test projet.dbim dossier boutons ») : pour chaque bouton du ruban, vérifie qu'il est visible et qu'un clic de souris l'atteint (rien ne le couvre),
+    /// fait un VRAI clic de souris, puis dit ce qui s'est passé : exception, boîte ouverte, changement d'état, ou rien. Les boîtes de saisie répondent seules ; les boîtes système sont fermées ;
+    /// les boutons des fenêtres ouvertes sont cliqués à leur tour. Résultat : boutons.txt (une ligne par bouton).</summary>
+    public partial class Fenetre
+    {
+        internal bool _autoRep;
+        internal int _nbEnvois;
+        readonly List<string> _dlgVus = new List<string>(), _exAsync = new List<string>();
+        readonly HashSet<Window> _fenTraitees = new HashSet<Window>();
+        readonly HashSet<string> _fenExplorees = new HashSet<string>();
+        readonly HashSet<IntPtr> _natifsVus = new HashSet<IntPtr>();
+        TabControl _rubanCtl;
+        List<string> _lignesBoutons = new List<string>();
+        bool _explorer;
+
+        void DialogueVu(string s) { _dlgVus.Add(s); }
+
+        string Instantane()
+        {
+            return string.Join("|", _projet.Objets.Count, _projet.Items.Count, _etat.Text, _selIds.Count, _annuler.Count, _refaire.Count, _nbEnvois, _ongletActif == null ? "" : _ongletActif.Id, OwnedWindows.Count, _projet.GetHashCode());
+        }
+
+        static string Libelle(Button b)
+        {
+            if (b.ToolTip is string s && s.Length > 0) return s;
+            string dernier = "";
+            Action<object> parcours = null;
+            parcours = o => { if (o is TextBlock tb && tb.Text.Length > 0) dernier = tb.Text; if (o is DependencyObject d) foreach (object c in LogicalTreeHelper.GetChildren(d)) parcours(c); };
+            parcours(b.Content ?? "");
+            if (dernier.Length == 0 && b.Content is string cs) dernier = cs;
+            return dernier;
+        }
+
+        static IEnumerable<Button> Boutons(DependencyObject racine)
+        {
+            foreach (object c in LogicalTreeHelper.GetChildren(racine))
+            {
+                if (c is Button b) yield return b;
+                else if (c is DependencyObject d) foreach (Button x in Boutons(d)) yield return x;
+            }
+        }
+
+        /// <summary>Appelée toutes les 250 ms : ferme les boîtes système, répond aux fenêtres WPF (en cliquant d'abord leurs boutons) et note ce qui s'est ouvert.</summary>
+        void GardeDialogues()
+        {
+            foreach (var d in NatifBoutons.Dialogues())
+            {
+                if (_natifsVus.Add(d.Item1)) _dlgVus.Add("boîte système : " + d.Item2);
+                NatifBoutons.Fermer(d.Item1);
+            }
+            foreach (Window w in Application.Current.Windows.Cast<Window>().ToList())
+            {
+                if (w == this || !w.IsVisible || !_fenTraitees.Add(w)) continue;
+                string cle = w.GetType().Name + " « " + w.Title + " »";
+                _dlgVus.Add("fenêtre : " + cle);
+                if (_explorer && _fenExplorees.Add(cle))
+                {
+                    var tous = Boutons(w).Where(b => b.IsEnabled).Take(40).ToList();
+                    foreach (Button b in tous)
+                    {
+                        string lib = Libelle(b);
+                        if (new[] { "OK", "Annuler", "Fermer", "✕", "Cancel" }.Contains(lib)) continue;
+                        string avant = Instantane(); int nd = _dlgVus.Count;
+                        string res;
+                        try { b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, b)); res = (Instantane() != avant || _dlgVus.Count != nd) ? "OK" : "SANS EFFET"; }
+                        catch (Exception ex) { res = "EXCEPTION " + ex.GetType().Name + " " + ex.Message.Replace("\n", " "); }
+                        _lignesBoutons.Add(res + " | fenêtre « " + w.Title + " » | " + lib);
+                    }
+                }
+                try { w.DialogResult = false; } catch { try { w.Close(); } catch { } }
+            }
+        }
+
+        public void AutotestBoutons(string dbim, string sortie)
+        {
+            Directory.CreateDirectory(sortie);
+            var rapport = new StringBuilder();
+            Action<string> note = t => { rapport.AppendLine(DateTime.Now.ToString("HH:mm:ss") + "  " + t); try { File.WriteAllText(Path.Combine(sortie, "rapport.txt"), rapport.ToString()); } catch { } };
+            NoteTest = note;
+            _test = true; _autoRep = true; _explorer = true;
+            Application.Current.DispatcherUnhandledException += (s, e) => { _exAsync.Add(e.Exception.GetType().Name + " " + e.Exception.Message.Replace("\n", " ")); };
+            var garde = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            garde.Tick += (s, e) => { try { GardeDialogues(); } catch (Exception ex) { note("garde : " + ex.Message); } };
+            garde.Start();
+
+            int etat = 0, i = 0, reels = 0, repli = 0; bool occupe = false, attente = false, clicRecu = false;
+            DateTime debut = DateTime.Now, depuis = DateTime.Now, clicA = DateTime.Now;
+            var liste = new List<Tuple<TabItem, Button, string>>();
+            string avant = "", tab = ""; Projet base0 = null; bool repliFait = false;
+            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            Action<string, string, string> ecrire = (statut, lib, detail) =>
+            {
+                string l = statut + " | " + tab + " | " + lib + (detail.Length > 0 ? " | " + detail : "");
+                _lignesBoutons.Add(l); note(l);
+            };
+            Action charger = () =>
+            {
+                _projet = Projet.Charger(dbim); _fichier = dbim; base0 = _projet; _sel = null; _selItem = null; _dossierSel = "";
+                CreerNiveauxAuto(); foreach (Objet oo in _projet.Objets) AssurerAncre(oo);
+                _annuler.Clear(); _refaire.Clear(); _selIds.Clear();
+                EnvoyerGeo(); EnvoyerScene(); RemplirArbre(); MajChamps(); Cadrer();
+            };
+            t.Tick += (s, e) =>
+            {
+                if (occupe) return;
+                occupe = true;
+                try
+                {
+                    double sec = (DateTime.Now - depuis).TotalSeconds;
+                    if ((DateTime.Now - debut).TotalSeconds > 900) { note("DELAI DEPASSE"); etat = 9; }
+                    if (etat == 0 && _pret)
+                    {
+                        charger();
+                        note("projet ouvert : " + _projet.Objets.Count + " objets");
+                        etat = 1; depuis = DateTime.Now;
+                    }
+                    else if (etat == 1 && sec > 8)
+                    {
+                        foreach (TabItem ti in _rubanCtl.Items.OfType<TabItem>())
+                            foreach (Button b in Boutons((DependencyObject)ti.Content)) liste.Add(Tuple.Create(ti, b, Libelle(b)));
+                        note("boutons du ruban : " + liste.Count);
+                        etat = 2; depuis = DateTime.Now;
+                    }
+                    else if (etat == 2)
+                    {
+                        if (attente)
+                        {
+                            if ((DateTime.Now - clicA).TotalMilliseconds < 900) return;
+                            var cur = liste[i]; string lib = cur.Item3;
+                            if (!clicRecu && !repliFait)
+                            {
+                                // le vrai clic n'a rien déclenché : on le dit, puis on appelle quand même le gestionnaire pour tester ce qu'il fait
+                                repliFait = true; repli++;
+                                try { cur.Item2.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, cur.Item2)); } catch (Exception ex) { _exAsync.Add(ex.GetType().Name + " " + ex.Message.Replace("\n", " ")); }
+                                clicA = DateTime.Now; return;
+                            }
+                            string apres = Instantane(); bool change = apres != avant || _dlgVus.Count > 0;
+                            string det = (_dlgVus.Count > 0 ? "ouvre : " + string.Join(" ; ", _dlgVus.Distinct()) : "") + (change && _dlgVus.Count == 0 ? "état modifié : " + _etat.Text.Replace("\n", " ") : "");
+                            if (!clicRecu) det = "CLIC SOURIS NON REÇU (gestionnaire appelé à la main) ; " + det; else reels++;
+                            string statut = _exAsync.Count > 0 ? "EXCEPTION" : !clicRecu ? "CLIC MORT" : change ? "OK" : "SANS EFFET";
+                            if (_exAsync.Count > 0) det += " ; " + string.Join(" ; ", _exAsync);
+                            ecrire(statut, lib, det);
+                            if (statut != "OK") { try { File.WriteAllText(Path.Combine(sortie, "etape-" + (i + 100) + "-" + statut.Replace(' ', '-') + ".txt"), lib); } catch { } }
+                            attente = false; i++; return;
+                        }
+                        if (i >= liste.Count) etat = 9;
+                        else
+                        {
+                            var cur = liste[i]; Button b = cur.Item2; string lib = cur.Item3;
+                            tab = Convert.ToString(cur.Item1.Header);
+                            if (_projet != base0 || _projet.Objets.Count == 0) { note("rechargement du projet de départ"); charger(); }
+                            ActiverOnglet(null);
+                            Objet o = _projet.Objets.FirstOrDefault(x => !Parasite(x));
+                            if (o != null) Selectionner(o);
+                            _dlgVus.Clear(); _exAsync.Clear(); _natifsVus.Clear(); _fenTraitees.Clear(); repliFait = false; clicRecu = false;
+                            _rubanCtl.SelectedItem = cur.Item1; UpdateLayout(); b.BringIntoView(); UpdateLayout();
+                            // un clic de souris atteint-il vraiment ce bouton ?
+                            string probleme = "";
+                            if (!b.IsEnabled) probleme = "bouton grisé";
+                            else if (!b.IsVisible || b.ActualWidth < 4 || b.ActualHeight < 4) probleme = "bouton invisible ou de taille nulle";
+                            else
+                            {
+                                var centre = new Point(b.ActualWidth / 2, b.ActualHeight / 2);
+                                Point pf = b.TranslatePoint(centre, this);
+                                var r = VisualTreeHelper.HitTest(this, pf);
+                                DependencyObject v = r == null ? null : r.VisualHit;
+                                var parent = v; while (parent != null && parent != b) parent = (parent is Visual || parent is System.Windows.Media.Media3D.Visual3D) ? VisualTreeHelper.GetParent(parent) : LogicalTreeHelper.GetParent(parent);
+                                if (r == null) probleme = "hors de la fenêtre (point " + (int)pf.X + "," + (int)pf.Y + ")";
+                                else if (parent != b) probleme = "COUVERT par " + v.GetType().Name;
+                            }
+                            if (probleme.Length > 0) { ecrire("INCLIQUABLE", lib, probleme); i++; return; }
+                            RoutedEventHandler marque = null; marque = (x, y) => { clicRecu = true; };
+                            b.Click += marque;
+                            avant = Instantane();
+                            Activate();
+                            Point ecran = b.PointToScreen(new Point(b.ActualWidth / 2, b.ActualHeight / 2));
+                            note("-> clic : " + tab + " / " + lib);
+                            NatifBoutons.Clic((int)ecran.X, (int)ecran.Y);
+                            clicA = DateTime.Now; attente = true;
+                        }
+                    }
+                    if (etat == 9)
+                    {
+                        t.Stop(); garde.Stop();
+                        var res = new StringBuilder();
+                        foreach (var g in _lignesBoutons.GroupBy(l => l.Split('|')[0].Trim()).OrderBy(g => g.Key)) res.AppendLine(g.Key + " : " + g.Count());
+                        res.AppendLine("clics de souris reçus : " + reels + " ; replis (clic non reçu) : " + repli);
+                        res.AppendLine();
+                        foreach (string l in _lignesBoutons.OrderBy(l => l.StartsWith("OK") ? 1 : 0)) res.AppendLine(l);
+                        try { File.WriteAllText(Path.Combine(sortie, "boutons.txt"), res.ToString()); } catch { }
+                        note("FIN : " + res.ToString().Split('\n')[0]);
+                        Fin(t);
+                        etat = 10;
+                    }
+                }
+                catch (Exception ex) { note("ECHEC passe boutons : " + ex.GetType().Name + " " + ex.Message + " " + ex.StackTrace); etat = 9; }
+                finally { occupe = false; }
+            };
+            t.Start();
+        }
+    }
+}

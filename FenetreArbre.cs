@@ -443,6 +443,7 @@ namespace DirectBim
 
         string Choisir(string titre, string[] options)
         {
+            if (_autoRep) { DialogueVu("choix : " + titre); return options.Length > 0 ? options[0] : ""; }
             var f = new Window { Title = titre, Width = 340, Height = 140, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
             var cb = new ComboBox { Margin = new Thickness(12, 12, 12, 6), ItemsSource = options, SelectedIndex = 0 };
             var ok = new Button { Content = "OK", Width = 80, Margin = new Thickness(12, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, IsDefault = true };
