@@ -178,6 +178,13 @@ namespace DirectBim
                             int tous = Reperes().Count; MasquerReperesNonRef = true; int ref1 = Reperes().Count; int attendu = _projet.Items.Count(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe" && PlancheDe(x) != null); MasquerReperesNonRef = false;
                             note("repères non référencés masqués : " + tous + " -> " + ref1 + " (attendu " + attendu + ")" + (ref1 == attendu && ref1 <= tous && Reperes().Count == tous ? " OK" : " ECHEC"));
                         }
+                        {   // masquer aux échelles plus grossières : 1:100 par défaut ; visible à 1:100 et 1:50, masqué à 1:200 ; toutes les coupes masquées à 1:200 ; une seule réglée 1:500 -> 1 visible à 1:200
+                            var cp = _projet.Items.First(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string anc = cp.Valeur("Masquer aux échelles plus grossières que", "1:100");
+                            cp.Params.Remove("Masquer aux échelles plus grossières que");
+                            int a100 = Reperes(100).Count, a50 = Reperes(50).Count, a200 = Reperes(200).Count, tot = Reperes().Count;
+                            cp.Params["Masquer aux échelles plus grossières que"] = "1:500"; int b200 = Reperes(200).Count; cp.Params["Masquer aux échelles plus grossières que"] = anc;
+                            note("repères masqués selon l'échelle : 100=" + a100 + " 50=" + a50 + " 200=" + a200 + " (total " + tot + ") 200 avec 1:500=" + b200 + (a100 == tot && a50 == tot && a200 == 0 && b200 == 1 && tot >= 1 ? " OK" : " ECHEC"));
+                        }
                         {   // demi-teinte remplacée par des lignes fines : gris 0,66 par défaut ; noir fin quand l'option est active ; trait normal inchangé
                             DemiEnLignesFines = false; var n0 = StyleTrait(true, 0.25); var t0 = StyleTrait(false, 0.25); DemiEnLignesFines = true; var n1 = StyleTrait(true, 0.25); var t1 = StyleTrait(false, 0.25); DemiEnLignesFines = false;
                             bool okd = n0[1] == 0.66 && n0[0] == 0.25 && n1[1] == -1 && n1[0] == 0.09 && t0[1] == -1 && t1[0] == 0.25;

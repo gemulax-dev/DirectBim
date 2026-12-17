@@ -288,12 +288,16 @@ namespace DirectBim
             return DemiEnLignesFines ? new[] { Math.Min(plume, 0.09), -1 } : new[] { plume, 0.66 };
         }
 
-        List<object> Reperes()
+        /// <summary>Repères de coupe à tracer. denVue &gt; 0 : échelle de la vue qui les affiche ; un repère disparaît quand cette échelle est plus grossière (dénominateur plus grand) que son paramètre
+        /// « Masquer aux échelles plus grossières que » (Revit : « Hide at scales coarser than », défaut 1:100 ; sources : article Autodesk « Section Line disappears when changing the plan view scale » et cad-notes.com, aide officielle illisible ici).
+        /// SUPPOSITION : la propriété est lue sur la vue de coupe ; égalité = visible.</summary>
+        List<object> Reperes(double denVue = 0)
         {
             var r = new List<object>();
             foreach (var v in _projet.Items.Where(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"))
             {
                 if (MasquerReperesNonRef && PlancheDe(v) == null) continue;
+                if (denVue > 0) { var mh = System.Text.RegularExpressions.Regex.Match(v.Valeur("Masquer aux échelles plus grossières que", "1:100"), @"^\s*1\s*:\s*(\d+(?:[.,]\d+)?)\s*$"); double dh; if (mh.Success && double.TryParse(mh.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float, Inv, out dh) && denVue > dh) continue; }
                 string cle = v.Params.Keys.FirstOrDefault(k => k.StartsWith("Plan de coupe"));
                 string[] g = cle == null ? new string[0] : v.Params[cle].Split(';');
                 if (g.Length != 7) continue;
@@ -338,7 +342,7 @@ namespace DirectBim
             }).Where(x => x != null).ToList();
             double den = 100;
             { double dv = Schemas.DenomEchelle(v); if (dv > 0) den = dv; }
-            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes(), bul = BullesDetail(v), cadre = CadreVisible(v) }));
+            Envoyer(System.Text.Json.JsonSerializer.Serialize(new { t = "annots", den, l, rep = Reperes(den), bul = BullesDetail(v), cadre = CadreVisible(v) }));
         }
 
         /// <summary>Rectangle de la zone de cadrage (x min, y min, x max, y max) à tracer dans la vue : seulement si « Zone de cadrage visible » vaut Oui (Revit : « Crop Region Visible », défaut Non) ; indépendant de « Rogner la vue ».</summary>
