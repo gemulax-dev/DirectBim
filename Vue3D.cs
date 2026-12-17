@@ -110,6 +110,13 @@ namespace DirectBim
                             CreerPiece(ct, r.GetProperty("aire").GetDouble(), r.GetProperty("z").GetDouble());
                             break;
                         }
+                        case "solAuto":
+                        {
+                            var cs = new List<double[]>();
+                            foreach (var pt in r.GetProperty("contour").EnumerateArray()) cs.Add(new[] { pt[0].GetDouble(), pt[1].GetDouble() });
+                            CreerPlafondAuto(cs, r.GetProperty("aire").GetDouble(), r.GetProperty("z").GetDouble(), true);
+                            break;
+                        }
                         case "plafondAuto":
                         {
                             var ct = new List<double[]>();

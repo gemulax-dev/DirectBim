@@ -202,6 +202,14 @@ namespace DirectBim
                             Defaire(); bool oka = _projet.Objets.Count == n0c;
                             note("plafond automatique : " + Math.Round(pf.LX, 2) + " x " + Math.Round(pf.LY, 2) + " m, dessus à " + Math.Round(pf.Z + pf.LZ - zt, 2) + " m du plan de travail, annulé " + oka + (okp && oka ? " OK" : " ECHEC"));
                         }
+                        {   // sol automatique : dalle de 20 cm sous le niveau sur l'emprise du contour, Catégorie Sols, annulable
+                            int n0s = _projet.Objets.Count;
+                            CreerPlafondAuto(new System.Collections.Generic.List<double[]> { new[] { 150.0, 100.0 }, new[] { 155.8, 100.0 }, new[] { 155.8, 103.8 }, new[] { 150.0, 103.8 } }, 22.04, ZTravail(), true);
+                            var ps = _projet.Objets.Last(); double zs = ZTravail();
+                            bool oks = _projet.Objets.Count == n0s + 1 && ps.Params["Catégorie"] == "Sols" && ps.Nom == "Dalle" && Math.Abs(ps.LX - 5.8) < 1e-6 && Math.Abs(ps.LY - 3.8) < 1e-6 && Math.Abs(ps.Z + ps.LZ - zs) < 1e-6 && ps.Params["Contour"].Split(';').Length == 4;
+                            Defaire(); bool oksa = _projet.Objets.Count == n0s;
+                            note("sol automatique : " + Math.Round(ps.LX, 2) + " x " + Math.Round(ps.LY, 2) + " m, dessus au plan de travail " + (Math.Abs(ps.Z + ps.LZ - zs) < 1e-6) + ", annulé " + oksa + (oks && oksa ? " OK" : " ECHEC"));
+                        }
                         {   // retourner la coupe : A et B s'échangent, regard inversé ; deux fois = origine
                             var cv = _projet.Items.Last(x => x.Genre == "vue" && x.Valeur("Type de vue") == "Coupe"); string cp = cv.Params.Keys.First(k => k.StartsWith("Plan de coupe")); string av = cv.Params[cp];
                             var r0 = Reperes().Cast<object>().Select(o => (dynamic)o).First(o => o.id == cv.Id);

@@ -924,7 +924,7 @@ function snapDessiner() {
   info({ end: 'Extrémité', mid: 'Milieu', inter: 'Intersection', centre: 'Centre', proche: 'Plus proche' }[k]);
   wake(300);
 }
-function traceActif() { if (outil === 'piece' || outil === 'plafondAuto' || outil === 'reseau' || outil === 'reseauR' || outil === 'echelle' || outil === 'pivoter' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'fractionnerG' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
+function traceActif() { if (outil === 'piece' || outil === 'plafondAuto' || outil === 'solAuto' || outil === 'reseau' || outil === 'reseauR' || outil === 'echelle' || outil === 'pivoter' || outil === 'coin' || outil === 'coin1' || outil === 'fractionner' || outil === 'fractionnerG' || outil === 'cote' || outil === 'texte' || outil === 'miroir' || outil === 'aligner' || outil === 'decaler') return mode === 'plan' && !planM.sec; return outil && (mode === '3d' || (mode === 'plan' && !planM.sec)); }
 let mv = null;
 function moveDelta(e, p) {
   let dx = p.x - mv.A.x, dy = p.y - mv.A.y;
@@ -951,6 +951,7 @@ function traceClic(e) {
   if (outil === 'coin' || outil === 'coin1') { coinClic(e, p); return; }
   if (outil === 'piece') { pieceDepuis(p); return; }
   if (outil === 'plafondAuto') { pieceDepuis(p, true); return; }
+  if (outil === 'solAuto') { pieceDepuis(p, 'sol'); return; }
   if (outil === 'altitude') { const h = pick(e.clientX, e.clientY); if (!h) { info('Altitude : clique un objet.'); return; } post({ t: 'altitude', id: h.id, x: p.x, y: p.y }); info('Altitude posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'etiquette') { const h = pick(e.clientX, e.clientY); if (!h) { info('Étiquette : clique un objet.'); return; } post({ t: 'etiquette', id: h.id, x: p.x, y: p.y }); info('Étiquette posée. Clique un autre objet ou Échap.'); return; }
   if (outil === 'reseauR') { post({ t: 'reseauR', x: p.x, y: p.y }); traceFin(true); return; }   // Réseau radial : un clic = centre de rotation, nombre et angle demandés côté C#
@@ -1109,7 +1110,7 @@ function decalerClic(e, p) {
 }
 let fracDeja = false;   // le premier clic de « Fractionner avec espace » demande l'espace, les suivants le gardent
 function lancerOutil(k, dessin) {
-  if (k === 'ligne' || k === 'separateur' || k === 'rect' || k === 'cercle' || k === 'fil' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece' || k === 'plafondAuto') { const nm = { ligne: 'Ligne', separateur: 'Séparateur de pièces', rect: 'Rectangle', cercle: 'Cercle', fil: 'Fil', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce', plafondAuto: 'Plafond automatique' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : (k === 'piece' || k === 'plafondAuto') ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
+  if (k === 'ligne' || k === 'separateur' || k === 'rect' || k === 'cercle' || k === 'fil' || k === 'mesure' || k === 'grille' || k === 'etiquette' || k === 'piece' || k === 'plafondAuto' || k === 'solAuto') { const nm = { ligne: 'Ligne', separateur: 'Séparateur de pièces', rect: 'Rectangle', cercle: 'Cercle', fil: 'Fil', mesure: 'Mesurer', grille: 'Quadrillage', etiquette: 'Étiquette', piece: 'Pièce', plafondAuto: 'Plafond automatique', solAuto: 'Sol automatique' }[k]; outil = k; outilA = null; outilZ = mode === 'plan' && !planM.sec ? planM.z : gizmoPos.z; traceVider(); ghostClear(); dom.style.cursor = 'crosshair'; setOutilChip({ k, nom: nm }); info(nm + (k === 'cercle' ? ' : clique le centre.' : k === 'etiquette' ? ' : clique l\'objet à étiqueter.' : (k === 'piece' || k === 'plafondAuto') ? ' : clique à l\'intérieur d\'une zone fermée par des murs.' : ' : clique le premier point.')); return; }
   miroirDessin = !!dessin;
   const noms = { miroir: 'Miroir', aligner: 'Aligner', decaler: 'Décalage', coin1: 'Couper/Prolonger un élément', coin: 'Couper/Prolonger', fractionner: 'Fractionner', fractionnerG: 'Fractionner avec espace', reseau: 'Réseau', reseauR: 'Réseau radial', echelle: 'Échelle', pivoter: 'Pivoter', reproduire: 'Reproduire le type' };
   if (mode !== 'plan' || (planM && planM.sec)) { info(noms[k] + ' : ouvre un plan d\'abord.'); return; }
@@ -1688,8 +1689,8 @@ function pieceDepuis(p, plafond) {
   const m2 = pts.length >> 1, a1 = dp(pts.slice(0, m2 + 1), res * 1.2), a2 = dp(pts.slice(m2).concat([pts[0]]), res * 1.2);
   const poly = a1.slice(0, -1).concat(a2.slice(0, -1));
   let aire = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; aire += a[0] * b[1] - b[0] * a[1]; } aire = Math.abs(aire) / 2;
-  post({ t: plafond ? 'plafondAuto' : 'piece', x: p.x, y: p.y, contour: poly.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000]), aire: Math.round(aire * 100) / 100, z: traceZ() });
-  info((plafond ? 'Plafond créé : ' : 'Pièce créée : ') + aire.toFixed(2).replace('.', ',') + ' m².');
+  post({ t: plafond === 'sol' ? 'solAuto' : plafond ? 'plafondAuto' : 'piece', x: p.x, y: p.y, contour: poly.map(q => [Math.round(q[0] * 1000) / 1000, Math.round(q[1] * 1000) / 1000]), aire: Math.round(aire * 100) / 100, z: traceZ() });
+  info((plafond === 'sol' ? 'Sol créé : ' : plafond ? 'Plafond créé : ' : 'Pièce créée : ') + aire.toFixed(2).replace('.', ',') + ' m².');
 }
 // plan de couleurs des pièces (comme les schémas de couleurs de Revit : une couleur par valeur de « Nom » ou de « Département »)
 const PALETTE_PIECES = ['#8ecae6', '#ffb703', '#a7c957', '#f4a6a6', '#b8a1e3', '#90dbc0', '#f4d58d', '#9ec1cf', '#e5989b', '#b5c99a', '#ffcf9e', '#c1a5a9'];
