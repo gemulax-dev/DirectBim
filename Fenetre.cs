@@ -171,7 +171,7 @@ namespace DirectBim
         void Ouvrir()
         {
             var d = new OpenFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim" };
-            if (d.ShowDialog() != true) return;
+            if (TestBoites.Dlg(d) != true) return;
             try { _projet = Projet.Charger(d.FileName); _fichier = d.FileName; _sel = null; _selItem = null; _dossierSel = ""; Afficher(); Cadrer(); }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Ouvrir"); }
         }
@@ -181,7 +181,7 @@ namespace DirectBim
             if (_fichier.Length == 0)
             {
                 var d = new SaveFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim", FileName = _projet.Nom + ".dbim" };
-                if (d.ShowDialog() != true) return;
+                if (TestBoites.Dlg(d) != true) return;
                 _fichier = d.FileName;
             }
             try { _projet.Enregistrer(_fichier); _sale = false; _etat.Text = "Enregistré : " + _fichier; }

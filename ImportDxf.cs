@@ -12,7 +12,7 @@ namespace DirectBim
         void ImporterDxf()
         {
             var d = new Microsoft.Win32.OpenFileDialog { Filter = "DXF (*.dxf)|*.dxf" };
-            if (d.ShowDialog() != true) return;
+            if (TestBoites.Dlg(d) != true) return;
             try { _etat.Text = ImporterDxfTexte(File.ReadAllText(d.FileName)); }
             catch (Exception ex) { _etat.Text = "Import DXF impossible : " + ex.Message; }
         }

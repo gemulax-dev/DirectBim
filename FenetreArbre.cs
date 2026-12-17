@@ -357,7 +357,7 @@ namespace DirectBim
             else if (genre == "lien")
             {
                 var d = new OpenFileDialog { Filter = "DirectBIM (*.dbim)|*.dbim", Title = "Fichier à lier" };
-                if (d.ShowDialog() == true) it.Params["Chemin du fichier (.dbim)"] = d.FileName;
+                if (TestBoites.Dlg(d) == true) it.Params["Chemin du fichier (.dbim)"] = d.FileName;
             }
             FinAjoutItem(it);
         }
@@ -1226,7 +1226,7 @@ namespace DirectBim
         {
             var opt = ExportTexte.Demander(this); if (opt == null) return;
             var d = new SaveFileDialog { Filter = "Texte délimité (*.csv;*.txt)|*.csv;*.txt", FileName = _liste.Nom + (opt[0] == "Tabulation" ? ".txt" : ".csv") };
-            if (d.ShowDialog() != true) return;
+            if (TestBoites.Dlg(d) != true) return;
             var lignes = new List<string[]> { _colonnes.Select(c => Titre(_liste, c)).ToArray() }; lignes.AddRange(_lignes.Select(l => l.V.ToArray()));
             File.WriteAllText(d.FileName, ExportTexte.Ecrire(lignes, opt[0], opt[1]), new UTF8Encoding(true));
         }

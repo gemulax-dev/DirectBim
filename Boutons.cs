@@ -12,6 +12,20 @@ using System.Windows.Threading;
 
 namespace DirectBim
 {
+    /// <summary>En mode test des boutons, les boîtes « ouvrir / enregistrer / dossier » ne s'ouvrent pas : on note leur titre et on répond « annulé ».</summary>
+    static class TestBoites
+    {
+        public static bool Actif;
+        public static readonly List<string> Vus = new List<string>();
+        public static bool? Dlg(Microsoft.Win32.CommonDialog d)
+        {
+            if (!Actif) return d.ShowDialog();
+            string titre = (d as Microsoft.Win32.FileDialog) != null ? ((Microsoft.Win32.FileDialog)d).Title : (d as Microsoft.Win32.OpenFolderDialog) != null ? ((Microsoft.Win32.OpenFolderDialog)d).Title : "";
+            Vus.Add("boîte fichier : " + titre);
+            return false;
+        }
+    }
+
     /// <summary>Fonctions Windows pour le test des boutons : vrai clic de souris et fermeture des boîtes de dialogue système (ouvrir, enregistrer, MessageBox).</summary>
     static class NatifBoutons
     {
@@ -40,7 +54,8 @@ namespace DirectBim
                 uint pid; GetWindowThreadProcessId(h, out pid);
                 if (pid != moi || !IsWindowVisible(h) || Classe(h) != "#32770") return true;
                 var txt = new StringBuilder(Texte(h));
-                EnumChildWindows(h, (c, q) => { if (Classe(c) == "Static") { string s = Texte(c); if (s.Length > 0) txt.Append(" / ").Append(s); } return true; }, IntPtr.Zero);
+                uint pid2; uint tid = GetWindowThreadProcessId(h, out pid2);
+                EnumChildWindows(h, (c, q) => { if (Classe(c) == "Static" && GetWindowThreadProcessId(c, out pid2) == tid) { string s = Texte(c); if (s.Length > 0) txt.Append(" / ").Append(s); } return true; }, IntPtr.Zero);
                 res.Add(Tuple.Create(h, txt.ToString()));
                 return true;
             }, IntPtr.Zero);
@@ -71,7 +86,7 @@ namespace DirectBim
     {
         internal bool _autoRep;
         internal int _nbEnvois;
-        readonly List<string> _dlgVus = new List<string>(), _exAsync = new List<string>();
+        readonly List<string> _dlgVus = TestBoites.Vus, _exAsync = new List<string>();
         readonly HashSet<Window> _fenTraitees = new HashSet<Window>();
         readonly HashSet<string> _fenExplorees = new HashSet<string>();
         readonly HashSet<IntPtr> _natifsVus = new HashSet<IntPtr>();
@@ -147,7 +162,7 @@ namespace DirectBim
             var rapport = new StringBuilder();
             Action<string> note = t => { rapport.AppendLine(DateTime.Now.ToString("HH:mm:ss") + "  " + t); try { File.WriteAllText(Path.Combine(sortie, "rapport.txt"), rapport.ToString()); } catch { } };
             NoteTest = note;
-            _test = true; _autoRep = true; _explorer = true;
+            _test = true; _autoRep = true; _explorer = true; TestBoites.Actif = true;
             Application.Current.DispatcherUnhandledException += (s, e) => { _exAsync.Add(e.Exception.GetType().Name + " " + e.Exception.Message.Replace("\n", " ")); };
             var garde = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             garde.Tick += (s, e) => { try { GardeDialogues(); } catch (Exception ex) { note("garde : " + ex.Message); } };

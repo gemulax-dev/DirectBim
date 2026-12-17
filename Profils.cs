@@ -113,7 +113,7 @@ namespace DirectBim
             var ligne = new DockPanel { Margin = new Thickness(18, 4, 0, 0) };
             var parc = new Button { Content = "…", Width = 36 };
             DockPanel.SetDock(parc, Dock.Right);
-            parc.Click += (s, e) => { var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier partagé de l'équipe" }; if (d.ShowDialog() == true) { _espace.Text = d.FolderName; _en.IsChecked = true; } };
+            parc.Click += (s, e) => { var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier partagé de l'équipe" }; if (TestBoites.Dlg(d) == true) { _espace.Text = d.FolderName; _en.IsChecked = true; } };
             ligne.Children.Add(parc); ligne.Children.Add(_espace);
             p.Children.Add(ligne);
             p.Children.Add(new TextBlock { Text = "En ligne : tous ceux qui ont le même dossier partagé se voient, avec leurs curseurs, en direct. (Les comptes sur Internet viendront plus tard.)", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray, Margin = new Thickness(0, 8, 0, 12), FontSize = 11 });

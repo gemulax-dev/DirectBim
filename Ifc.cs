@@ -535,7 +535,7 @@ namespace DirectBim
         void ExporterIfc()
         {
             var d = new Microsoft.Win32.SaveFileDialog { Filter = "IFC (*.ifc)|*.ifc", FileName = _projet.Nom + ".ifc" };
-            if (d.ShowDialog() != true) return;
+            if (TestBoites.Dlg(d) != true) return;
             try { File.WriteAllText(d.FileName, Ifc.Exporter(_projet, _projet.Nom), new UTF8Encoding(false)); _etat.Text = "IFC exporté : " + d.FileName; }
             catch (Exception ex) { _etat.Text = "Export IFC impossible : " + ex.Message; }
         }

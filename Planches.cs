@@ -568,7 +568,7 @@ namespace DirectBim
         {
             Item v = _ongletActif;
             if (v == null || v.Genre != "vue") { _etat.Text = "Exporter la vue : ouvre d'abord une vue."; return; }
-            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = v.Nom.Replace(':', '-').Replace('/', '-') + ".pdf" }; if (d.ShowDialog() != true) return;
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = v.Nom.Replace(':', '-').Replace('/', '-') + ".pdf" }; if (TestBoites.Dlg(d) != true) return;
             string fmt = Choisir("Format du papier", new[] { "A3", "A4", "A2", "A1", "A0" }); if (string.IsNullOrEmpty(fmt)) return;
             string ori = Choisir("Orientation", new[] { "Paysage", "Portrait" }); if (string.IsNullOrEmpty(ori)) return;
             _etat.Text = "Export de la vue en cours…";
@@ -589,13 +589,13 @@ namespace DirectBim
             }
             if (JeuEnFichiersSepares(jeu))
             {
-                var df = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'export du jeu de planches (un PDF par planche)" }; if (df.ShowDialog() != true) return;
+                var df = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'export du jeu de planches (un PDF par planche)" }; if (TestBoites.Dlg(df) != true) return;
                 _etat.Text = "Export du jeu de planches en cours…";
                 int nf = await ExporterToutesPlanches(df.FolderName, jeu);
                 _etat.Text = nf + " planche(s) exportée(s), un fichier chacune, dans " + df.FolderName;
                 return;
             }
-            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _projet.Nom.Replace(':', '-').Replace('/', '-') + " - planches.pdf" }; if (d.ShowDialog() != true) return;
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _projet.Nom.Replace(':', '-').Replace('/', '-') + " - planches.pdf" }; if (TestBoites.Dlg(d) != true) return;
             _etat.Text = "Export du jeu de planches en cours…";
             int n = await ExporterJeuPdf(d.FileName, jeu);
             _etat.Text = n + " planche(s) dans un seul PDF : " + d.FileName;
@@ -604,7 +604,7 @@ namespace DirectBim
         async void ExporterPlanches()
         {
             if (!_projet.Items.Any(i => i.Genre == "planche")) { _etat.Text = "Aucune planche à exporter."; return; }
-            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'export des planches (PDF)" }; if (d.ShowDialog() != true) return;
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Dossier d'export des planches (PDF)" }; if (TestBoites.Dlg(d) != true) return;
             _etat.Text = "Export des planches en cours…";
             int n = await ExporterToutesPlanches(d.FolderName);
             _etat.Text = n + " planche(s) exportée(s) dans " + d.FolderName;
@@ -864,7 +864,7 @@ namespace DirectBim
             bDxf.Click += (s, e) =>
             {
                 var d = new Microsoft.Win32.SaveFileDialog { Filter = "DXF|*.dxf", FileName = _p.Nom.Replace(':', '-').Replace('/', '-') + ".dxf" };
-                if (d.ShowDialog() != true) return;
+                if (TestBoites.Dlg(d) != true) return;
                 try { int n = EcrireDxf(d.FileName); _etat.Text = "DXF écrit (" + n + " vue(s) vectorielle(s)) : " + d.FileName; }
                 catch (Exception ex) { _etat.Text = "Export DXF impossible : " + ex.Message; }
             };
@@ -1194,7 +1194,7 @@ namespace DirectBim
             if (chemin == null)
             {
                 var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = _p.Nom.Replace(':', '-').Replace('/', '-') + ".pdf" };
-                if (d.ShowDialog() != true) return;
+                if (TestBoites.Dlg(d) != true) return;
                 chemin = d.FileName;
             }
             try
